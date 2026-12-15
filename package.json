@@ -1,0 +1,10 @@
+{
+  "name": "it-vector",
+  "private": true,
+  "scripts": {
+    "report": "node scripts/report.mjs",
+    "test": "node scripts/check.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "marked": "17.0.1", "playwright-core": "1.66.0" }
+}
