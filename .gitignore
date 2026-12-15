@@ -10,3 +10,7 @@ dist/
 /Модуль А.md
 
 /12. Модуль Б — Битрикс24.md
+
+.data/
+*.sqlite*
+coverage/

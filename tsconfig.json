@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target":"ES2023", "module":"NodeNext", "strict":true,
+    "noUncheckedIndexedAccess":true, "exactOptionalPropertyTypes":true,
+    "noUnusedLocals":true, "noUnusedParameters":true,
+    "verbatimModuleSyntax":true, "rewriteRelativeImportExtensions":true,
+    "erasableSyntaxOnly":true, "skipLibCheck":true,
+    "rootDir":"apps/api", "outDir":"dist/api", "types":["node"]
+  },
+  "include":["apps/api/**/*.ts"]
+}

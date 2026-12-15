@@ -3,14 +3,31 @@
   "private": true,
   "scripts": {
     "report": "node scripts/report.mjs",
-    "test": "node scripts/check.mjs",
-    "report:b": "node scripts/module-b.mjs"
+    "test": "npm run test:docs && npm run test:api",
+    "report:b": "node scripts/module-b.mjs",
+    "dev": "node --env-file-if-exists=.env --watch apps/api/src/server.ts",
+    "start": "node --env-file-if-exists=.env dist/api/src/server.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check apps/api",
+    "format": "biome check --write apps/api",
+    "test:docs": "node scripts/check.mjs",
+    "test:api": "node --test apps/api/test/*.test.ts",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
     "marked": "17.0.1",
-    "playwright-core": "1.66.0"
-  }
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "0.34.52",
+    "fastify": "5.12.9"
+  },
+  "type": "module"
 }
