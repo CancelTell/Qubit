@@ -13,7 +13,8 @@
     "format": "biome check --write apps/api",
     "test:docs": "node scripts/check.mjs",
     "test:api": "node --test apps/api/test/*.test.ts",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "catalog:import": "node --env-file-if-exists=.env apps/api/src/catalog/import-cli.ts"
   },
   "engines": {
     "node": ">=24"
