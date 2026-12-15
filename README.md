@@ -22,7 +22,7 @@ npm run dev
 |---|---|
 | Понять продукт и границы пилота | [Решения команды](docs/product.md) и [архитектура с двумя схемами](docs/architecture.md) |
 | Подготовить рабочее место | [Установка и работа через PR](docs/development.md) |
-| Взять задачу | [План по направлениям](docs/backlog.md), [GitHub Issues](https://github.com/CancelTell/IT-Vector/issues) и [этапы](https://github.com/CancelTell/IT-Vector/milestones) |
+| Взять задачу | [План по направлениям](docs/backlog.md), [GitHub Issues](https://github.com/CancelTell/Cubit/issues) и [этапы](https://github.com/CancelTell/Cubit/milestones) |
 | Изменить контракт | [HTTP API](docs/api.md), [схемы](apps/api/src/contracts.ts) и [тесты](apps/api/test/api.test.ts) |
 | Передать работу Codex | [AGENTS.md](AGENTS.md) и [пример задания](docs/development.md) |
 

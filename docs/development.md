@@ -3,8 +3,8 @@
 Вам понадобятся Git, Node.js 24 и npm. Версия для CI указана в .nvmrc. Если используете nvm, выполните `nvm install` в корне. Для API не нужны браузер, ключи ИИ и отдельный сервер базы данных.
 
 ```sh
-git clone https://github.com/CancelTell/IT-Vector.git
-cd IT-Vector
+git clone https://github.com/CancelTell/Cubit.git
+cd Cubit
 node --version
 npm ci
 npm run check
