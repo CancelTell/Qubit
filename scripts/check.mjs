@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { marked } from 'marked'
 
-const files = ['README.md', 'AGENTS.md', 'IT-Vector/Стиль.md',
+const files = ['README.md', 'AGENTS.md',
   ...readdirSync('docs').filter(f => f.endsWith('.md')).map(f => 'docs/' + f)]
 for (const file of files) {
   const text = readFileSync(file, 'utf8')

@@ -1,5 +1,5 @@
 {
-  "name": "it-vector",
+  "name": "qubit",
   "private": true,
   "scripts": {
     "report": "node scripts/report.mjs",

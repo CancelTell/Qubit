@@ -1,6 +1,6 @@
 # План разработки Qubit
 
-[Все задачи](https://github.com/CancelTell/Cubit/issues) · [Этапы](https://github.com/CancelTell/Cubit/milestones) · [Архитектура](architecture.md) · [Запуск](development.md)
+[Все задачи](https://github.com/CancelTell/Qubit/issues) · [Этапы](https://github.com/CancelTell/Qubit/milestones) · [Архитектура](architecture.md) · [Запуск](development.md)
 
 Это инженерный план команды. Сроки конкурсных модулей определяют организаторы. Состояние исполнения и обсуждение ведём в GitHub. Битрикс24 остаётся местом сдачи конкурсных материалов.
 
@@ -21,7 +21,7 @@
 
 Подготовить четыре независимые части на вымышленных данных. Проверить каждую без сети.
 
-### [Q01. Зафиксировать контракт API и проверку совместимости](https://github.com/CancelTell/Cubit/issues/1)
+### [Q01. Зафиксировать контракт API и проверку совместимости](https://github.com/CancelTell/Qubit/issues/1)
 
 **Интеграция**. Область работы `contracts.ts, test`. Можно начать сразу.
 
@@ -31,7 +31,7 @@
 - CI обнаруживает расхождение схемы с ответом на тестовом запросе
 - В документации есть пример для пустого профиля
 
-### [Q02. Подготовить разрешённый источник и нормализацию вакансий](https://github.com/CancelTell/Cubit/issues/2)
+### [Q02. Подготовить разрешённый источник и нормализацию вакансий](https://github.com/CancelTell/Qubit/issues/2)
 
 **Данные**. Область работы `catalog/sources`. Можно начать сразу.
 
@@ -41,7 +41,7 @@
 - SQL обязателен и Docker желателен сохраняются раздельно
 - Неизвестный стаж остаётся неизвестным, неподтверждённый доступ отключён
 
-### [Q03. Описать личный вклад и приватность портфолио](https://github.com/CancelTell/Cubit/issues/3)
+### [Q03. Описать личный вклад и приватность портфолио](https://github.com/CancelTell/Qubit/issues/3)
 
 **Сервер**. Область работы `portfolio`. Можно начать сразу.
 
@@ -51,7 +51,7 @@
 - Удаление исключает пример из подбора
 - Имя владельца из HTTP-тела не даёт прав доступа
 
-### [Q04. Разработать учебный пример SQL и шкалу проверки](https://github.com/CancelTell/Cubit/issues/4)
+### [Q04. Разработать учебный пример SQL и шкалу проверки](https://github.com/CancelTell/Qubit/issues/4)
 
 **Обучение**. Область работы `practice`. Можно начать сразу.
 
@@ -65,9 +65,9 @@
 
 Довести студента от выбора вакансии до практики. Показать сценарий без ответа компании.
 
-### [Q05. Ввести сессии и проверку доступа к портфолио](https://github.com/CancelTell/Cubit/issues/5)
+### [Q05. Ввести сессии и проверку доступа к портфолио](https://github.com/CancelTell/Qubit/issues/5)
 
-**Интеграция**. Область работы `app.ts, access`. Сначала нужны [Q01](https://github.com/CancelTell/Cubit/issues/1), [Q03](https://github.com/CancelTell/Cubit/issues/3).
+**Интеграция**. Область работы `app.ts, access`. Сначала нужны [Q01](https://github.com/CancelTell/Qubit/issues/1), [Q03](https://github.com/CancelTell/Qubit/issues/3).
 
 Подключить проверенную библиотеку сессий к модели владельца. Защитить приватные маршруты. Документировать конфигурацию и отзыв сессии.
 
@@ -75,9 +75,9 @@
 - Повторное использование отозванной сессии запрещено
 - Тесты проверяют двух владельцев и отсутствие секретов в логах
 
-### [Q06. Синхронизировать каталог и исключить повторы](https://github.com/CancelTell/Cubit/issues/6)
+### [Q06. Синхронизировать каталог и исключить повторы](https://github.com/CancelTell/Qubit/issues/6)
 
-**Данные**. Область работы `catalog`. Сначала нужны [Q02](https://github.com/CancelTell/Cubit/issues/2).
+**Данные**. Область работы `catalog`. Сначала нужны [Q02](https://github.com/CancelTell/Qubit/issues/2).
 
 Добавить версионированное хранилище отдельно от demo, повторяемую команду импорта и журнал запуска. Проверять сбои на локальном адаптере.
 
@@ -85,9 +85,9 @@
 - Закрытые и неподтверждённые исключены из выдачи
 - Сбой не удаляет снимок, повторный запуск восстанавливает выдачу
 
-### [Q07. Связать примеры работ с вакансией и черновиком](https://github.com/CancelTell/Cubit/issues/7)
+### [Q07. Связать примеры работ с вакансией и черновиком](https://github.com/CancelTell/Qubit/issues/7)
 
-**Сервер**. Область работы `matching, applications`. Сначала нужны [Q01](https://github.com/CancelTell/Cubit/issues/1), [Q02](https://github.com/CancelTell/Cubit/issues/2), [Q03](https://github.com/CancelTell/Cubit/issues/3).
+**Сервер**. Область работы `matching, applications`. Сначала нужны [Q01](https://github.com/CancelTell/Qubit/issues/1), [Q02](https://github.com/CancelTell/Qubit/issues/2), [Q03](https://github.com/CancelTell/Qubit/issues/3).
 
 Показать совпадения и неизвестные требования. Сформировать черновик только из выбранных примеров. Для разработки использовать тестовый контекст владельца.
 
@@ -95,9 +95,9 @@
 - Изменение портфолио не меняет сохранённую версию
 - Переход по ссылке не означает отправку, её подтверждает студент
 
-### [Q08. Подобрать практику с отзывом и без него](https://github.com/CancelTell/Cubit/issues/8)
+### [Q08. Подобрать практику с отзывом и без него](https://github.com/CancelTell/Qubit/issues/8)
 
-**Обучение**. Область работы `practice, matching`. Сначала нужны [Q01](https://github.com/CancelTell/Cubit/issues/1), [Q04](https://github.com/CancelTell/Cubit/issues/4).
+**Обучение**. Область работы `practice, matching`. Сначала нужны [Q01](https://github.com/CancelTell/Qubit/issues/1), [Q04](https://github.com/CancelTell/Qubit/issues/4).
 
 Добавить выбор тренировки по требованию вакансии или по добровольно приложенному замечанию. Вернуть основание выбора и вторую задачу.
 
@@ -109,9 +109,9 @@
 
 Прогнать демонстрацию на чистой установке, проверить ограничения и метрики. Реальные данные требуют отдельного допуска.
 
-### [Q09. Проверить сборку и выпуск демонстрации](https://github.com/CancelTell/Cubit/issues/9)
+### [Q09. Проверить сборку и выпуск демонстрации](https://github.com/CancelTell/Qubit/issues/9)
 
-**Интеграция**. Область работы `test, .github/workflows`. Сначала нужны [Q05](https://github.com/CancelTell/Cubit/issues/5), [Q06](https://github.com/CancelTell/Cubit/issues/6), [Q07](https://github.com/CancelTell/Cubit/issues/7), [Q08](https://github.com/CancelTell/Cubit/issues/8), [Q10](https://github.com/CancelTell/Cubit/issues/10), [Q11](https://github.com/CancelTell/Cubit/issues/11), [Q12](https://github.com/CancelTell/Cubit/issues/12).
+**Интеграция**. Область работы `test, .github/workflows`. Сначала нужны [Q05](https://github.com/CancelTell/Qubit/issues/5), [Q06](https://github.com/CancelTell/Qubit/issues/6), [Q07](https://github.com/CancelTell/Qubit/issues/7), [Q08](https://github.com/CancelTell/Qubit/issues/8), [Q10](https://github.com/CancelTell/Qubit/issues/10), [Q11](https://github.com/CancelTell/Qubit/issues/11), [Q12](https://github.com/CancelTell/Qubit/issues/12).
 
 Собрать сквозной тест пути студента и инструкцию демонстрации. Проверить запуск в чистом клоне без сети после установки. Описать откат.
 
@@ -119,9 +119,9 @@
 - Смена пользователя не раскрывает чужой черновик
 - В протоколе указаны версия, ограничения и результат проверки
 
-### [Q10. Рассчитать частоту навыков и качество импорта](https://github.com/CancelTell/Cubit/issues/10)
+### [Q10. Рассчитать частоту навыков и качество импорта](https://github.com/CancelTell/Qubit/issues/10)
 
-**Данные**. Область работы `catalog, analytics/market`. Сначала нужны [Q06](https://github.com/CancelTell/Cubit/issues/6).
+**Данные**. Область работы `catalog, analytics/market`. Сначала нужны [Q06](https://github.com/CancelTell/Qubit/issues/6).
 
 Разделить выборки по региону, роли и периоду. Реализовать журнал сверки К1 и К7.
 
@@ -129,9 +129,9 @@
 - Повтор и закрытая запись не меняют долю, пустая выборка не даёт 0%
 - Отчёт показывает дату, знаменатель и число проверенных карточек
 
-### [Q11. Зафиксировать статусы откликов и замеры времени](https://github.com/CancelTell/Cubit/issues/11)
+### [Q11. Зафиксировать статусы откликов и замеры времени](https://github.com/CancelTell/Qubit/issues/11)
 
-**Сервер**. Область работы `applications, analytics/outcomes`. Сначала нужны [Q05](https://github.com/CancelTell/Cubit/issues/5), [Q07](https://github.com/CancelTell/Cubit/issues/7).
+**Сервер**. Область работы `applications, analytics/outcomes`. Сначала нужны [Q05](https://github.com/CancelTell/Qubit/issues/5), [Q07](https://github.com/CancelTell/Qubit/issues/7).
 
 Сохранять события подготовки, подтверждения отправки, интервью и фактического выхода. Разделить учебные и реальные события.
 
@@ -139,9 +139,9 @@
 - К4 выводит охват проверки и медианы обеих групп
 - К6 исключает повторы и различает отсутствие ответа и отказ
 
-### [Q12. Проверить перенос навыка и качество рекомендаций](https://github.com/CancelTell/Cubit/issues/12)
+### [Q12. Проверить перенос навыка и качество рекомендаций](https://github.com/CancelTell/Qubit/issues/12)
 
-**Обучение**. Область работы `practice, analytics/learning`. Сначала нужны [Q04](https://github.com/CancelTell/Cubit/issues/4), [Q08](https://github.com/CancelTell/Cubit/issues/8).
+**Обучение**. Область работы `practice, analytics/learning`. Сначала нужны [Q04](https://github.com/CancelTell/Qubit/issues/4), [Q08](https://github.com/CancelTell/Qubit/issues/8).
 
 Добавить обезличенный протокол проверки К2, К5, К8. В обеих группах одного направления использовать одну новую задачу и одну шкалу.
 
@@ -153,4 +153,4 @@
 
 На чистом стенде студент выбирает омскую вакансию, сопоставляет SQL с собственным запросом, проверяет черновик, открывает исходную площадку и приступает к практике без ответа работодателя. На втором наборе он объясняет, почему одинаковые названия не означают одинаковые документы. Методист оценивает результат по шкале. Команда показывает, какие выводы можно сделать по этим данным и какие пока нельзя.
 
-После этого отдельно планируем веб-клиент, тестирование со студентами, доступ к реальному источнику и эксперимент с ИИ. Сначала проверяем, что человек понимает, откуда взялось требование и как исправить пример. Визуализация персонажа и инструменты партнёров идут за основным сценарием.
+Следующий этап включает оценку источника вакансий, проверку со студентами и эксперимент с ИИ.

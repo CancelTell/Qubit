@@ -11,7 +11,7 @@ pages[0] = pages[0].slice(start)
 const body = pages.map((md, index) => `<section>
   ${index ? '' : '<header>' + header + '</header>'}
   <article>${marked.parse(md)}</article>
-  <footer><span>IT-Vector · Команда № 12 · Модуль А</span>
+  <footer><span>Qubit · Команда № 12 · Модуль А</span>
   <span>${index + 1} / ${pages.length}</span></footer>
 </section>`).join('')
 const browser = await chromium.launch({channel: 'chrome'}).catch(() => chromium.launch())
@@ -19,7 +19,7 @@ try {
   const page = await browser.newPage({offline: true})
   await page.emulateMedia({media:'print'})
   await page.setContent(`<!doctype html><html lang="ru"><meta charset="utf-8">
-    <title>IT-Vector | Модуль А. Анализ предметной области</title>
+    <title>Qubit | Модуль А. Анализ предметной области</title>
     <style>${style}</style><body>${body}</body></html>`)
   await page.evaluate(async () => {
     await document.fonts.ready
