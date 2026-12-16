@@ -1,0 +1,8 @@
+{
+  "appId": "ru.qubit.omsk",
+  "appName": "Qubit",
+  "webDir": "dist/web",
+  "android": {
+    "allowMixedContent": false
+  }
+}

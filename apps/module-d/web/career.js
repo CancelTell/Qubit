@@ -1,82 +1,15 @@
 // Private, tab-local learning samples. No portfolio is sent to the event registry.
 const career = (() => {
   const tabs = ['jobs', 'internships', 'portfolio', 'practice', 'responses']
-  const catalog = [
-    [
-      'sql',
-      'Стажёр по базам данных',
-      'Слой',
-      'SQL',
-      'Docker',
-      'Гибрид',
-      'Найти повторы в электронном архиве и объяснить выбор ключа.',
-    ],
-    [
-      'web',
-      'Стажёр по веб-разработке',
-      'Орбита',
-      'JavaScript',
-      'Git',
-      'Удалённо',
-      'Собрать форму, которая не создаёт дубликатов при повторном нажатии.',
-    ],
-    [
-      'qa',
-      'Стажёр по тестированию',
-      'Точка',
-      'Тестирование',
-      'SQL',
-      'В офисе',
-      'Проверить фильтры календаря, в том числе события на границе месяца.',
-    ],
-    [
-      'analyst',
-      'Младший аналитик',
-      'Слой',
-      'SQL',
-      'Python',
-      'Гибрид',
-      'Проверить выгрузку и составить отчёт по уникальным документам.',
-    ],
-    [
-      'frontend',
-      'Начинающий веб-разработчик',
-      'Орбита',
-      'JavaScript',
-      'CSS',
-      'Удалённо',
-      'Реализовать форму записи и обработать повторную отправку.',
-    ],
-    [
-      'tester',
-      'Младший тестировщик',
-      'Точка',
-      'Тестирование',
-      'Git',
-      'В офисе',
-      'Подготовить контрольные примеры для календаря мероприятий.',
-    ],
-  ].map(([id, title, org, skill, nice, format, desc], i) => ({
-    id,
-    title,
-    org,
-    skill,
-    nice,
-    format,
-    desc,
-    section: i < 3 ? 'internships' : 'jobs',
-  }))
-  const key = () => 'qubit-career-v1/' + (S.user?.login ? 'account/' + S.user.login : 'guest')
+  const key = () => 'qubit-career-v1/' + (S.demo?'training/':'') + (S.user?.login ? 'account/' + S.user.login : 'guest')
   const read = () =>
     JSON.parse(
       sessionStorage.getItem(key()) || '{"works":[],"manual":[],"drafts":{},"attempts":[]}',
     )
   const save = (data) => sessionStorage.setItem(key(), JSON.stringify(data))
-  const all = () => [...read().manual, ...catalog]
+  const all = () => [...read().manual, ...S.jobs]
   const get = (id) => all().find((j) => j.id === id)
   const example = (skill) => read().works.find((w) => low(w.skill) === low(skill))
-  const local =
-    '<small>Учебная сессия. Данные хранятся в этой вкладке до её закрытия. Используйте вымышленные примеры.</small>'
   const fieldText = (name, label, value = '', required = true) =>
     '<label>' +
     label +
@@ -104,7 +37,6 @@ const career = (() => {
       actions +
       '</div></div>' +
       body +
-      local +
       '</main>'
   }
   const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format)
@@ -117,9 +49,9 @@ const career = (() => {
     wrap(
       section === 'jobs' ? 'Вакансии' : 'Стажировки',
       btn('manual', 'Ввести требования вручную') + btn('responses', 'Мои отклики'),
-      '<div class="line"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
+      '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
         esc(search) +
-        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small class="criteria"><span>Омск</span><span>Без опыта</span></small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
+        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small class="criteria"><span>Условия в карточке</span></small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
     )
     const draw = () => {
       const items = list.filter(
@@ -138,7 +70,7 @@ const career = (() => {
               x.id +
               '"><small>' +
               esc(x.org) +
-              ', Омск</small><h3>' +
+              ', '+esc(x.region||'Ваш регион')+' · '+esc(x.source||'Ваша запись')+'</small><h3>' +
               esc(x.title) +
               '</h3><small>' +
               esc(x.format) +
@@ -157,7 +89,7 @@ const career = (() => {
         '<article class="box stack"><small>' +
         esc(j.org) +
         ', ' +
-        (j.url ? 'Ваш источник' : 'Учебный пример') +
+        esc(j.source||'Ваша запись')+' · '+esc(QubitSearch.conditions(j))+(j.published?'<br>Публикация '+esc(j.published)+' · Проверено '+esc(j.checked):'') +
         '</small><h2>' +
         esc(j.title) +
         '</h2><p>' +
@@ -208,7 +140,7 @@ const career = (() => {
             .map(
               (w) =>
                 '<article class="box stack"><div class="between"><small>' +
-                esc(w.skill) +
+                esc([w.skill,w.date,w.role].filter(Boolean).join(' · ')) +
                 ', Версия ' +
                 w.version +
                 '</small>' +
@@ -216,7 +148,7 @@ const career = (() => {
                 '</div><h2>' +
                 esc(w.project) +
                 '</h2><div><strong>Мой вклад</strong><p>' +
-                esc(w.contribution) +
+                esc([w.task,w.contribution,w.result].filter(Boolean).join(' · ')) +
                 '</p></div><div><strong>Как проверить</strong><p>' +
                 esc(w.check) +
                 '</p></div>' +
@@ -255,6 +187,7 @@ const career = (() => {
           'text',
           'required maxlength="60"',
         ) +
+        field('role','Моя роль',w.role)+field('task','Личная задача',w.task)+field('result','Результат',w.result)+
         fieldText('contribution', 'Мой вклад', w.contribution) +
         fieldText('check', 'Как проверить результат', w.check) +
         fieldText('code', 'Фрагмент кода или работы, по желанию', w.code, false) +
@@ -388,7 +321,7 @@ const career = (() => {
       1,
       'Сравните номера документов.',
       'А-102 встречается дважды. Название не определяет документ.',
-      'Номера уникальны только внутри филиала. В Омске два акта Б-07, в Таре Б-07 и Б-09. Напишите запрос без дублей и объясните ключ.',
+      'Номера уникальны только внутри филиала. В Омске два акта Б-07, в Таре Б-07 и Б-09. Таблица archive(branch, doc_id). Выберите оба столбца через DISTINCT или GROUP BY без дублей и объясните ключ.',
     ],
     [
       'JavaScript',
@@ -435,7 +368,7 @@ const career = (() => {
         attempts
           .map(
             (v) =>
-              '<details><summary>Решение сохранено, ожидает проверки</summary><pre>' +
+              '<details><summary>Решение сохранено, '+(v.checked===undefined?'нужна ручная проверка':v.checked?'SQL проверен на трёх наборах. Объяснение ждёт проверки':'проверка не пройдена. Нужны оба столбца без повторов')+'</summary><pre>' +
               esc(v.solution) +
               '</pre><p>' +
               esc(v.reason) +
@@ -447,20 +380,6 @@ const career = (() => {
   function render(tab) {
     if (tab === 'jobs' || tab === 'internships') positions(tab)
     else ({ practice, portfolio, responses })[tab]()
-  }
-  function assist(q) {
-    if (/портфоли/.test(q)) return btn('portfolio', 'Открыть портфолио')
-    if (/отклик/.test(q)) return btn('responses', 'Мои отклики')
-    if (/практик|проверить навык/.test(q)) return btn('practice', 'Открыть практику')
-    if (!/стажиров|ваканси/.test(q) || /мероприяти|событи|компани/.test(q)) return ''
-    const category = q.includes('стажиров') ? 'internships' : 'jobs'
-    const word = q.match(/sql|javascript|тестир|аналитик|веб/)?.[0]
-    const rows = all().filter(
-      (j) => j.section === category && (!word || has([j.skill, j.title, j.nice], word)),
-    )
-    return rows.length
-      ? '<small>Карьерный раздел, учебные примеры и ваши записи</small>' + rows.map(link).join('')
-      : btn(category, 'Посмотреть все позиции')
   }
   document.addEventListener('click', async (e) => {
     const target = e.target.closest('[data-a]')
@@ -573,7 +492,7 @@ const career = (() => {
         break
       }
       case 'train': {
-        const found = exercises.findIndex((x) => low(x[0]) === low(j.skill))
+        const found = exercises.findIndex((x) => low(x[0]) === low(j?.skill))
         if (found < 0) {
           notice('По этому навыку пока нет тренировки. Выберите доступную тему.')
           show('practice')
@@ -621,6 +540,7 @@ const career = (() => {
         }
         break
       case 'download': {
+        if(!confirm('Сохранить на это устройство?\n'+d.body+(d.work?'\n'+[d.work.project,d.work.contribution,d.work.check,d.work.code].join('\n'):'')))return
         const a = document.createElement('a')
         a.href = URL.createObjectURL(
           new Blob(
@@ -643,13 +563,13 @@ const career = (() => {
   })
   document.addEventListener(
     'submit',
-    (e) => {
+    async (e) => {
       const id = e.target.getAttribute('id')
       if (!['example', 'draft', 'confirmSent', 'outcome', 'manual', 'control'].includes(id)) return
       e.preventDefault()
       e.stopImmediatePropagation()
       const b = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()]))
-      if (Object.entries(b).some(([k, v]) => !['nice', 'code', 'id'].includes(k) && !v))
+      if (Object.entries(b).some(([k, v]) => !['nice', 'code', 'id','role','task','result'].includes(k) && !v))
         return error(Error('Заполните обязательные поля'))
       const data = read(),
         d = data.drafts[b.job]
@@ -659,22 +579,28 @@ const career = (() => {
         data.works.unshift({
           ...b,
           id: b.id || crypto.randomUUID(),
-          version: (prior?.version || 0) + 1,
+          date:S.day,version: (prior?.version || 0) + 1,
         })
         next = 'portfolio'
       } else if (id === 'manual') {
-        if (!/^https?:\/\//i.test(b.url)) return error(Error('Укажите адрес http или https'))
+        if (!URL.canParse(b.url)||new URL(b.url).protocol!=='https:'||new URL(b.url).username||new URL(b.url).password) return error(Error('Укажите безопасную ссылку HTTPS'))
         current = crypto.randomUUID()
         search = ''
         format = ''
         data.manual.unshift({ ...b, id: current, section: tab, format: 'Не указан' })
-      } else if (id === 'control') data.attempts.unshift({ ...b, topic })
+      } else if (id === 'control') {
+        const owner=key(), task=topic
+        let checked
+        if(task===0)try{checked=(await call('v1/sql',{solution:b.solution})).passed}catch{}
+        if(owner!==key()||!e.target.isConnected)return
+        data.attempts.unshift({ ...b,topic:task,checked })
+      }
       else {
         next = 'responses'
         if (id === 'draft') {
           const j = get(b.job)
           data.drafts[b.job] = {
-            job: j,
+            job: j,requirement:j.skill,created:d?.created||new Date().toISOString(),
             body: b.body,
             work: b.attach ? d?.work || example(j.skill) : null,
             history: [],
@@ -691,5 +617,5 @@ const career = (() => {
     },
     true,
   )
-  return { tabs, render, assist }
+  return { tabs, render, all, get, row, workForm, read, clear(){sessionStorage.removeItem(key()); current=search=format='';topic=0} }
 })()

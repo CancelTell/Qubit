@@ -1,0 +1,31 @@
+name: Qubit macOS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  dmg:
+    strategy:
+      matrix:
+        arch: [aarch64-apple-darwin, x86_64-apple-darwin]
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: rustup target add ${{ matrix.arch }}
+      - run: npm ci
+      - run: npm run check
+      - run: npm run native
+        env:
+          PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
+      - run: npx --no-install tauri build --target ${{ matrix.arch }} --bundles dmg
+      - run: |
+          cd src-tauri/target/${{ matrix.arch }}/release/bundle/dmg
+          hdiutil verify *.dmg
+          shasum -a 256 *.dmg > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Qubit-${{ matrix.arch }}-unsigned
+          path: src-tauri/target/${{ matrix.arch }}/release/bundle/dmg/

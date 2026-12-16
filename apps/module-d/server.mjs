@@ -1,3 +1,7 @@
+import {verify} from './practice.mjs'
+import './web/settings.js'
+const confirmations=new Map()
+import {assistant,diagnostic} from './turn.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -7,10 +11,17 @@ import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const port = Number(process.env.PORT || 3131),
   host = '127.0.0.1:' + port
-const db = new DatabaseSync(process.env.QUBIT_DATA || 'data/qubit.sqlite')
-db.exec('CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body TEXT)')
-const get = () => JSON.parse(db.prepare('select body from state where id=1').get()?.body || 'null')
-const save = (s) => db.prepare('insert or replace into state values(1,?)').run(JSON.stringify(s))
+const mode=process.env.QUBIT_MODE||'local'
+const hosted=mode==='production'
+if(!['test','local','production'].includes(mode))throw Error('QUBIT_MODE')
+const origin=process.env.PUBLIC_API_URL
+const adminPassword=process.env.QUBIT_ADMIN_PASSWORD
+if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||!process.env.DATABASE_URL||!adminPassword||adminPassword.length<16||adminPassword.includes('Qubit12-')||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
+const storage=hosted?await (await import('./postgres.mjs')).connect():null
+const db = hosted?null: new DatabaseSync(process.env.QUBIT_DATA || (mode==='test'?':memory:':'data/qubit.sqlite'))
+db?.exec('CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body TEXT)')
+const get = storage?.get || (() => JSON.parse(db.prepare('select body from state where id=1').get()?.body || 'null'))
+const save = storage?.save || ((s) => db.prepare('insert or replace into state values(1,?)').run(JSON.stringify(s)))
 const token = () => randomBytes(24).toString('hex')
 const hash = (p, s) => scryptSync(p, s, 32).toString('hex')
 const account = (login, password, role) => {
@@ -25,7 +36,7 @@ const weights = [15, 25, 10, 15, 15, 10, 10]
 const roles = ['admin', 'partner', 'moderator']
 if (!get())
   save({
-    users: roles.map((r) => account(r, 'Qubit12-' + r, r)),
+    users: hosted?[account('admin',adminPassword,'admin')]:roles.map((r) => account(r, 'Qubit12-' + r, r)),
     requests: [],
     log: [],
     events: JSON.parse(fs.readFileSync('data/plan.json')),
@@ -53,9 +64,11 @@ function refresh(force = false) {
     warning = 'Ошибка чтения registry.csv. ' + (e.code || e.message)
   }
 }
+if(hosted && (get().demo || get().users.some(x=>x.key===hash('Qubit12-'+x.login,x.salt))))throw Error('Учебные данные запрещены')
 refresh()
+await storage?.flush()
 if (!get().reg) throw Error(warning)
-setInterval(refresh, 30000).unref()
+if(!hosted)setInterval(refresh, 30000).unref()
 const sessions = new Map()
 const fail = (msg, code = 400) => {
   throw Object.assign(Error(msg), { code })
@@ -162,6 +175,8 @@ function api(path, user, sid, b) {
     return {
       user,
       day: today(),
+      jobs: [...(hosted?[]:globalThis.QubitSearch.samples),...(s.demo?[]:catalog())],
+      ai: diagnostic(),
       events: pub.map(({ owner, ...e }) => e),
       companies,
       weights: w,
@@ -179,6 +194,29 @@ function api(path, user, sid, b) {
         : {}),
     }
   }
+  if(path==='v1/sql')return {passed:verify(b.solution)}
+  if(['v1/profile','v1/preview','v1/confirm'].includes(path)){
+    if(!user||'owner' in b)fail('Нет прав',403)
+    const account=s.users.find(u=>u.login===user.login)
+    const field=s.demo?'labProfile':'profile'
+    const profile=account[field]||{version:0}
+    if(path==='v1/profile')return profile
+    if(path==='v1/preview'){
+      if(profile.version!==b.version)fail('Версия изменилась. Сначала загрузите свежие данные',409)
+      check(['settings','portfolio','delete'].includes(b.operation),'Недопустимая операция')
+      if(b.operation==='portfolio')check(Array.isArray(b.value)&&b.value.length<=100&&JSON.stringify(b.value).length<=100000&&b.value.every(x=>typeof x?.project==='string'&&Number.isInteger(x.version)),'Проверьте работы')
+      const ticket=token()
+      confirmations.set(sid,{ticket,field,version:b.version,operation:b.operation,value:b.operation==='settings'?globalThis.QubitSettings.normalize(b.value):b.value,until:Date.now()+60000})
+      return {ticket}
+    }
+    const proposed=confirmations.get(sid)
+    if(!proposed||proposed.ticket!==b.ticket||proposed.until<Date.now()||field!==proposed.field)fail('Подтверждение устарело',403)
+    confirmations.delete(sid)
+    if(proposed.version!==profile.version)fail('Конфликт версий',409)
+    account[field]={...(proposed.operation==='delete'?{}:{...profile,[proposed.operation]:proposed.value}),version:profile.version+1}
+    save(s)
+    return account[field]
+  }
   const login = String(b.login || '')
       .trim()
       .toLowerCase(),
@@ -191,7 +229,13 @@ function api(path, user, sid, b) {
     sessions.set(id, { login, role: u.role, expires: Date.now() + 28800000 })
     return { cookie: id }
   }
+  if(path==='v1/revoke'){
+    if(!user)fail('Нет прав',403)
+    for(const [id,x] of sessions)if(x.login===user.login)sessions.delete(id)
+    return {cookie:''}
+  }
   if (path === 'logout') {
+    confirmations.delete(sid)
     sessions.delete(sid)
     return { cookie: '' }
   }
@@ -208,13 +252,14 @@ function api(path, user, sid, b) {
     }
     guard('admin')
     check(
-      roles.includes(b.role) && pass.length >= 8 && pass.length <= 128,
+      (!hosted||pass.length>=12&&!pass.startsWith('Qubit12-')) && roles.includes(b.role) && pass.length >= 8 && pass.length <= 128,
       'Пароль от 8 до 128 символов. Выберите роль',
     )
     s.users.push(account(login, pass, b.role))
     s.requests = s.requests.filter((x) => x !== login)
   } else if (path === 'mode') {
     guard('admin')
+    if(hosted)fail('Учебный режим отключён',403)
     s.demo = !s.demo
     if (s.demo && !s.training.length)
       s.training = [...s.events.filter((e) => e.source === 'План области'), ...seed(s)]
@@ -292,15 +337,39 @@ function api(path, user, sid, b) {
   save(s)
   return {}
 }
+function catalog(){
+  try{return JSON.parse(fs.readFileSync('data/catalog.json','utf8')).filter(x=>!x.archived&&(!hosted||x.source==='Работа России'))}catch{return []}
+}
+const authHits=new Map()
+setInterval(()=>{
+ for(const [k,v] of sessions)if(v.expires<Date.now())sessions.delete(k)
+ for(const [k,v] of confirmations)if(v.until<Date.now())confirmations.delete(k)
+ authHits.clear()
+},60000).unref()
 http
   .createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     try {
+      const native=hosted&&!!req.headers.origin&&req.headers.origin!==origin&&
+        (process.env.ALLOWED_ORIGINS||'').split(',').includes(req.headers.origin)
+      if(native){
+        res.setHeader('Access-Control-Allow-Origin',req.headers.origin)
+        res.setHeader('Vary','Origin')
+        res.setHeader('Access-Control-Allow-Methods','POST')
+        res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization')
+        res.setHeader('Access-Control-Expose-Headers','X-Qubit-Session')
+        if(req.method==='OPTIONS'){res.statusCode=204;return res.end()}
+      }
       if (
-        req.headers.host !== host ||
-        (req.headers.origin && req.headers.origin !== 'http://' + host)
+        hosted ? (req.headers.host!==new URL(origin).host||!native&&req.headers.origin&&req.headers.origin!==origin) :
+        req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://' + host)
       )
         fail('Локальный доступ', 403)
+      if(['/health','/ready'].includes(req.url)){
+        if(req.url==='/ready')await storage?.ping()
+        res.setHeader('Content-Type','application/json')
+        return res.end(JSON.stringify({status:'ok',ai:diagnostic(),mode}))
+      }
       if (req.url.startsWith('/api/')) {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json')
@@ -311,16 +380,30 @@ http
           body += part
           if (body.length > 2000000) fail('Файл слишком большой')
         }
-        const sid = req.headers.cookie?.match(/(?:^|; )qd=(\w+)/)?.[1],
-          user = sessions.get(sid)
-        const result = api(
-          req.url.slice(5),
-          user?.expires > Date.now() ? user : null,
-          sid,
-          JSON.parse(body),
-        )
+        const path=req.url.slice(5), b=JSON.parse(body)
+        check(b&&typeof b==='object'&&!Array.isArray(b),'Ожидается объект JSON')
+        if(path.startsWith('v1/assistant/')&&body.length>4096)fail('Слишком длинный запрос',413)
+        let sid=native?req.headers.authorization?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]:req.headers.cookie?.match(/(?:^|; )qd=(\w+)/)?.[1]
+        let user=sessions.get(sid)
+        if(!user||user.expires<=Date.now()){user=null;sid=null}
+        if(!sid&&path==='state'){
+          if(sessions.size>10000)fail('Слишком много сеансов',429)
+          sid=token()
+          sessions.set(sid,{expires:Date.now()+28800000})
+          if(native)res.setHeader('X-Qubit-Session',sid)
+          else res.setHeader('Set-Cookie','qd='+sid+'; HttpOnly; SameSite=Strict; Path=/'+(hosted?'; Secure':''))
+        }
+        if(!user?.role)user=null
+        if(hosted&&['login','register'].includes(path)){
+          const key=req.socket.remoteAddress
+          authHits.set(key,(authHits.get(key)||0)+1)
+          if(authHits.get(key)>20)fail('Повторите через минуту',429)
+        }
+        const result=path.startsWith('v1/assistant/')?await assistant(path.slice(13),b,sid,user,api('state',user,sid,{})):api(path,user,sid,b)
+        await storage?.flush()
         if ('cookie' in result) {
-          res.setHeader('Set-Cookie', 'qd=' + result.cookie + '; HttpOnly; SameSite=Strict; Path=/')
+          if(native)res.setHeader('X-Qubit-Session',result.cookie)
+          else res.setHeader('Set-Cookie', 'qd=' + result.cookie + '; HttpOnly; SameSite=Strict; Path=/'+(hosted?'; Secure':''))
           delete result.cookie
         }
         res.end(JSON.stringify(result))
@@ -345,7 +428,9 @@ http
       }
     } catch (e) {
       res.statusCode = Number.isInteger(e.code) ? e.code : 400
-      res.end(JSON.stringify({ error: e.message }))
+      const requestId=crypto.randomUUID()
+      if(!Number.isInteger(e.code))console.warn(JSON.stringify({requestId,status:res.statusCode}))
+      res.end(JSON.stringify({error:Number.isInteger(e.code)?e.message:'Ошибка запроса',requestId}))
     }
   })
-  .listen(port, '127.0.0.1', () => console.log('Qubit   http://' + host))
+  .listen(port, hosted&&process.env.CONTAINER==='1'?'0.0.0.0':'127.0.0.1', () => console.log('Qubit   http://' + host))
