@@ -51,7 +51,7 @@ createServer({requestTimeout:10000},async(req,res)=>{
    total++
    const controller=new AbortController()
    res.on('close',()=>controller.abort())
-   const answer=await ai.answer(message,context(message),AbortSignal.any([controller.signal,AbortSignal.timeout(18000)]))
+   const answer=await ai.answer(message,context(message),AbortSignal.any([controller.signal,AbortSignal.timeout(22000)]))
    send(200,{cipher:await session.seal(answer)})
  }catch(e){console.warn(e.cause?.code||e.message||e.name);send(502)}
 }).listen(39147,'127.0.0.1',()=>console.log('Qubit Pages ready'))
