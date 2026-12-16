@@ -1,0 +1,12 @@
+{
+  "pdf-view.js": "pdfjs-dist/build/pdf.min.mjs",
+  "pdf-worker.js": "pdfjs-dist/build/pdf.worker.min.mjs",
+  "pdf-create.js": "pdfmake/build/pdfmake.min.js",
+  "cv-sans.ttf": "dejavu-fonts-ttf/ttf/DejaVuSans.ttf",
+  "cv-sans-bold.ttf": "dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf",
+  "cv-serif.ttf": "dejavu-fonts-ttf/ttf/DejaVuSerif.ttf",
+  "cv-serif-bold.ttf": "dejavu-fonts-ttf/ttf/DejaVuSerif-Bold.ttf",
+  "pdfjs-LICENSE.txt": "pdfjs-dist/LICENSE",
+  "pdfmake-LICENSE.txt": "pdfmake/LICENSE",
+  "dejavu-fonts-ttf-LICENSE.txt": "dejavu-fonts-ttf/LICENSE"
+}

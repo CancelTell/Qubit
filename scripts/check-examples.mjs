@@ -156,6 +156,7 @@ try {
       await click('addResult')
       await page.waitForSelector('.career pre')
       assert.equal(await page.innerText('.career pre'), solution)
+      await page.locator('.pf-card details summary').first().click()
       await click('position:example-data')
       await click('draft:example-data', '#position ')
       await page.check('#draft [name=attach]')

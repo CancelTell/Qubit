@@ -204,7 +204,7 @@ const preferences=(()=>{
    }
  }
  function personal(){
-   const data=JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read()},null,2)
+   const data=JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read(),resume:Portfolio.readCV()},null,2)
    pop('На устройстве','<pre>'+esc(data)+'</pre><button id="exportUI">'+QubitIcons.leading('save')+'Скачать JSON</button>'+btn('forget','Удалить с устройства'))
    $('#exportUI').onclick=()=>{
      const a=document.createElement('a')
@@ -213,9 +213,9 @@ const preferences=(()=>{
    }
  }
  function forget(){
-   pop('Удалить с устройства?','<p>Также будут удалены все ваши чаты, вкладки, файлы и заметки в этом браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read()},null,2))+'</pre><button id="erase">'+QubitIcons.leading('clear')+'Подтвердить удаление</button>')
+   pop('Удалить с устройства?','<p>Будут удалены резюме, проекты, фотографии, чаты, вкладки, файлы и заметки этого профиля в браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read(),resume:Portfolio.readCV()},null,2))+'</pre><button id="erase">'+QubitIcons.leading('clear')+'Подтвердить удаление</button>')
    $('#erase').onclick=async()=>{
-     try{await studio.forget()}catch{return notice('Не удалось удалить материалы')}
+     try{await studio.forget();await Portfolio.forget()}catch{return notice('Не удалось удалить материалы')}
      career.clear()
      localStorage.removeItem(key());localStorage.removeItem(key()+'/undo')
      QubitChat.forget()

@@ -11,6 +11,7 @@ import { randomBytes, scryptSync } from 'node:crypto'
 import { registry, rank, parse, today, iso } from './logic.mjs'
 import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
+const browserAssets=JSON.parse(fs.readFileSync("browser-assets.json","utf8"))
 const port = Number(process.env.PORT || 3131)
 let host
 const mode=process.env.QUBIT_MODE||'local'
@@ -404,10 +405,10 @@ const server = http
           stream.on('error',()=>res.destroy()).pipe(res)
           return
         }
-        const pdfFile=['pdf-view.js','pdf-worker.js'].includes(file)&&!fs.existsSync('web/'+file)
-        const asset=pdfFile?'../../node_modules/pdfjs-dist/build/'+(file==='pdf-view.js'?'pdf.min.mjs':'pdf.worker.min.mjs'):'web/'+file
+        const vendor = Object.hasOwn(browserAssets,file)
+        const asset = vendor && !fs.existsSync('web/'+file) ? '../../node_modules/'+browserAssets[file] : 'web/'+file
         if (
-          !/^(?:turn\/)?[\w-]+\.(html|css|js|png|webp)$/.test(file) ||
+          (!vendor && !/^(?:turn\/)?[\w-]+\.(html|css|js|png|webp)$/.test(file)) ||
           !fs.existsSync(asset)
         )
           fail('Не найдено', 404)
@@ -417,6 +418,8 @@ const server = http
             js: 'text/javascript',
             html: 'text/html',
             css: 'text/css',
+            ttf: 'font/ttf',
+            txt: 'text/plain',
             png: 'image/png',
             webp: 'image/webp',
           }[file.split('.').pop()],

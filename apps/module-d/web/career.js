@@ -1,12 +1,18 @@
-// Private, tab-local learning samples. No portfolio is sent to the event registry.
+// Projects persist per browser profile. Activity and draft snapshots stay in the tab.
 const career = (() => {
   const tabs = ['jobs', 'internships', 'portfolio', 'practice', 'responses']
   const key = () => 'qubit-career-v1/' + (S.demo?'training/':'') + (S.user?.login ? 'account/' + S.user.login : 'guest')
-  const read = () =>
-    JSON.parse(
-      sessionStorage.getItem(key()) || '{"works":[],"manual":[],"drafts":{},"attempts":[]}',
-    )
-  const save = (data) => sessionStorage.setItem(key(), JSON.stringify(data))
+  function read(){
+    const data=JSON.parse(sessionStorage.getItem(key())||'{"manual":[],"drafts":{},"attempts":[]}')
+    const projects=localStorage.getItem(key()+'/works')
+    if(!projects&&data.works?.length)save(data)
+    data.works=projects?JSON.parse(projects):data.works||[]
+    return data
+  }
+  function save({works,...data}){
+    localStorage.setItem(key()+'/works',JSON.stringify(works))
+    sessionStorage.setItem(key(),JSON.stringify(data))
+  }
   const all = () => [...read().manual, ...S.jobs]
   const get = (id) => all().find((j) => j.id === id) || learning.jobs().find(j=>j.id===id)
   const example = (skill) => read().works.find((w,i,all) => low(w.skill) === low(skill) && all.findIndex(x=>x.id===w.id)===i)
@@ -254,75 +260,35 @@ const career = (() => {
     draw()
   }
   function portfolio() {
-    const data=read(), works=data.works, positions=all()
+    const data=read(), positions=all()
     const matches=[...positions,...learning.jobs().filter(j=>!positions.some(x=>x.team===j.team&&x.section===j.section))]
     const activeId=data.plan?.steps[data.plan.index]?.attempt
     const nextWork=path.nextTopic(data)!==undefined && data.attempts.find(a=>a.id===activeId)?.workId
-    wrap(
-      'Портфолио',
-      btn('responses', 'Мои отклики') + btn('addWork', 'Добавить работу', 'dark'),
-      (S.learning?'<div class="portfolio-sample">'+btn('portfolioSample:0','Посмотреть образцы работ','','cards')+'</div>':'')+
-      (works.length
-        ? works
-            .filter((x, i) => works.findIndex((y) => y.id === x.id) === i)
-            .map(
-              (w) =>
-                '<article class="box stack"><div class="between"><small>' +
-                esc([w.skill,w.date,w.role].filter(Boolean).join(' · ')) +
-                ', Версия ' +
-                w.version +
-                '</small>' +
-                '<div class="line">' + btn('revise:' + w.id, 'Изменить') + btn('removeWork:' + w.id, 'Удалить','bare') + '</div>' +
-                '</div><h2>' +
-                esc(w.project) +
-                '</h2><div><strong>Мой вклад</strong><p>' +
-                esc([w.task,w.contribution,w.result].filter(Boolean).join(' · ')) +
-                '</p></div><div><strong>Как проверить</strong><p>' +
-                esc(w.check) +
-                '</p></div>' +
-                (w.code ? '<pre>' + esc(w.code) + '</pre>' : '') +
-                '<div class="line">' +
-                btn('previewWork:' + w.id, 'Предпросмотр', '', 'preview', 'Просмотр') +
-                (w.id===nextWork ? btn('continuePlan','Следующий блок','dark','forward','Дальше') : btn(
-                  'practiceSkill:' + w.id,
-                  'Перейти к практике',
-                  'dark', 'practice', 'К практике',
-                )) +
-                '</div>' +
-                matches
-                  .filter((j) => low(j.skill) === low(w.skill))
-                  .map(link)
-                  .join('') +
-                '</article>',
-            )
-            .join('')
-        : '<article class="box stack"><h2>Что в проекте сделали вы?</h2><p>Опишите свою часть работы и способ проверить результат. Например, приложите SQL-запрос, который находит дубли в реестре.</p><div class="line">' +
-            btn('addWork', 'Описать свой проект', '', 'plus', 'Мой проект') + btn('practice','Начать с практики','bare','practice','К практике') +
-            '</div></article>'),
-    )
+    Portfolio.home(wrap,Portfolio.selected(),nextWork,matches,link)
   }
   function workForm(w = {}) {
     pop(
-      'Личный вклад',
+      w.id?'Изменить проект':'Новый проект',
       '<form id="example" class="stack"><input type="hidden" name="id" value="' +
-        (w.id || '') +
+        esc(w.id) +
         '">' +
-        field('project', 'Проект', w.project, 'text', 'required maxlength="100"') +
+        Portfolio.projectFields(w)+
         field(
           'skill',
           'Навык',
-          w.skill || (get(current)?.skill==='Уточните у работодателя'?'':get(current)?.skill || 'SQL'),
+          w.skill || (get(current)?.skill==='Уточните у работодателя'?'':get(current)?.skill || ''),
           'text',
-          'required maxlength="60"',
+          'maxlength="60" placeholder="Например, SQL или дизайн интерфейсов"',
         ) +
         field('role','Моя роль',w.role)+field('task','Личная задача',w.task)+field('result','Результат',w.result)+
         fieldText('contribution', 'Мой вклад', w.contribution) +
-        fieldText('check', 'Как проверить результат', w.check) +
+        Portfolio.adviceButton()+Portfolio.advice+fieldText('check', 'Как проверить результат', w.check, false) +
         fieldText('code', 'Фрагмент кода или работы, по желанию', w.code, false) +
         '<label>Прикрепить текст из файла .sql или .txt до 2 500 символов<input id="fragment" type="file" accept=".txt,.sql"></label>' +
-        send('Сохранить и сопоставить') +
+        send('Сохранить проект') +
         '</form>',
     )
+    Portfolio.projectEditor(w,$('#example'))
     $('#fragment').onchange = async (e) => {
       const f = e.target.files[0]
       if (!f) return
@@ -514,8 +480,10 @@ const career = (() => {
         break
       case 'removeWork':
         if(await confirmAction('Удалить работу?', 'Все версии этой работы будут удалены из подборки. Сохранённые отклики останутся без изменений.', 'Удалить')){
-          data.works=data.works.filter(item=>item.id!==k)
-          save(data)
+          const updated=read()
+          updated.works=updated.works.filter(item=>item.id!==k)
+          save(updated)
+          if(w?.pictures)await Portfolio.images(k,[]).catch(()=>notice('Не удалось удалить фотографии'))
           portfolio()
         }
         break
@@ -523,18 +491,7 @@ const career = (() => {
         workForm(w)
         break
       case 'previewWork':
-        pop(
-          w.project,
-          '<strong>' +
-            esc(w.skill) +
-            '</strong><p>' +
-            esc(w.contribution) +
-            '</p><p>' +
-            esc(w.check) +
-            '</p><pre>' +
-            esc(w.code) +
-            '</pre>',
-        )
+        Portfolio.preview(w)
         break
       case 'draft':
         draft(j)
@@ -570,7 +527,7 @@ const career = (() => {
         break
       case 'continuePlan': await path.advance();break
       case 'practiceSkill':
-        if (w) await QubitMotion.swap(()=>path.fromSkill(w.skill))
+        if (w) await QubitMotion.swap(()=>w.skill ? path.fromSkill(w.skill) : show('practice'))
         break
       case 'copy':
         try {
@@ -610,16 +567,27 @@ const career = (() => {
       e.preventDefault()
       e.stopImmediatePropagation()
       const b = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()]))
-      if (Object.entries(b).some(([k, v]) => !['nice', 'code', 'id','role','task','result','exercise'].includes(k) && !v))
+      if (id!=='example' && Object.entries(b).some(([k, v]) => !['nice', 'code', 'id','role','task','result','exercise'].includes(k) && !v))
         return error(Error('Заполните обязательные поля'))
       const data = read(),
         d = data.drafts[b.job]
       let next = tab
       if (id === 'example') {
+        if(!b.project||!b.contribution)return error(Error('Укажите название проекта и личный вклад'))
+        if(b.github&&!Portfolio.link(b.github))return error(Error('Укажите HTTPS-ссылку на репозиторий github.com'))
         const prior = data.works.find((x) => x.id === b.id)
+        const owner=key(),form=e.target,photos=form._photos
+        if(b.id&&!prior)return error(Error('Проект уже удалён'))
+        b.id ||= crypto.randomUUID()
+        if(photos){
+          form.querySelector('[type=submit]').disabled=true
+          try{ await Portfolio.images(b.id,photos) }
+          catch{return error(Error('Не удалось сохранить фотографии. Проверьте свободное место в браузере.'))}
+          finally{form.querySelector('[type=submit]').disabled=false}
+          if(owner!==key()||!form.isConnected||!modal.open)return
+        }
         data.works.unshift({
-          ...b,
-          id: b.id || crypto.randomUUID(),
+          ...b, pictures:photos?.length||0,
           date:S.day,version: (prior?.version || 0) + 1,
         })
         next = 'portfolio'
@@ -654,5 +622,5 @@ const career = (() => {
     },
     true,
   )
-  return { tabs, render, all, get, row, workForm, read, path,clear(){sessionStorage.removeItem(key()); current=search=format=''} }
+  return { tabs, render, all, get, row, workForm, read, path,scope:key,clear(){sessionStorage.removeItem(key()); current=search=format=''} }
 })()

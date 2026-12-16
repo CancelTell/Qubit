@@ -124,8 +124,8 @@ for(const width of [1440,320]){
    await click(tab)
    await page.waitForSelector('header [aria-current=page][data-a='+tab+']')
    if(tab==='portfolio'){
-     assert.ok(await page.locator('.career article .line').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-     await page.getByRole('button',{name:'Добавить работу',exact:true}).locator('svg[aria-hidden=true]').waitFor()
+     assert.ok(await page.locator('.pf-resume .pf-toolbar').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+     await page.getByRole('button',{name:'Добавить проект',exact:true}).locator('svg[aria-hidden=true]').waitFor()
      await page.locator('main [data-a=addWork] svg').first().click()
      await page.locator('dialog button[type=submit] svg').waitFor()
      await page.click('dialog .dialog-close')
