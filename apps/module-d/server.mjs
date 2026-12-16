@@ -93,24 +93,55 @@ function seed(s) {
   return a
 }
 const columns = ['title', 'start', 'end', 'aud', 'desc', 'org', 'inn', 'kind', 'no']
-function clean(x, s) {
+function csvRecords(text) {
+  check(typeof text === 'string', 'Выберите файл CSV по шаблону Qubit')
+  const records = []
+  let start = 0,
+    line = 1,
+    recordLine = 1,
+    quoted = false
+  const append = (end) => {
+    if (quoted) fail(`Строка ${recordLine}: закройте кавычки поля, а внутренние кавычки удвойте`)
+    const [row] = parse(text.slice(start, end))
+    if (!row) return
+    check(records.length <= 300, `Строка ${recordLine}: разделите файл на части по 300 мероприятий`)
+    records.push({ row, line: recordLine })
+  }
+  // Отслеживаем физические строки, а поля разбирает общий CSV-парсер.
+  for (const { 0: separator, index } of text.matchAll(/""|"|\n/g)) {
+    if (separator === '"') quoted = !quoted
+    if (separator !== '\n') continue
+    line++
+    if (quoted) continue
+    append(index)
+    start = index + 1
+    recordLine = line
+  }
+  append(text.length)
+  return records
+}
+function clean(x, s, line) {
   const v = {}
+  const field = (k) => (line ? `Строка ${line}, поле ${k}: ` : `Поле ${k}: `)
   for (const k of columns) {
     v[k] = String(x[k] ?? '').trim()
-    check(v[k].length <= (k === 'desc' ? 4000 : 600), 'Слишком длинное поле ' + k)
-    check(v[k] || ['inn', 'no'].includes(k), 'Заполните поле ' + k)
+    const limit = k === 'desc' ? 4000 : 600
+    check(v[k].length <= limit, field(k) + `сократите текст до ${limit} символов`)
+    check(v[k] || ['inn', 'no'].includes(k), field(k) + 'заполните обязательное значение')
   }
-  for (const d of [v.start, v.end])
+  for (const k of ['start', 'end']) {
+    const d = v[k]
     check(
       /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && iso(d) === d,
-      'Проверьте даты',
+      field(k) + 'укажите существующую дату в формате ГГГГ-ММ-ДД',
     )
-  check(v.start <= v.end, 'Дата окончания раньше начала')
+  }
+  check(v.start <= v.end, field('end') + 'укажите дату окончания не раньше даты начала')
   v.ids = [...new Set(v.inn.split(/[,| ]+/).filter(Boolean))]
   for (const id of v.ids)
     check(
       s.reg.list.some((c) => c.inn === id),
-      'Нет действующей компании с ИНН ' + id,
+      field('inn') + `сверьте ИНН ${id} с реестром или оставьте поле пустым, если связи нет`,
     )
   delete v.inn
   return v
@@ -203,26 +234,28 @@ function api(path, user, sid, b) {
     check(b.demo === s.demo, 'Режим изменился. Обновите страницу')
     const old = partner ? null : events.find((e) => e.id === b.id)
     if (path === 'reject') {
-      check(old?.status === 'waiting' && b.reason?.trim(), 'Укажите причину для ожидающей заявки')
+      const reason = typeof b.reason === 'string' ? b.reason.trim() : ''
+      check(old?.status === 'waiting' && reason, 'Укажите причину для ожидающей заявки')
       old.status = 'rejected'
-      old.reason = b.reason.slice(0, 500)
+      old.reason = reason.slice(0, 500)
     } else {
-      let items = [b]
+      let items = [{ item: b }]
       if (partner) {
-        const [head, ...rows] = parse(b.text)
+        const [head, ...rows] = csvRecords(b.text)
         check(
-          head?.join(';') === columns.join(';') && rows.length && rows.length <= 300,
-          'Нужен шаблон Qubit с 1–300 строками',
+          head?.row.length === columns.length && columns.every((key, i) => head.row[i] === key),
+          `Строка ${head?.line ?? 1}: восстановите заголовок из шаблона Qubit (${columns.join(';')})`,
         )
-        items = rows.map((row, i) => {
-          check(row.length === columns.length, 'Неверное число полей в строке ' + (i + 2))
-          return Object.fromEntries(columns.map((k, j) => [k, row[j]]))
+        check(rows.length, 'Добавьте под заголовком хотя бы одно мероприятие')
+        items = rows.map(({ row, line }) => {
+          check(row.length === columns.length, `Строка ${line}: нужно 9 полей. Заключите текст с «;» в кавычки`)
+          return { item: Object.fromEntries(columns.map((k, j) => [k, row[j]])), line }
         })
       }
       if (!partner && b.id) check(old && old.status !== 'rejected', 'Заявка недоступна')
       const preview = []
-      for (const item of items) {
-        const v = clean(item, s)
+      for (const { item, line } of items) {
+        const v = clean(item, s, line)
         check(
           !events.some(
             (e) =>
@@ -232,10 +265,11 @@ function api(path, user, sid, b) {
               e.start === v.start &&
               e.org.toLowerCase() === v.org.toLowerCase(),
           ),
-          'Такое событие уже есть',
+          (line ? `Строка ${line}, поля title, start, org: ` : '') +
+            'Повтор события. Уберите запись с тем же названием, датой начала и ответственным',
         )
         if (!partner && old) {
-          if (old.start !== v.start || old.end !== v.end) delete old.period
+          if (old.period && (old.start !== v.start || old.end !== v.end)) old.datesEdited = true
           Object.assign(old, v, { status: 'published' })
         } else {
           const id = Math.max(0, ...events.map((e) => e.id)) + 1
@@ -248,7 +282,7 @@ function api(path, user, sid, b) {
             source: partner ? 'Импорт' : 'Модератор',
           }
           events.push(event)
-          preview.push(event)
+          if (path === 'preview') preview.push({ ...event, line })
         }
       }
       if (path === 'preview') return { preview }

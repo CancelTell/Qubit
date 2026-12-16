@@ -526,6 +526,10 @@ input[type="range"] {
 .go {
   margin: 15px 0 28px;
 }
+.qb-calendar .calendar-tools {
+  display: flex;
+  justify-content: flex-end;
+}
 @media (max-width: 850px) {
   header {
     grid-template-columns: auto 1fr;

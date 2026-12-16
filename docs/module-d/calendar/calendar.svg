@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="calendar-diagram" width="960" height="352" viewBox="0 0 960 352" role="img" aria-labelledby="calendar-title calendar-description">
+  <title id="calendar-title">Выбор ближайшей даты календаря</title>
+  <desc id="calendar-description">После применения фильтров открывается первое событие сегодня, ближайшее будущее событие, продолжающееся событие, история или текущий месяц при пустой выборке.</desc>
+  <style>
+    .calendar-diagram text { font-family: system-ui, sans-serif; fill: #20242a }
+    .calendar-diagram .title { font-size: 32px; font-weight: 700 }
+    .calendar-diagram .label { font-size: 19px; font-weight: 650 }
+    .calendar-diagram .note { font-size: 16px; fill: #454950 }
+    .calendar-diagram .line { stroke: #777e88; stroke-width: 2; fill: none }
+    .calendar-diagram .cell { fill: #f2f3f5; stroke: #d3d5d9 }
+  </style>
+  <rect width="960" height="352" fill="#fff"/>
+  <text x="34" y="53" class="title">К какой дате переходит календарь</text>
+  <rect x="34" y="96" width="192" height="212" rx="16" fill="#24282e"/>
+  <text x="54" y="181" class="label" style="fill:#fff">Фильтры</text>
+  <text x="54" y="210" class="note" style="fill:#e2e4e9">Список и сетка</text>
+  <text x="54" y="234" class="note" style="fill:#e2e4e9">берут одну выборку</text>
+  <path class="line" d="M226 202H260 M260 116V288 M260 116H292 M260 159H292 M260 202H292 M260 245H292 M260 288H292"/>
+  <g transform="translate(292 96)">
+    <rect class="cell" width="634" height="40" rx="8"/>
+    <text x="16" y="26" class="label">Есть старты сегодня</text><text x="330" y="26" class="note">Сегодня по Омску</text>
+  </g>
+  <g transform="translate(292 139)">
+    <rect class="cell" width="634" height="40" rx="8"/>
+    <text x="16" y="26" class="label">Следующий старт впереди</text><text x="330" y="26" class="note">Ближайшая будущая дата</text>
+  </g>
+  <g transform="translate(292 182)">
+    <rect class="cell" width="634" height="40" rx="8"/>
+    <text x="16" y="26" class="label">Остались текущие события</text><text x="330" y="26" class="note">Сегодня по Омску</text>
+  </g>
+  <g transform="translate(292 225)">
+    <rect class="cell" width="634" height="40" rx="8"/>
+    <text x="16" y="26" class="label">Есть только история</text><text x="330" y="26" class="note">Последний день мероприятий</text>
+  </g>
+  <g transform="translate(292 268)">
+    <rect class="cell" width="634" height="40" rx="8"/>
+    <text x="16" y="26" class="label">Совпадений нет</text><text x="330" y="26" class="note">Текущий месяц</text>
+  </g>
+</svg>

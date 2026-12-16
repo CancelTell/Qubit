@@ -31,7 +31,9 @@ node apps/module-d/server.mjs
 | Мероприятия и модерация | [Календарь](module-d/team/03-calendar.md) |
 | Реестр и ТОП-10 | [Рейтинг](module-d/team/04-ranking.md) |
 
-Тесты модуля Д запускаются командой `node --test apps/module-d/test.mjs apps/module-d/access.test.mjs`.
+[Проверка календаря, CSV и модерации](docs/module-d/calendar/README.md) включает схемы, учебные файлы и результаты по пунктам 9–12.
+
+Тесты модуля Д запускаются командой `node --test apps/module-d/test.mjs apps/module-d/access.test.mjs apps/module-d/calendar.test.mjs`.
 
 [Модель и эмоции Кубита](art/qubit) · [Редактор экранов модуля В](art/qubit/Qubit-Editor.html). Скачайте HTML и откройте локально.
 
