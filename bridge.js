@@ -24,7 +24,7 @@ globalThis.QubitBridge=(()=>{
    const peer=await subtle.exportKey('jwk',pair.publicKey)
    const cipher=await session.seal(JSON.stringify({message,allowAI:true,time:Date.now()}))
    const r=await fetch(url+'/answer',{method:'POST',signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-     headers:{'Content-Type':'text/plain'},body:JSON.stringify({peer,cipher})})
+     headers:{'Content-Type':'text/plain',...(url.includes('pinggy')?{'X-Pinggy-No-Screen':'true'}:{})},body:JSON.stringify({peer,cipher})})
    if(!r.ok)throw Error(String(r.status))
    return session.open((await r.json()).cipher)
  }
