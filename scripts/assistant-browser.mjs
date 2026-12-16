@@ -49,6 +49,11 @@ for(const width of [1440,320]){
  await click('theme')
  assert.equal(await theme.getAttribute('aria-pressed'),'false')
  await input.focus()
+ // The input has no inset. A rounded overflow clip cuts the caret at column zero.
+ assert.ok(await input.evaluate(el=>{
+   const style=getComputedStyle(el)
+   return ['borderTopLeftRadius','borderBottomLeftRadius'].every(key=>parseFloat(style[key])<=parseFloat(style.paddingLeft))
+ }), 'Курсор в начале строки должен помещаться целиком')
  await page.waitForFunction(()=>document.querySelectorAll('qubit-agent').length===2)
  for(const [w,h] of [[320,568],[568,320],[844,390],[1151,710],[1920,1080]]){
    await page.setViewportSize({width:w,height:h})

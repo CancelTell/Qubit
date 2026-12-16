@@ -562,6 +562,8 @@ main {
   background: none;
   padding: 0;
   border: none !important;
+  /* Only the outer form is rounded. Keep the first column clear for the caret. */
+  border-radius: 0;
   outline: none;
   box-shadow: none;
   overflow-y: auto;
