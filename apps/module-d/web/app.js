@@ -130,6 +130,7 @@ function ratingSwitch(){
     btn('rating:actual','На сегодня',showProjection?'':'dark')+'</div>'+illustrativeNote()
 }
 function gate(reg = false) {
+  studio.close()
   modal.close()
   navigationId++
   agentId++
@@ -164,6 +165,7 @@ function gate(reg = false) {
 }
 const welcome = entry.play
 function show(next = tab) {
+  if(next!=='home')studio.close()
   modal.close()
   navigationId++
   agentId++
@@ -210,6 +212,8 @@ function sectionButton(key) {
     '<span data-short="'+shortName+'">'+labels[key]+'</span></button>'
 }
 function mountShell() {
+  studio.close()
+  studio.mount()
   app.innerHTML =
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
     '<header><button class="logo" title="На главную" aria-label="Кубит, на главную" data-a="home"><qubit-agent state="listening" aria-hidden="true"></qubit-agent></button><nav aria-label="Разделы">' +
@@ -281,10 +285,10 @@ function home() {
     wave +
     '</svg><button class="logo companion" data-a="focusChat" aria-label="'+prompt+'"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
     '<div id="answer" role="log" aria-label="'+(sol?'История диалога':'Результаты поиска')+'"></div>' +
-    '<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="'+prompt+'" placeholder="'+prompt+'" required></textarea>' +
+    '<div class="composer">'+studio.launcher()+'<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="'+prompt+'" placeholder="'+prompt+'" required></textarea>' +
     '<button type="submit" aria-label="'+prompt+'" class="dark">'+
     (sol?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg>':
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form></div>' +
     (sol?'<div class="sol">Sol · Codex CLI<button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
     '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut">Начать практику</button>' +
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии') +
@@ -298,6 +302,7 @@ function home() {
     item.className='turn'
     item.innerHTML='<p class="question">'+esc(entry.question)+'</p><small>Sol</small><p class="note">'+esc(entry.answer)+'</p>'
     log.append(item)
+    studio.reply(item,entry.requestId)
   }
   if(log.childElementCount){
     $('.hero').classList.add('chatting')
@@ -305,6 +310,7 @@ function home() {
   }
 }
 function resetDialog(){
+  studio.detach()
   agentId++
   stopTurn()
   memory={}
@@ -914,11 +920,12 @@ document.addEventListener('keydown', e => {
     e.target.form.requestSubmit()
   }
 })
-async function ask(q){
+async function ask(q,retry){
   QubitChat.expire()
   navigationId++
   stopTurn()
-  const t=low(q)
+  const t=retry||studio.attached()?'':low(q)
+  if(studio.reopen(t)){clearQuestion();return}
   if(/начать заново|начнем заново/.test(t)){resetDialog();clearQuestion();return}
   if (/^(составь|построй|подбери|создай|собери).*(план практики|практику|план обучения|маршрут)/.test(t) ||
       /^(хочу (научиться|освоить|изучить|потренироваться)|научи меня|дай задание по)/.test(t)) {
@@ -930,7 +937,8 @@ async function ask(q){
   const sol=solAvailable()
   const turn=document.createElement('article')
   turn.className='turn'
-  const question='<p class="question">'+esc(q)+'</p>'
+  const attachment=retry||studio.take()
+  const question='<p class="question">'+(attachment?'<small>'+(attachment.image?'Снимок':'Фрагмент текста')+'</small>':'')+esc(q)+'</p>'
   QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol', () => {
     if(!sol)log.replaceChildren()
     log.append(turn)
@@ -969,7 +977,7 @@ async function ask(q){
   turn.innerHTML=question+'<p class="thinking">Sol подбирает ответ…</p>'
   log.scrollTop=turn.offsetTop
   try{
-    const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,context:QubitSearch.context(memory),recent:QubitChat.recent(),
+    const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,...attachment,context:QubitSearch.context(memory),recent:QubitChat.recent(),
       screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:true},
       AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
     if(id!==agentId||!turn.isConnected)return
@@ -979,6 +987,8 @@ async function ask(q){
     turn.innerHTML=question+'<small>Sol</small>'+renderResult(r)
     const answer=turn.querySelector('small + p')
     answer.className='note'
+    await studio.reply(turn,requestId,r.tool)
+    if(id!==agentId||!turn.isConnected)return
     QubitMotion.appear(answer,3)
     QubitChat.save(S,memory,q,r,requestId)
     face.setAttribute('state',r.emotion)
@@ -986,7 +996,7 @@ async function ask(q){
   }catch(err){
     if(controller.signal.aborted||id!==agentId||!turn.isConnected)return
     turn.innerHTML=question+'<p role="status">'+solError(err)+'</p>'+btn('retrySol','Повторить')
-    turn.querySelector('[data-a=retrySol]').onclick=()=>{turn.remove();ask(q)}
+    turn.querySelector('[data-a=retrySol]').onclick=()=>{turn.remove();ask(q,attachment)}
     face.setAttribute('state','unsure')
   }finally{
     if(pendingTurn?.requestId===requestId)pendingTurn=null
@@ -1073,7 +1083,7 @@ document.addEventListener('click', async (e) => {
       case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
       case 'solInfo':
-        pop('Спросить Sol','<p>OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Последние шесть вопросов и ответов хранятся в этой вкладке. В настройках можно очистить диалог.</p>')
+        pop('Спросить Sol','<p>Если прикрепить материал, OpenAI получит снимок доски, одной страницы или выбранный текст. Исходный файл останется в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Последние шесть вопросов и ответов хранятся в этой вкладке. В настройках можно очистить диалог.</p>')
         break
       case 'resetUI': preferences.preview(QubitSettings.normalize());break
       case 'undoUI': preferences.restore();break
@@ -1088,6 +1098,7 @@ document.addEventListener('click', async (e) => {
             { duration: 260, easing: 'ease-out' })
         break
       case 'home':
+        studio.close()
         navigationId++
         if (tab !== 'home') await QubitMotion.swap(() => show('home'))
         $('#ask textarea').focus({ preventScroll: true })
@@ -1333,10 +1344,11 @@ document.addEventListener('click', async (e) => {
 function goBack(){
  if(app.inert)return
  if(modal.open)QubitMotion.dismiss(modal)
+ else if($('#studio'))studio.close()
  else if($('header')&&tab!=='home')show('home')
 }
 addEventListener('popstate',goBack)
-window.Capacitor?.Plugins.App?.addListener('backButton',()=>{if(tab==='home'&&!modal.open)window.Capacitor.Plugins.App.minimizeApp();else goBack()})
+window.Capacitor?.Plugins.App?.addListener('backButton',()=>{if(tab==='home'&&!modal.open&&!$('#studio'))window.Capacitor.Plugins.App.minimizeApp();else goBack()})
 addEventListener('DOMContentLoaded',()=>load()
   .then(() => (S.user ? show(preferences.read().start) : gate()))
   .catch(error))

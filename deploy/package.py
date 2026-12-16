@@ -1,5 +1,6 @@
-"""Create the VPS tarball strictly from a committed main revision."""
+"""Package a committed main revision with its pinned PDF.js distribution."""
 import io
+import json
 import subprocess
 import tarfile
 from pathlib import Path
@@ -17,7 +18,7 @@ files = [
     *["apps/module-d/" + name for name in (
         "web", "data/registry.csv", "data/plan.json", "system-v1.txt",
         "catalog.mjs", "examples.mjs", "knowledge.mjs", "logic.mjs", "practice.mjs",
-        "provider.mjs", "codex-worker.mjs", "server.mjs", "turn.mjs", "licenses.txt",
+        "materials.mjs", "provider.mjs", "codex-worker.mjs", "server.mjs", "turn.mjs", "licenses.txt",
     )],
 ]
 output = Path("dist") / (commit[:12] + ".tar.gz")
@@ -28,6 +29,17 @@ with tarfile.open(fileobj=archive) as source, tarfile.open(output, "w:gz") as de
         if entry.isfile():
             stream = source.extractfile(entry)
             entry.name = entry.name.removeprefix("apps/module-d/")
+            entry.mode = 0o644
+            dest.addfile(entry, stream)
+    pdf = Path("node_modules/pdfjs-dist")
+    version = json.loads(git("show", commit + ":package.json"))["dependencies"]["pdfjs-dist"]
+    if json.loads((pdf / "package.json").read_text(encoding="utf-8"))["version"] != version:
+        raise SystemExit("Install the pinned PDF.js with npm ci")
+    for src, name in [("build/pdf.min.mjs", "web/pdf-view.js"),
+                      ("build/pdf.worker.min.mjs", "web/pdf-worker.js"),
+                      ("LICENSE", "pdfjs-LICENSE.txt")]:
+        with (pdf / src).open("rb") as stream:
+            entry = dest.gettarinfo(fileobj=stream, arcname=name)
             entry.mode = 0o644
             dest.addfile(entry, stream)
 print(output)

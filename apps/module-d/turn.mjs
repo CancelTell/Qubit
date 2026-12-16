@@ -1,4 +1,5 @@
 import './web/search.js'
+import {snapshot,wantsMaterial,parseMaterial} from './materials.mjs'
 import {lookup} from './knowledge.mjs'
 import {createProvider} from './provider.mjs'
 const ai=createProvider(), active=new Map(), seen=new Map(), limits=new Map()
@@ -35,11 +36,14 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
   if(path==='cancel'){active.get(key)?.abort();return {cancelled:true}}
   if(path!=='turn'||!id(b.conversationId)||typeof b.message!=='string'||!b.message.trim()||b.message.length>500||
     b.locale!==undefined&&b.locale!=='ru-RU'||b.screen!==undefined&&!['home','practice'].includes(b.screen)||
-    b.allowAI!==undefined&&typeof b.allowAI!=='boolean'||Object.keys(b).some(k=>!['conversationId','requestId','message','screen','locale','allowAI','preferences','context','recent'].includes(k)))reject()
+    b.allowAI!==undefined&&typeof b.allowAI!=='boolean'||Object.keys(b).some(k=>!['conversationId','requestId','message','screen','locale','allowAI','preferences','context','recent','image','excerpt'].includes(k)))reject()
   if(b.allowAI!==true)reject(403)
   if(provider.status==='disabled')reject(503)
   if(/парол|секрет|измени роль|одобри|опубликуй/i.test(b.message))reject()
   if(b.screen==='practice' && (b.message.length>300 || b.recent || b.context))reject()
+  if(b.image!==undefined&&(b.screen!=='home'||!snapshot(b.image)))reject()
+  if(b.excerpt!==undefined&&(b.screen!=='home'||b.image||typeof b.excerpt!=='string'||!b.excerpt.trim()||b.excerpt.length>3000))reject()
+  if(JSON.stringify({...b,image:undefined,excerpt:undefined}).length>8192)reject(413)
   const recent=b.recent??[]
   if(!Array.isArray(recent)||recent.length>3||recent.some(p=>
     typeof p?.question!=='string'||typeof p.answer!=='string'||p.question.length>300||p.answer.length>350||Object.keys(p).length!==2))reject()
@@ -58,9 +62,17 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
          topics.some(t=>!['sql','js','qa'].includes(t)))throw Error('invalid plan')
       return {requestId:b.requestId,mode:'ai',topics}
     }
-    const state=publicState()
     const memory=QubitSearch.context(b.context)
     const prefs=globalThis.QubitSettings.normalize(b.preferences)
+    const material=wantsMaterial(b.message)
+    if(material||b.image||b.excerpt){
+      const raw=await provider.answer({screen:material?'material':'review',message:b.message,recent,
+        image:b.image,excerpt:b.excerpt},signal)
+      const tool=material?parseMaterial(raw):undefined
+      return {requestId:b.requestId,mode:'ai',text:tool?'Готово. Открыл вкладку «'+tool.title+'».':raw,
+        tool,cards:[],actions:[],emotion:'happy',context:memory}
+    }
+    const state=publicState()
     const help=/регистрац|импорт|csv|неопредел[её]н|как описать вклад/i.test(b.message)&&lookup(b.message)
     const result=help||QubitSearch.find(b.message,memory,{...state,prefs})
     const filters=memory.filters||{}

@@ -2,6 +2,7 @@
   "name": "qubit-runtime",
   "private": true,
   "dependencies": {
+    "pdfjs-dist": "6.5.438",
     "pg": "8.23.1"
   }
 }

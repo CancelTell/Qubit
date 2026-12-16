@@ -18,5 +18,8 @@ for(const file of fs.readdirSync(base+'web')){
  if(!/^[a-z0-9-]+\.(js|css|html|webp|png)$/.test(file))continue
  fs.copyFileSync(base+'web/'+file,dest+'/'+file)
 }
+for(const [src,file] of [['build/pdf.min.mjs','pdf-view.js'],['build/pdf.worker.min.mjs','pdf-worker.js'],['LICENSE','pdfjs-LICENSE.txt']]){
+ fs.copyFileSync('node_modules/pdfjs-dist/'+src,dest+'/'+file)
+}
 fs.writeFileSync(dest+'/connection.js','globalThis.QubitBuild='+JSON.stringify({api,native,snapshot})+'\n')
 console.log('Qubit',native?'native':'web',api||'offline / same origin',events.length,companies.length)

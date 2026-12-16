@@ -379,7 +379,7 @@ const server = http
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json')
           fail('Требуется JSON')
-        const cap=req.url.startsWith('/api/v1/assistant/')?8192:2000000
+        const cap=req.url==='/api/v1/assistant/turn'?1812000:req.url.startsWith('/api/v1/assistant/')?8192:2000000
         let body = ''
         req.setEncoding('utf8')
         for await (const part of req) {
@@ -420,9 +420,11 @@ const server = http
         res.end(JSON.stringify(result))
       } else {
         const file = req.url.split('?')[0].slice(1) || 'index.html'
+        const pdfFile=['pdf-view.js','pdf-worker.js'].includes(file)&&!fs.existsSync('web/'+file)
+        const asset=pdfFile?'../../node_modules/pdfjs-dist/build/'+(file==='pdf-view.js'?'pdf.min.mjs':'pdf.worker.min.mjs'):'web/'+file
         if (
           !/^(?:turn\/)?[\w-]+\.(html|css|js|png|webp)$/.test(file) ||
-          !fs.existsSync('web/' + file)
+          !fs.existsSync(asset)
         )
           fail('Не найдено', 404)
         res.setHeader(
@@ -435,7 +437,7 @@ const server = http
             webp: 'image/webp',
           }[file.split('.').pop()],
         )
-        res.end(fs.readFileSync('web/' + file))
+        res.end(fs.readFileSync(asset))
       }
     } catch (e) {
       res.statusCode = Number.isInteger(e.code) ? e.code : 400
