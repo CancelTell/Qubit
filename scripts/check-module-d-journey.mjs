@@ -175,7 +175,10 @@ try {
   await page.waitForSelector('#answer [data-a="position:sql"]')
   assert.equal(await page.locator('dialog[open], .home').count(), 0)
   const face = await page.waitForSelector('.hero qubit-agent[state=happy]')
-  await page.waitForFunction(() => document.querySelector('.hero qubit-agent').shadowRoot.querySelector('img').currentSrc.endsWith('.webp'))
+  await page.waitForFunction(() => {
+    const view=document.querySelector('.hero qubit-agent').shadowRoot.querySelector('canvas,img')
+    return view?.tagName==='CANVAS' || view?.currentSrc.startsWith('blob:')
+  })
   const ask = async q => {
     await page.fill('#ask textarea', q)
     await page.press('#ask textarea', 'Enter')

@@ -88,6 +88,7 @@ for(const width of [1440,320]){
    assert.ok(await page.evaluate(()=>{
      const ask=document.querySelector('#ask').getBoundingClientRect()
      return document.documentElement.scrollWidth<=innerWidth && ask.bottom<=innerHeight+1 && ask.top>0 &&
+       document.querySelector('.hero .companion').getBoundingClientRect().width>0 &&
        document.getElementById('answer').clientHeight>=70
    }),'Видимость чата '+w+'x'+h)
  }

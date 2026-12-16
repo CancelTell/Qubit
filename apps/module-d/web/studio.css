@@ -174,9 +174,17 @@ header .tab-shift { display:none }
   .order-row .bare { flex-basis:100% }
   .tab-order .order-row { justify-content:space-between }
 }
+/* Keep the companion beside the heading and centered above the chat on short screens. */
+@media (max-height:490px) {
+  .hero:not(.chatting) {grid-template-columns:1fr auto 1fr}
+  .hero:not(.chatting) :is(.composer,.sol,.start-actions) {grid-column:1/-1}
+  .hero:not(.chatting) .companion {justify-self:end; align-self:center}
+  .hero:not(.chatting) .companion qubit-agent {width:42px}
+  .hero.chatting {gap:3px; padding-block:0 3px}
+  .hero.chatting .companion qubit-agent {width:36px}
+}
 @media (max-height:580px) {
-  #studio .hero.chatting { grid-template-rows:minmax(0,1fr) auto auto }
-  #studio .hero .companion { display:none }
+  #studio .hero .companion qubit-agent {width:40px}
   #studio .studio-pane { gap:4px; padding:6px }
   #studio .paper-bar { flex-wrap:nowrap; overflow:auto; scrollbar-width:none }
   #studio .studio-foot button, #studio .studio-head button, #studio .paper-bar button { min-height:32px; height:32px; font-size:12px; padding-block:3px }
@@ -217,7 +225,7 @@ header .tab-shift { display:none }
   #studio .hero .sol { display:none }
   #studio .hero {gap:4px; padding:3px}
   #studio .hero h1 { font-size:28px }
-  #studio .hero.chatting { grid-template-rows:minmax(0,1fr) auto }
+  #studio .hero.chatting { grid-template-rows:auto minmax(0,1fr) auto }
   .studio-attachment {padding-block:0}
   .studio-attachment img {height:28px}
 }

@@ -203,9 +203,6 @@ header .actions { grid-column:3 }
 @media (max-height:490px) and (max-width:760px) {
   :root { --dock-height:54px; --dock-pad:calc(63px + env(safe-area-inset-bottom)) }
   header nav {bottom:calc(4px + env(safe-area-inset-bottom));padding:4px;border-radius:17px}
-  .hero.chatting .companion {display:none}
-  .hero.chatting {grid-template-rows:minmax(0,1fr) auto auto}
-  .hero:not(.chatting) .companion {display:none}
   .hero:not(.chatting) {gap:6px;padding-block:4px}
   .hero:not(.chatting) h1 {font-size:30px}
   .hero:not(.chatting) .start-actions button { min-height:34px }
@@ -412,4 +409,85 @@ dialog .section-tools.line > button {
 @media (max-width:465px) {
   dialog .section-tools.line {--slots:3}
   dialog .section-tools.line > button {font-size:11px}
+}
+
+/* The same row controls order and visibility without repeating the section list. */
+#personal .split > label:last-child:nth-child(odd) {grid-column:1/-1}
+.menu-prefs {
+  --columns:minmax(0,1fr) 100px 72px;
+  padding:6px 12px;
+  border-radius:20px;
+  background:var(--well);
+}
+.menu-columns, .menu-row {
+  display:grid;
+  grid-template-columns:var(--columns);
+  align-items:center;
+  text-align:center;
+}
+.menu-columns {min-height:40px; font-size:13px; color:var(--muted)}
+.menu-columns strong, .menu-row > span {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-inline-start:6px;
+  text-align:left;
+  font-size:calc(14px * var(--scale));
+  color:var(--ink);
+}
+.menu-row {min-height:50px; border-top:1px solid var(--line)}
+.menu-row > span svg {flex:none; color:var(--control)}
+.menu-row label {
+  position:relative;
+  display:grid;
+  place-items:center;
+  justify-self:center;
+  width:48px;
+  height:44px;
+  border-radius:13px;
+  cursor:pointer;
+}
+.menu-row label:has(:focus-visible) {outline:2px solid var(--ring)}
+.menu-row label input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0}
+.menu-star svg {color:var(--muted); fill:transparent}
+.menu-star :checked + svg {color:var(--ink); fill:currentColor}
+.menu-switch span {
+  display:flex;
+  align-items:center;
+  width:38px;
+  height:23px;
+  padding:3px;
+  border-radius:999px;
+  background:var(--line-hover);
+}
+.menu-switch span::before {
+  content:"";
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  background:var(--surface);
+  box-shadow:0 1px 3px #0002;
+}
+.menu-switch :checked + span {background:var(--ink)}
+.menu-switch :checked + span::before {transform:translateX(15px); background:var(--inverse)}
+.menu-row label :is(span,svg) {pointer-events:none}
+.contrast .menu-switch span {outline:1px solid var(--ink)}
+@media (hover:hover) {
+  .menu-star:hover svg {color:var(--ink); transform:scale(1.1)}
+  .menu-switch:hover span {box-shadow:0 0 0 4px var(--tint)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.still) .menu-star svg {transition:fill .16s, color .16s, transform .2s var(--ease-out)}
+  :root:not(.still) .menu-switch span {transition:background .22s, box-shadow .2s}
+  :root:not(.still) .menu-switch span::before {transition:transform .24s var(--ease-out), background .2s}
+}
+@media (max-width:500px) {
+  .menu-prefs {--columns:minmax(0,1fr) 78px 52px; padding:4px 8px; border-radius:16px}
+  .menu-columns {font-size:12px}
+  .menu-columns strong, .menu-row > span {font-size:clamp(13px,calc(13px * var(--scale)),15px); gap:6px; padding-left:3px}
+}
+@media (max-width:360px) {
+  .menu-prefs {--columns:minmax(0,1fr) 70px 48px; padding-inline:5px}
+  .menu-columns {font-size:11px}
+  .menu-row > span svg {display:none}
 }

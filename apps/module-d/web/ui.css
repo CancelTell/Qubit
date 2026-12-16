@@ -1180,15 +1180,6 @@ header .logo qubit-agent { width:100%; height:auto; }
   main {margin-block:12px 32px}
 }
 
-@media (max-height:430px) {
-  .hero.chatting:has(.sol) .companion {display:none}
-  .hero.chatting:has(.sol) {grid-template-rows:minmax(0,1fr) auto auto}
-}
-@media (max-height:490px) and (max-width:500px){
-  .hero.chatting .companion {display:none}
-  .hero.chatting {grid-template-rows:minmax(0,1fr) auto auto}
-}
-
 @media (max-width:375px) and (min-height:491px) {
   .largeText .hero:not(.chatting) {gap:8px}
   .largeText .hero:not(.chatting) qubit-agent {width:74px}

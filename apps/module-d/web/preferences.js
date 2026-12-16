@@ -73,19 +73,33 @@ const preferences=(()=>{
    if(old)preview(normalize(JSON.parse(old)),true)
    else notice('Нет сохранённого изменения')
  }
+ function menuOptions(p){
+   const rows=tabs.map(t=>{
+     const star='Избранное · '+labels[t]
+     const show='В меню · '+labels[t]
+     return '<div class="menu-row"><span>'+QubitIcons.svg(t,19)+labels[t]+'</span>'+
+       '<label class="menu-star" title="'+star+'"><input type="checkbox" name="favorites" value="'+t+'" aria-label="'+star+'"'+
+       (p.favorites.includes(t)?' checked':'')+'>'+QubitIcons.svg('star',21)+'</label>'+
+       '<label class="menu-switch" title="'+show+'"><input role="switch" type="checkbox" name="visible" value="'+t+'" aria-label="'+show+'"'+
+       (p.hidden.includes(t)?'':' checked')+'><span></span></label></div>'
+   })
+   return '<div class="menu-prefs" role="group" aria-label="Разделы меню">'+
+     '<div class="menu-columns"><strong>Разделы</strong><span>Избранное</span><span>В меню</span></div>'+
+     rows.join('')+'</div>'
+ }
  function open(){
    const p=read()
    const selects=Object.entries(options).map(([k,values])=>'<label>'+names[k]+'<select name="'+k+'">'+values.map((v,i)=>'<option value="'+i+'" '+(v===p[k]?'selected':'')+'>'+esc(title(v))+'</option>').join('')+'</select></label>').join('')
-   const checks=(key,name)=>'<fieldset><legend>'+name+'</legend>'+tabs.map(t=>'<label class="inlineCheck"><input type="checkbox" name="'+key+'" value="'+t+'" '+(p[key].includes(t)?'checked':'')+'>'+labels[t]+'</label>').join('')+'</fieldset>'
    pop('Настройки','<div class="line section-tools"><button type="button" data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>'+[...tabs,'responses'].map(t=>btn(t,labels[t])).join('')+'</div>'+
-    '<form class="stack" id="personal"><div class="split">'+selects+checks('favorites','Избранное')+checks('hidden','Скрыть из меню')+'</div>'+submit('Предпросмотр','preview')+'</form>'+
+    '<form class="stack" id="personal"><div class="split">'+selects+'</div>'+menuOptions(p)+submit('Предпросмотр','preview')+'</form>'+
     '<div class="line">'+btn('resetUI','Сбросить')+btn('undoUI','Верни как было')+btn('memory','Моя память')+btn('chats','Мои чаты')+(solAvailable()?'':btn('resetDialog','Сбросить поиск'))+'</div>'+
     (S.user?'<div class="line">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в свой профиль')+btn('cloud','Мой профиль')+'</div>':''))
    $('#personal').onsubmit=e=>{
      e.preventDefault();e.stopPropagation()
      const data=new FormData(e.target)
      const next=Object.fromEntries(Object.entries(options).map(([k,a])=>[k,a[+data.get(k)]]))
-     preview(normalize({...next,hidden:data.getAll('hidden'),favorites:data.getAll('favorites')}))
+     const visible=data.getAll('visible')
+     preview(normalize({...next,hidden:tabs.filter(t=>!visible.includes(t)),favorites:data.getAll('favorites')}))
    }
  }
  const versions=new Map()
