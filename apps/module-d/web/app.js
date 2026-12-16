@@ -347,15 +347,18 @@ function switchChat(background=false){
   ChatInputs.cancel()
   agentId++
   stopTurn()
-  if(!background){
-    studio.close()
-    if(tab!=='home'&&!Desk.pinned())show('home')
-    else if(modal.open)QubitMotion.dismiss(modal)
+  const refresh=()=>{
+    if(!background){
+      studio.close()
+      if(tab!=='home'&&!Desk.pinned())show('home')
+    }
+    studio.detach()
+    clearQuestion()
+    QubitMotion.layout('.hero .companion, .hero .ask, .hero .chat-tools',renderDialog)
+    $('.hero qubit-agent').setAttribute('state','listening')
   }
-  studio.detach()
-  clearQuestion()
-  QubitMotion.layout('.hero .companion, .hero .ask, .hero .chat-tools',renderDialog)
-  $('.hero qubit-agent').setAttribute('state','listening')
+  if(background)return refresh()
+  return QubitMotion.after(modal,()=>QubitMotion.swap(refresh))
 }
 // The dialog also receives clicks on its backdrop. Ignore padding and drags
 // that start inside a form and end outside the window.
@@ -733,7 +736,7 @@ function stopTurn(){
   if(!pendingTurn)return
   const {requestId,controller}=pendingTurn
   const thinking=$('#answer .thinking')
-  if(thinking){thinking.textContent='Запрос отменён.';thinking.className=''}
+  if(thinking){thinking.textContent='Запрос отменён.';thinking.className='';QubitMotion.refresh(thinking)}
   controller.abort()
   pendingTurn=null
   call('v1/assistant/cancel',{requestId}).catch(()=>{})
@@ -806,6 +809,19 @@ async function ask(q,retry){
     return
   }
   const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
+  if(preferences.command(t)){
+    clearQuestion()
+    face.setAttribute('state','listening')
+    return
+  }
+  const route=/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&destinations.find(([rx])=>rx.test(t))
+  if(route){
+    clearQuestion()
+    if(route[1]==='events')grid=t.includes('календар')
+    face.setAttribute('state','listening')
+    await QubitMotion.swap(() => { if (id===agentId) openSection(route[1]) })
+    return
+  }
   const turn=document.createElement('article')
   turn.className='turn'
   const attachment=retry||studio.take()
@@ -816,21 +832,6 @@ async function ask(q,retry){
     clearQuestion()
   })
   const requestId=crypto.randomUUID()
-  if(preferences.command(t)){
-    turn.remove()
-    if(!log.childElementCount)$('.hero').classList.remove('chatting')
-    face.setAttribute('state','listening')
-    return
-  }
-  const route=/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&destinations.find(([rx])=>rx.test(t))
-  if(route){
-    turn.remove()
-    if(!log.childElementCount)$('.hero').classList.remove('chatting')
-    if(route[1]==='events')grid=t.includes('календар')
-    face.setAttribute('state','listening')
-    await QubitMotion.swap(() => { if (id===agentId) openSection(route[1]) })
-    return
-  }
   $('#ask textarea').focus({preventScroll:true})
   const prefs=preferences.read()
   const controller=new AbortController()
@@ -956,7 +957,7 @@ document.addEventListener('click', async (e) => {
           await Desk.closeChat()
           break
         }
-        studio.close()
+        if ($('#studio')) await QubitMotion.swap(studio.close)
         navigationId++
         if (tab !== 'home') await QubitMotion.swap(() => show('home'))
         $('#ask textarea').focus({ preventScroll: true })
@@ -1189,9 +1190,9 @@ document.addEventListener('click', async (e) => {
 function goBack(){
  if(app.inert)return
  if(modal.open)QubitMotion.dismiss(modal)
- else if($('#studio'))studio.close()
+ else if($('#studio'))QubitMotion.swap(studio.close)
  else if(Desk.active())Desk.back()
- else if($('header')&&tab!=='home')show('home')
+ else if($('header')&&tab!=='home')QubitMotion.swap(()=>show('home'))
 }
 addEventListener('popstate',goBack)
 window.Capacitor?.Plugins.App?.addListener('backButton',()=>{if(tab==='home'&&!modal.open&&!$('#studio'))window.Capacitor.Plugins.App.minimizeApp();else goBack()})

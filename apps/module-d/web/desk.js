@@ -95,11 +95,10 @@ const Desk = (() => {
   }
   function tour(action){
     if(action==='finish'){
-      lesson()
-      QubitMotion.swap(()=>show('home'))
+      QubitMotion.swap(()=>{lesson();show('home')})
       return
     }
-    if(action==='portfolio')return openSection('portfolio')
+    if(action==='portfolio')return QubitMotion.swap(()=>openSection('portfolio'))
     if(action==='pin')return add('home')
     QubitMotion.layout('.hero .companion',()=>{
       dismissOffer()
@@ -157,10 +156,10 @@ const Desk = (() => {
       if(on)button.setAttribute('aria-current','page')
       else button.removeAttribute('aria-current')
     }
-    if(panel.hidden){
+    if(panel.hidden)QubitMotion.swap(()=>{
       expanded=null
       arrange()
-    }
+    })
   }
   function shown(next){
     if(child)return bridge.changed(next)
@@ -198,7 +197,7 @@ const Desk = (() => {
     nativeSession=bridge.session()
     document.addEventListener('pointerdown',bridge.focus,true)
     document.addEventListener('focusin',bridge.focus)
-    bridge.navigate=key=>{S=bridge.snapshot();openSection(key)}
+    bridge.navigate=key=>QubitMotion.swap(()=>{S=bridge.snapshot();openSection(key)})
     show(bridge.section)
   }
   function navigate(key){
@@ -228,7 +227,7 @@ const Desk = (() => {
     for(const axis of ['columns','rows'])board.append(separator(axis))
   }
   function add(key,from){
-    modal.close()
+    if(modal.open)return QubitMotion.after(modal,()=>QubitMotion.swap(()=>add(key,from)))
     dismissOffer()
     if(!board&&key===tab)return
     if(board&&windows().length>=capacity())return notice('Закрой одно из окон, чтобы добавить ещё одно.')
@@ -351,9 +350,11 @@ const Desk = (() => {
     scrollTo(0,scroll)
   }
   function maximize(p){
-    expanded=expanded===p?null:p
-    arrange()
-    QubitMotion.appear(p,4)
+    QubitMotion.swap(()=>{
+      if(!p.isConnected)return
+      expanded=expanded===p?null:p
+      arrange()
+    })
   }
   async function returnCube(panel){
     const target=$('header .logo').getBoundingClientRect()
@@ -381,10 +382,13 @@ const Desk = (() => {
   async function close(p){
     if(!p||!p.isConnected||p.inert)return
     p.inert=true
+    if(p===chat&&animate()&&!p.hidden)await returnCube(p)
+    return QubitMotion.swap(()=>removePane(p))
+  }
+  function removePane(p){
+    if(!p.isConnected)return
     expanded=null
     if(p===chat){
-      if(animate()&&!p.hidden)await returnCube(p)
-      if(p!==chat)return
       lesson()
       ChatInputs.cancel()
       studio.close()
@@ -394,7 +398,7 @@ const Desk = (() => {
       chat=null
       logoState()
     }else if(p===primary){
-      if(!extras.length)return QubitMotion.swap(()=>show('home'))
+      if(!extras.length)return show('home')
       const other=extras.shift()
       const key=other.dataset.section
       other.remove()
@@ -466,12 +470,11 @@ const Desk = (() => {
     const data=button.dataset
     if(data.tour)tour(data.tour)
     if(data.paneAdd)add(data.paneAdd)
-    if(data.paneFocus){
-      modal.close()
+    if(data.paneFocus)QubitMotion.after(modal,()=>{
       const p=windows().find(item=>item.dataset.section===data.paneFocus)
       if(p&&p===chat){focus(p);$('#ask textarea').focus()}
       else if(p)focus(p)
-    }
+    })
     if('paneClose' in data)close(button.closest('.desk-pane'))
     if('paneExpand' in data)maximize(button.closest('.desk-pane'))
   })

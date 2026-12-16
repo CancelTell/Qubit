@@ -183,11 +183,12 @@ const career = (() => {
           .join('') || (list.length ? '<p>Подходящих позиций нет. Измените условия поиска.</p>' + btn('clearFilters','Сбросить фильтры') :
             '<p>'+(spinner?'Загружаем стажировки…':(section==='internships'?'Стажировок пока нет.':'Вакансий пока нет.')+' Можно добавить требования и ссылку на объявление вручную.')+'</p>'+
             (section==='internships'?btn('jobs','Посмотреть вакансии'):''))
+      QubitMotion.refresh($('#options'))
       const reset=$('[data-a=clearFilters]')
       if(reset)reset.onclick=()=>{
         search=format=''
         if(Object.values(rules).some(Boolean))preferences.clearFilters()
-        else positions(section)
+        else QubitMotion.swap(()=>positions(section))
       }
     }
     $('#jobSearch').oninput = (e) => {
@@ -285,7 +286,7 @@ const career = (() => {
   function draft(j) {
     const d = read().drafts[j.id],
       w = d?.work || example(j.skill)
-    if (d?.sent) return show('responses')
+    if (d?.sent) return QubitMotion.swap(()=>show('responses'))
     pop(
       'Черновик отклика',
       '<form class="stack" id="draft"><input type="hidden" name="job" value="' +
@@ -446,7 +447,7 @@ const career = (() => {
           updated.works=updated.works.filter(item=>item.id!==k)
           save(updated)
           if(w?.pictures)await Portfolio.images(k,[]).catch(()=>notice('Не удалось удалить фотографии'))
-          portfolio()
+          await QubitMotion.swap(portfolio)
         }
         break
       case 'revise':

@@ -205,10 +205,11 @@ dialog::backdrop { touch-action:pinch-zoom }
 dialog { overscroll-behavior:contain }
 dialog[data-moving] { --scroll-thumb:transparent; touch-action:none; overflow-anchor:none }
 dialog[data-moving] > .stack { pointer-events:none; user-select:none }
-dialog[open]::backdrop { animation: shade-in .26s ease-out }
-dialog[data-moving=out]::backdrop { animation: shade-out .235s ease-in both }
-@keyframes shade-in { from { background: transparent } }
-@keyframes shade-out { to { background: transparent } }
+dialog[open]::backdrop { transition:background-color .26s ease-out }
+@starting-style {
+  dialog[open]::backdrop { background-color:transparent }
+}
+dialog[data-moving=out]::backdrop { background-color:transparent; transition-duration:.32s }
 .confirm-text { white-space: pre-wrap; overflow-wrap:anywhere; color:var(--muted) }
 #toast:not(:empty) { z-index:12; width:max-content; max-width:min(94vw,540px); pointer-events:none }
 body:has(.hero.chatting:not([hidden])) #toast:not(:empty) { top:14px; bottom:auto }
@@ -226,7 +227,10 @@ body:has(.hero.chatting:not([hidden])) #toast:not(:empty) { top:14px; bottom:aut
 }
 .thinking { animation:pulse-text 1.4s ease-in-out infinite }
 #weight-preview > * { animation:refresh .16s ease-out }
-#options > .choice:first-child, #options > p { animation:refresh .2s ease-out }
+.pf-gallery > *, .pf-photos > *, .pf-advice:not([hidden]), .cv-portrait > img,
+.pf-repo:not(:empty), .input-progress, .turn > [role=status], .turn > [data-a=retryAI] {
+  animation:refresh .2s ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop, details::details-content, ::view-transition-new(root) {
     animation:none!important; transition:none!important;

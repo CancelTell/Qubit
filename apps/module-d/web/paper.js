@@ -238,7 +238,7 @@ const Paper = (() => {
       field.value = current
       control('prev').disabled = current === 1
       control('next').disabled = current === doc.numPages
-      sheet.textContent = 'Открываю страницу…'
+      if (!sheet.querySelector('canvas')) sheet.textContent = 'Открываю страницу…'
       try {
         const page = await doc.getPage(current)
         if (serial !== revision || !root.isConnected) return
@@ -257,6 +257,7 @@ const Paper = (() => {
         if (serial !== revision || !root.isConnected) return
         sheet.replaceChildren(canvas)
         sheet.scrollTo(0, 0)
+        QubitMotion.refresh(canvas)
         book.page = current
         book.rotation = rotation
         save()

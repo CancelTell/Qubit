@@ -64,7 +64,7 @@ const Portfolio = (() => {
       area.textContent='Сначала добавьте сведения о себе или проекте.'
       return
     }
-    if(!area.hidden&&area.querySelector('textarea')){area.hidden=true;return}
+    if(!area.hidden&&area.querySelector('textarea'))return QubitMotion.swap(()=>{area.hidden=true})
     area.hidden=false
     area.innerHTML='<strong>Спросить Кубита</strong><label>Что улучшить?<textarea maxlength="450">'+esc(question)+
       '</textarea></label><details><summary>Что получит OpenAI</summary><pre>'+esc(text.slice(0,24000))+
@@ -85,9 +85,10 @@ const Portfolio = (() => {
         if(!area.isConnected||ctx!==scope())return
         if(reply.requestId!==requestId||reply.mode!=='ai'||!reply.text?.trim())throw Error()
         out.textContent=reply.text
+        QubitMotion.appear(out)
         if(apply){
           out.insertAdjacentHTML('afterend',button('apply','Использовать текст','check'))
-          area.querySelector('[data-pf=apply]').onclick=()=>{apply(reply.text);area.hidden=true}
+          area.querySelector('[data-pf=apply]').onclick=()=>QubitMotion.swap(()=>{apply(reply.text);area.hidden=true})
         }
       }catch(err){out.textContent=aiError(err)}
       finally{send.disabled=false}

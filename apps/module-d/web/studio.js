@@ -263,7 +263,7 @@ const studio = (() => {
       if (t === active) $('#studio-title').textContent = title
       persist()
       nav()
-      modal.close()
+      QubitMotion.dismiss(modal)
     }
   }
   function reopen(q) {
@@ -315,7 +315,7 @@ const studio = (() => {
     if (owner !== scope || !$('header')) return
     state.tabs.push(t)
     persist()
-    open(t)
+    await open(t)
     return t
   }
   function split(value) {
@@ -423,7 +423,7 @@ const studio = (() => {
     if (b) b.disabled = !read
   }
   function open(t) {
-    modal.close()
+    if (modal.open) return QubitMotion.after(modal, () => open(t))
     if (tab !== 'home' && !Desk.pinned()) show('home')
     $('header [data-a=home]').removeAttribute('aria-current')
     release()
@@ -514,7 +514,7 @@ const studio = (() => {
         root.querySelector('button').onclick = () => {
           if (cards && lines().some((l) => !/^.+\|.+$/.test(l)))
             return notice('Разделите вопрос и ответ знаком | в каждой строке')
-          view()
+          QubitMotion.swap(view)
         }
     }
     function view() {
@@ -524,7 +524,7 @@ const studio = (() => {
         '<div class="study-controls"><small></small><button data-paper="edit">'+QubitIcons.leading('draw')+'Изменить</button></div><div class="study-list"></div>'
       const list = root.querySelector('.study-list'),
         counter = root.querySelector('small')
-      root.querySelector('button').onclick = edit
+      root.querySelector('button').onclick = () => QubitMotion.swap(edit)
       if (tasks) {
         const count = () =>
           (counter.textContent =
@@ -697,7 +697,7 @@ const studio = (() => {
           return t ? open(t) : notice('Вкладка удалена')
         case 'paper':
         case 'chat':
-          return panel(op)
+          return QubitMotion.swap(() => panel(op))
         case 'arrange':
           return arrange()
         case 'pin':
@@ -715,18 +715,18 @@ const studio = (() => {
             ))
           )
             return
-          if (active === t) close()
+          if (active === t) await QubitMotion.swap(close)
           await store('delete', t.id)
           state.tabs = state.tabs.filter((x) => x !== t)
           persist()
           nav()
           return arrange()
         case 'close':
-          return close()
+          return QubitMotion.swap(close)
         case 'attach':
           return attach()
         case 'detach':
-          return detach()
+          return QubitMotion.swap(detach)
         case 'import':
           return choose(active)
         case 'library':

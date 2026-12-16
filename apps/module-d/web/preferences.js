@@ -221,7 +221,7 @@ const preferences=(()=>{
      localStorage.removeItem(key());localStorage.removeItem(key()+'/undo')
      QubitChat.forget()
      switchChat()
-     paintFilters(read());paint();show('home')
+     QubitMotion.swap(()=>{paintFilters(read());paint();show('home')})
    }
  }
  return {open,read,paint,toggleTheme,reset,filterButton,openFilters,clearFilters:()=>saveFilters({}),restore,personal,forget,cloud,preview,command(t){

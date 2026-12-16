@@ -74,9 +74,11 @@ globalThis.QubitPath = (() => {
           'Выберите один или несколько блоков в нужном порядке.')
         document.querySelectorAll('.block[data-a]').forEach((el,i)=>{
           const index=order.indexOf(i)
+          if(el.getAttribute('aria-pressed')!==String(index!==-1))QubitMotion.refresh(el.querySelector('i'))
           el.setAttribute('aria-pressed',String(index!==-1))
           el.querySelector('i').innerHTML=index===-1?QubitIcons.svg('plus',18):String(index+1)
         })
+        QubitMotion.refresh($('#pathStatus'))
         $('[data-a=beginPlan]').disabled=!order.length
         $('[data-a=clearBlocks]').hidden=!order.length
       }
@@ -84,7 +86,6 @@ globalThis.QubitPath = (() => {
         order=list
         refresh(text)
         form.querySelector('qubit-agent').setAttribute('state',order.length?'happy':'unsure')
-        QubitMotion.appear($('#pathStatus'),3)
         if (matchMedia('(max-width:760px)').matches) $('.path-blocks').scrollIntoView({block:'start',behavior:QubitMotion.enabled()?'smooth':'instant'})
       }
       form.onsubmit=async e=>{
@@ -138,7 +139,10 @@ globalThis.QubitPath = (() => {
       }
       $('[data-a=clearBlocks]').onclick=()=>{order=[];refresh()}
       document.querySelectorAll('.block[data-a]').forEach((el,i)=>{
-        el.onclick=()=>{order=order.includes(i)?order.filter(x=>x!==i):[...order,i];refresh()}
+        el.onclick=()=>{
+          order=order.includes(i)?order.filter(x=>x!==i):[...order,i]
+          refresh()
+        }
       })
       $('[data-a=beginPlan]').onclick=()=>{
         if (!order.length) return

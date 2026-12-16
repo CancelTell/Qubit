@@ -16,7 +16,12 @@ const QubitMotion = (() => {
 
   // Snapshot only completed, synchronous UI changes. Fetches and typing stay live.
   function swap(update, palette = false) {
-    if (!enabled() || !document.startViewTransition || document.hidden) return update()
+    if (!enabled() || document.hidden) return update()
+    if (!document.startViewTransition) {
+      const result = update()
+      refresh(document.querySelector('#app'))
+      return result
+    }
     transition?.skipTransition()
     root.classList.toggle('reveal-palette',palette)
     const current = transition = document.startViewTransition(update)
@@ -64,36 +69,33 @@ const QubitMotion = (() => {
     rect.color = style.backgroundColor === 'rgba(0, 0, 0, 0)' ? null : style.backgroundColor
     return rect
   }
-  function stop(dialog) {
+  function stop(dialog, completed = false) {
     if (!flight) return
     const previous = flight
     flight = null
     previous.frame.cancel()
     previous.content.cancel()
     dialog.removeAttribute('data-moving')
+    previous.resolve?.(completed)
   }
-  function run(dialog, from, closing, nested) {
+  function run(dialog, from, nested) {
     const body = dialog.firstElementChild
     const end = {transform:'none',opacity:1,borderRadius:getComputedStyle(dialog).borderRadius,backgroundColor:'var(--surface)'}
     const start = silhouette(dialog.getBoundingClientRect(), from)
-    const duration = closing ? 235 : nested ? 235 : from ? 370 : 210
-    const direction = closing ? 'reverse' : 'normal'
-    dialog.dataset.moving = closing ? 'out' : 'in'
+    const duration = nested ? 235 : from ? 370 : 210
+    dialog.dataset.moving = 'in'
     const frames = from && !nested
       ? [{...start,opacity:0},{...start,opacity:1,offset:.12,easing:ease},end]
       : [{...start,easing:ease},end]
-    const frame = dialog.animate(frames, {duration,direction,fill:'both'})
+    const frame = dialog.animate(frames, {duration,fill:'both'})
     const content = body.animate([
       {opacity:0,transform:'translateY(5px)'},
       {opacity:0,transform:'translateY(5px)',offset:nested ? .15 : .45},
       {opacity:1,transform:'none'},
-    ], {duration,direction,fill:'both'})
+    ], {duration,fill:'both'})
     flight = {frame,content}
     frame.onfinish = () => {
-      if (flight?.frame !== frame) return
-      const leaving = dialog.dataset.moving === 'out'
-      stop(dialog)
-      if (leaving) dialog.close()
+      if (flight?.frame === frame) stop(dialog)
     }
   }
   function beforeOpen(dialog) {
@@ -110,22 +112,53 @@ const QubitMotion = (() => {
       origin.animate([{opacity:1},{color:'transparent',opacity:.25,offset:.12},
         {opacity:0,offset:.32},{opacity:1}], {duration:420,easing:'ease-in-out'})
     }
-    run(dialog,from,false,!!previous)
+    run(dialog,from,!!previous)
+  }
+  // Read the painted frame before interrupting an entrance, including a nested
+  // dialog. Reversing the entrance would also reverse its delays and easing.
+  function painted(el) {
+    const {transform,opacity,borderRadius,backgroundColor} = getComputedStyle(el)
+    return {transform,opacity,borderRadius,backgroundColor}
   }
   function dismiss(dialog) {
-    if (!dialog.open || dialog.dataset.moving === 'out') return
+    if (!dialog.open) return Promise.resolve(true)
+    if (flight?.done) return flight.done
     if (!enabled()) {
       stop(dialog)
       dialog.close()
-      return
+      return Promise.resolve(true)
     }
-    if (flight) {
-      dialog.dataset.moving = 'out'
-      flight.frame.reverse()
-      flight.content.reverse()
-      return
+    const body = dialog.firstElementChild
+    const start = painted(dialog)
+    const {transform,opacity} = getComputedStyle(body)
+    stop(dialog)
+    dialog.dataset.moving = 'out'
+    const duration = 320
+    function frames() {
+      const box = {left:dialog.offsetLeft,top:dialog.offsetTop,width:dialog.offsetWidth,height:dialog.offsetHeight}
+      const source = buttonShape(origin)
+      const end = silhouette(box,source)
+      // A translucent trigger should not bleed the page text through the dialog.
+      const middle = source ? {opacity:start.opacity,backgroundColor:start.backgroundColor} : {opacity:.35*start.opacity}
+      return [start, {...middle,offset:.68}, {...end,opacity:0}]
     }
-    run(dialog,buttonShape(origin),true,false)
+    const frame = dialog.animate(frames(), {duration,fill:'both',easing:'cubic-bezier(.36,.02,.22,1)'})
+    const content = body.animate([{transform,opacity},{opacity:0,transform:'translateY(4px)',offset:.42},{opacity:0}],
+      {duration,fill:'both'})
+    const exit = flight = {frame,content,frames}
+    exit.done = new Promise(resolve => { exit.resolve = resolve })
+    frame.onfinish = () => {
+      if (flight !== exit) return
+      dialog.close()
+      stop(dialog,true)
+    }
+    return exit.done
+  }
+  function after(dialog, update) {
+    if (!dialog.open) return update()
+    return dismiss(dialog).then(completed => {
+      if (completed && !dialog.open) return update()
+    })
   }
   document.addEventListener('close', e => {
     if (e.target.matches?.('dialog') && !e.target.open) {
@@ -133,13 +166,10 @@ const QubitMotion = (() => {
       origin = null
     }
   },true)
-  // Reflow after a real viewport change rather than flying to stale geometry.
+  // Mobile keyboards and orientation changes can move the return target.
+  // Keep the animation clock running while updating its destination.
   window.addEventListener('resize', () => {
-    const dialog = document.querySelector('dialog[data-moving]')
-    if (!dialog) return
-    const exiting = dialog.dataset.moving === 'out'
-    stop(dialog)
-    if (exiting) dialog.close()
+    if (flight?.frames) flight.frame.effect.setKeyframes(flight.frames())
   })
 
   function hideMenu(menu) {
@@ -172,10 +202,14 @@ const QubitMotion = (() => {
         {duration:340,easing:ease})
     }
   }
+  function refresh(el) {
+    if (!el || !enabled() || root.classList.contains('landing')) return
+    el.animate([{opacity:.65},{opacity:1}], {duration:190,easing:ease})
+  }
   function appear(el, offset = 6) {
     if (!el || !enabled() || root.classList.contains('landing')) return
     el.animate([{opacity:0,transform:'translateY('+offset+'px)'},{opacity:1,transform:'none'}],
       {duration:230,easing:ease})
   }
-  return {enabled,swap,theme,beforeOpen,opened,dismiss,layout,appear,showMenu,hideMenu}
+  return {enabled,swap,theme,beforeOpen,opened,dismiss,after,layout,refresh,appear,showMenu,hideMenu}
 })()

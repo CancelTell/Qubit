@@ -59,6 +59,7 @@ const ChatInputs = (() => {
       const nav=$('.fragment-nav')
       let page=index
       const display = n=>{
+        if(page!==n)QubitMotion.appear(view,3)
         page=n
         view.textContent=body.slice(n*limit,(n+1)*limit)
         view.scrollTop=0
@@ -68,7 +69,7 @@ const ChatInputs = (() => {
       }
       nav.firstChild.onclick=()=>display(page-1)
       nav.lastChild.onclick=()=>display(page+1)
-      $('#use-fragment').onclick=()=>{index=page;modal.close();apply()}
+      $('#use-fragment').onclick=()=>{index=page;QubitMotion.after(modal,apply)}
       display(page)
     }
     apply()
@@ -92,8 +93,7 @@ const ChatInputs = (() => {
     draft.dispatchEvent(new Event('input',{bubbles:true}))
     $('#use-speech').onclick=()=>{
       if(!draft.value.trim())return
-      modal.close()
-      preview({label:'Расшифровка',body:draft.value.trim()})
+      QubitMotion.after(modal,()=>preview({label:'Расшифровка',body:draft.value.trim()}))
     }
   }
   async function prepare(file) {
@@ -135,10 +135,11 @@ const ChatInputs = (() => {
     const input=document.createElement('input')
     input.type='file'
     input.accept='image/*,audio/*,.pdf,.docx,.odt,.xlsx,.pptx,.txt,.csv,.tsv,.md,.json,.log,.sql,.py,.js,.ts,.css,.ogg,.oga,.opus,.webm,.m4a,.mp3,.wav'
-    input.onchange=()=>{
-      if(form.isConnected && chat===QubitChat.id())add(input.files)
+    // Open the system picker in the original click, then wait for the sheet to leave.
+    const closed=QubitMotion.dismiss(modal)
+    input.onchange=async()=>{
+      if(await closed && form.isConnected && chat===QubitChat.id())add(input.files)
     }
-    modal.close()
     input.click()
   })
   document.addEventListener('paste',e=>{

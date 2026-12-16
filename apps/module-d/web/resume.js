@@ -168,7 +168,7 @@ const Resume = (() => {
       const entries=[['ФИО',parsed.fullName],['Должность',parsed.position],['Контакты',parsed.contacts],...parsed.sections.map(s=>[s.title,s.body])]
       result.innerHTML=entries.filter(([,v])=>v).map(([k,v])=>'<div><strong>'+esc(k)+'</strong><p>'+esc(v)+'</p></div>').join('')+
         button('accept','Перенести в резюме','check','dark')
-      result.querySelector('button').onclick=()=>{modal.close();apply(parsed)}
+      result.querySelector('button').onclick=()=>QubitMotion.after(modal,()=>apply(parsed))
       result.scrollIntoView({block:'start'})
     }
   }
@@ -207,7 +207,7 @@ const Resume = (() => {
       }
       return ready
     }
-    async function render(){
+    async function render(paging=false){
       const id=++revision
       if(!active())return
       status.textContent='Обновляем PDF…'
@@ -228,6 +228,7 @@ const Resume = (() => {
         await sheet.render({canvasContext:canvas.getContext('2d'),viewport}).promise
         if(id!==revision||!active())return
         preview.replaceChildren(canvas)
+        if(paging)QubitMotion.refresh(canvas)
         status.textContent='A4 · PDF'
         $('#cv-pages').textContent=page+' / '+pages
         editor.querySelector('[data-pf=prev]').disabled=page===1
@@ -295,7 +296,7 @@ const Resume = (() => {
       if(!control||!active())return
       const [action,value]=control.dataset.pf.split(':')
       if(action==='back')return QubitMotion.swap(()=>{show('portfolio');scrollTo(0,0)})
-      if(action==='toggle'){
+      if(action==='toggle')return QubitMotion.swap(()=>{
         const viewing=editor.classList.toggle('viewing')
         const title=viewing?'Редактировать':'Предпросмотр'
         control.innerHTML=QubitIcons.leading(viewing?'draw':'preview')
@@ -303,8 +304,7 @@ const Resume = (() => {
         control.title=title
         editor.scrollIntoView({block:'start'})
         if(!viewing)fields.querySelectorAll('textarea').forEach(fitTextarea)
-        return
-      }
+      })
       if(action==='download'){
         if(!cv.fullName.trim()){editor.classList.remove('viewing');fields.querySelector('[name=fullName]').focus();return notice('Укажите ФИО для резюме')}
         control.disabled=true
@@ -317,14 +317,14 @@ const Resume = (() => {
       }
       if(action==='prev'||action==='next'){
         page=Math.min(pages,Math.max(1,page+(action==='next'?1:-1)))
-        return render()
+        return render(true)
       }
       if(action==='unphoto')return setPhoto(null)
       if(action==='reset'){
         if(await confirmAction('Очистить резюме?','Текст и портрет будут удалены. Проекты сохранятся.','Очистить')&&active()){
           await images('portrait',[])
           localStorage.removeItem(key)
-          show('portfolio')
+          await QubitMotion.swap(()=>show('portfolio'))
         }
         return
       }
