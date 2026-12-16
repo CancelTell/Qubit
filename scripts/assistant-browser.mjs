@@ -41,6 +41,7 @@ for(const width of [1440,320]){
   await page.waitForFunction(n=>document.querySelectorAll('#answer .turn .note').length>n,before)
   return page.locator('#answer .turn').last()
  }
+ await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
  await page.goto(base)
  await page.waitForSelector('#login')
  await snap('entry')
@@ -173,6 +174,7 @@ const page=await browser.newPage({viewport:{width,height:812},reducedMotion:'red
 page.setDefaultTimeout(7500)
 const errors=[]
 page.on('pageerror',err=>errors.push(err.message))
+await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
 await page.goto(base)
 if(role==='guest')await page.click('[data-a=guest]')
 else{

@@ -84,12 +84,12 @@ curl -sS http://127.0.0.1:3000/api/v1/matches \
 Все запросы ниже кроме health и ready используют POST и application/json.
 Поле `learning` в ответе `/api/state` содержит отдельные учебные подборки `employers`, `jobs` и `events`. Ключ `employers[].team` совпадает с `team` у двух позиций и одной встречи. У вымышленных записей `example=true`. Оплата `pay` указана в рублях в месяц до вычета налогов. Даты встреч рассчитаны по омскому календарю с трёхнедельным циклом и перерывом с 31 декабря по 8 января. Встречи не учитываются в рейтинге и очереди модератора. Когда в выгрузке нет стажировок, учебные стажировки также доступны в основном массиве `jobs`.
 
-Первый запрос /api/state с пустым объектом открывает гостевой сеанс. В браузере сохраняется HttpOnly cookie qd с SameSite=Strict, в production также Secure. У разрешённых нативных origins вместо cookie используется заголовок X-Qubit-Session и последующий Authorization Bearer. Токен хранится в памяти процесса клиента. /api/login заменяет сеанс, /api/logout закрывает его, /api/v1/revoke отзывает сеансы пользователя.
+Первый запрос /api/state с пустым объектом открывает гостевой сеанс. При наличии cookie сеанса ответ содержит заголовок X-Qubit-Returning со значением 1 для пропуска обучения. В браузере сохраняется HttpOnly cookie qd с SameSite=Strict, в production также Secure. У разрешённых нативных origins вместо cookie используется заголовок X-Qubit-Session и последующий Authorization Bearer. Токен хранится в памяти процесса клиента. /api/login заменяет сеанс, /api/logout закрывает его, /api/v1/revoke отзывает сеансы пользователя.
 
 | Путь | Поля и результат |
 |---|---|
 | /health, /ready | GET, status, mode, ai. В конфигурации с PostgreSQL готовность дополнительно проверяет соединение с БД |
-| /api/v1/assistant/turn | conversationId и requestId по 1–80 символов из букв ASCII, цифр, дефиса и подчёркивания. message до 500 символов. Сеанс Qubit, включая гостевой, allowAI=true. Необязательные screen (home или practice), locale=ru-RU, preferences, context и recent. Для home также image или excerpt |
+| /api/v1/assistant/turn | conversationId и requestId по 1–80 символов из букв ASCII, цифр, дефиса и подчёркивания. message до 500 символов. Сеанс Qubit, включая гостевой, allowAI=true. Необязательные screen (home или practice), locale=ru-RU, preferences, context и recent. Для home также image или excerpt и необязательный section (jobs, internships, portfolio, practice, responses, events, companies, work). В модель передаётся только название раздела |
 | /api/v1/assistant/cancel | requestId действующего сеанса |
 | /api/v1/sql | solution. Возвращает passed для ограниченной выборки в изолированной SQLite |
 | /api/v1/profile | Пустой объект, только текущий пользователь. Возвращает version и сохранённые settings или portfolio |

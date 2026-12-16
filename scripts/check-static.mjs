@@ -19,6 +19,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('request',req=>{if(req.method()!=='GET')errors.push(req.url())})
  page.setDefaultTimeout(7500)
+ await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
  await page.goto('http://127.0.0.1:'+server.address().port+'/Qubit/')
  await page.waitForSelector('#login')
  assert.equal(await page.locator('#login input:visible').count(),0)

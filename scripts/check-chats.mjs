@@ -28,6 +28,7 @@ try{
     const page=await context.newPage()
     page.setDefaultTimeout(5000)
     page.on('pageerror',e=>errors.push(e.message))
+    await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
     await page.goto(base)
     await page.click('[data-a=guest]')
     await page.waitForSelector('#ask textarea')

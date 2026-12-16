@@ -97,6 +97,7 @@ async function call(path,b={},signal){
   if(!r.ok)throw Object.assign(Error(v.error||'Ошибка запроса'),{status:r.status})
   if(QubitBuild.api&&r.headers.has('X-Qubit-Session'))nativeSession=r.headers.get('X-Qubit-Session')
   if(path==='logout')nativeSession=''
+  if(path==='state')Desk.visit(r)
   if(path==='state'&&!v.demo)cachePublicState(v)
   return v
 }
@@ -143,6 +144,7 @@ function ratingSwitch(){
     (learningView?'<p class="sample-note">Вымышленные команды и встречи для тренировки. Они не влияют на рейтинг. Откройте карточку, чтобы перейти к заданию или стажировке.</p>':illustrativeNote())
 }
 function gate(reg = false) {
+  Desk.reset()
   ChatInputs.cancel()
   studio.detach()
   studio.close()
@@ -177,15 +179,19 @@ function gate(reg = false) {
 }
 const welcome = entry.play
 function show(next = tab) {
-  if(next!=='home'){ChatInputs.cancel();studio.close()}
+  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached])
+  if (next==='home'||app.dataset.identity!==identity) Desk.reset()
+  const paired=Desk.pinned()
+  if(next!=='home'&&!paired){ChatInputs.cancel();studio.close()}
   modal.close()
   navigationId++
-  agentId++
-  stopTurn()
+  if (!paired) {
+    agentId++
+    stopTurn()
+  }
   const changed = tab !== next
   if(changed||!S.learning)learningView=false
   tab = next
-  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached])
   if (!$('header') || app.dataset.identity !== identity) {
     app.dataset.identity = identity
     mountShell()
@@ -196,7 +202,7 @@ function show(next = tab) {
     if (button.dataset.a === tab) button.setAttribute('aria-current', 'page')
     else button.removeAttribute('aria-current')
   }
-  $('.hero').hidden = tab !== 'home'
+  $('.hero').hidden = tab !== 'home' && !paired
   if (tab==='home') {
     const action=$('#practiceShortcut')
     const resume=!!career.read().plan
@@ -205,15 +211,17 @@ function show(next = tab) {
     action.innerHTML=QubitIcons.leading('practice')+buttonLabel(label,resume?'Продолжить':'')
   }
   const face = $('.hero qubit-agent')
-  if (face.getAttribute('state') === 'thinking') face.setAttribute('state', 'listening')
-  face.toggleAttribute('inactive',tab!=='home')
+  if (!paired && face.getAttribute('state') === 'thinking') face.setAttribute('state', 'listening')
+  face.toggleAttribute('inactive',tab!=='home'&&!paired)
   $('#body').replaceChildren()
   if (career.tabs.includes(tab)) career.render(tab)
   else if (tab !== 'home') ({ events, companies, work })[tab]()
-  if(changed && !$('div.flight') && !history.state?.qubit && tab!=='home')history.pushState({qubit:true},'')
+  Desk.shown(next)
+  if(!Desk.child && changed && !$('div.flight') && !history.state?.qubit && tab!=='home')history.pushState({qubit:true},'')
   if (changed) {
     QubitMotion.appear(tab === 'home' ? $('.hero') : $('#body'), 9)
-    scrollTo(0, 0)
+    if (Desk.active()) $('#body').scrollTop=0
+    else scrollTo(0, 0)
   }
 }
 const sections = {
@@ -249,6 +257,7 @@ function mountShell() {
       : S.cached ? '' : btn('login', 'Войти')) +
     '</div></header><div id="body"></div>'
   home()
+  Desk.mount()
 }
 const eventRow = (e) => e.team?learning.meetingRow(e):
   '<button class="row" data-a="event:' +
@@ -277,7 +286,7 @@ const coRow = (c) =>
   c.score.toFixed(1) +
   '</button>'
 function home() {
-  QubitChat.mount(S)
+  if(!Desk.child)QubitChat.mount(S)
   const prompt='Спросить Кубит'
   let wave = ''
   for (let j = 0; j < 39; j++)
@@ -314,7 +323,7 @@ function home() {
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии','','search') +
     btn('suggest', 'События для студентов', '', 'events') +
     '</div></section>')
-  renderDialog()
+  if(!Desk.child)renderDialog()
 }
 function renderDialog(){
   memory=QubitChat.context()
@@ -340,7 +349,7 @@ function switchChat(background=false){
   stopTurn()
   if(!background){
     studio.close()
-    if(tab!=='home')show('home')
+    if(tab!=='home'&&!Desk.pinned())show('home')
     else if(modal.open)QubitMotion.dismiss(modal)
   }
   studio.detach()
@@ -831,7 +840,7 @@ async function ask(q,retry){
   log.scrollTop=turn.offsetTop
   try{
     const r=await call('v1/assistant/turn',{conversationId:QubitChat.id(),requestId,message:q,...attachment,context:QubitChat.context(),recent:QubitChat.recent(),
-      screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:true},
+      screen:'home',section:Desk.context(),locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:true},
       AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
     if(id!==agentId||!turn.isConnected)return
     if(r.requestId!==requestId)throw Error('requestId')
@@ -921,10 +930,11 @@ document.addEventListener('click', async (e) => {
   const [a, k] = target.dataset.a.split(':')
   try {
     switch (a) {
+      case 'windows': Desk.menu();break
       case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
       case 'aiInfo':
-        pop('Спросить Кубит','<p>При отправке OpenAI получит снимок, текст документа или выбранный фрагмент. Аудио распознаётся на устройстве. Проверьте расшифровку перед отправкой. Исходные файлы и запись остаются в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Кубита. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
+        pop('Спросить Кубит','<p>При отправке OpenAI получит снимок, текст документа или выбранный фрагмент. Аудио распознаётся на устройстве. Проверьте расшифровку перед отправкой. Исходные файлы и запись остаются в браузере. OpenAI получит текущий вопрос, название активного раздела при работе в нескольких окнах, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Кубита. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
         break
       case 'resetUI': preferences.reset();break
       case 'jobFilters': preferences.openFilters();break
@@ -942,6 +952,10 @@ document.addEventListener('click', async (e) => {
             { duration: 260, easing: 'ease-out' })
         break
       case 'home':
+        if(Desk.pinned()){
+          await Desk.closeChat()
+          break
+        }
         studio.close()
         navigationId++
         if (tab !== 'home') await QubitMotion.swap(() => show('home'))
@@ -987,6 +1001,7 @@ document.addEventListener('click', async (e) => {
       case 'events':
       case 'companies':
       case 'work':
+        if(target.closest('header')&&Desk.navigate(a))break
         notice('')
         const request = ++navigationId
         await load(request)
@@ -1175,14 +1190,15 @@ function goBack(){
  if(app.inert)return
  if(modal.open)QubitMotion.dismiss(modal)
  else if($('#studio'))studio.close()
+ else if(Desk.active())Desk.back()
  else if($('header')&&tab!=='home')show('home')
 }
 addEventListener('popstate',goBack)
 window.Capacitor?.Plugins.App?.addListener('backButton',()=>{if(tab==='home'&&!modal.open&&!$('#studio'))window.Capacitor.Plugins.App.minimizeApp();else goBack()})
-addEventListener('DOMContentLoaded',()=>load()
-  .then(() => (S.user ? show(preferences.read().start) : gate()))
-  .catch(error))
-
-if(!QubitBuild.native&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+addEventListener('DOMContentLoaded',()=>{
+  if(Desk.child)return Desk.boot()
+  if(!QubitBuild.native&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+  load().then(() => (S.user ? show(preferences.read().start) : gate())).catch(error)
+})
 addEventListener('offline',()=>notice('Нет сети. Доступны локальные данные.'))
 addEventListener('online',()=>notice('Сеть восстановлена. Откройте раздел для обновления.'))

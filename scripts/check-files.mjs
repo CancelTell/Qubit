@@ -45,6 +45,7 @@ try{
       turns.push(body)
       await route.fulfill({json:{requestId:body.requestId,mode:'ai',text:'Ответ',cards:[],actions:[],emotion:'happy'}})
     })
+    await p.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
     await p.goto('http://127.0.0.1:3577/')
     await p.click('[data-a=guest]')
     await p.waitForSelector('#app:not([inert]) #ask')

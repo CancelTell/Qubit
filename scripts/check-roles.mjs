@@ -26,6 +26,7 @@ try{
  assert.equal(await page.locator('#register [name=password]').count(),1)
  await page.fill('#register [name=password]','synthetic-password')
  await page.click('#register .dark')
+ await page.click('[data-tour=skip]')
  await page.waitForSelector('#ask textarea[placeholder="Спросить Кубит"]')
  assert.equal(await page.locator('[data-a=work],#consentAI').count(),0)
  const body=await page.locator('body').innerText()

@@ -17,6 +17,7 @@ try {
   page.on('pageerror', (err) => errors.push(err.message))
   page.setDefaultTimeout(5500)
   await fixtureTurns(page)
+  await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
   await page.goto('http://127.0.0.1:' + port)
   const click = (a) =>
     page

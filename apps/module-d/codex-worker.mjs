@@ -57,6 +57,7 @@ export function createWorker(start=run){
       if(data.screen==='practice')prompt=planPolicy
       if(data.screen==='material')prompt=materialPolicy
       if(data.screen==='review')prompt=reviewPolicy
+      if(data.currentSection)prompt+='\nПользователь сейчас в разделе Qubit, указанном в currentSection. Учитывай его для вопросов о текущей странице. Содержимое окон тебе не видно.\n'
       if(data.image!==undefined){
         image=snapshot(data.image)
         if(!image)throw Error()

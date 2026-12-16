@@ -104,6 +104,7 @@ try {
         )
     }
     try {
+      await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
       await page.goto(base)
       await page.locator('[data-a=guest]').click()
       await page.waitForSelector('.flight', { state: 'detached' })

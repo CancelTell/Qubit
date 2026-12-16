@@ -1,0 +1,479 @@
+// One live conversation belongs to the shell. Additional sections have their
+// own document, so their filters, IDs, forms and scroll positions stay independent.
+const Desk = (() => {
+  const bridge = window.frameElement?.qubitPane
+  const child = !!bridge
+  const svg = QubitIcons.svg
+  const phone = matchMedia('(max-width:760px)')
+  const names = {home:'Кубит',...labels,work:'Кабинет'}
+  const templates = [...document.querySelectorAll('link[rel=stylesheet],script[src]')]
+    .filter(el=>/^[\w-]+\.(css|js)$/.test(el.getAttribute('src')||el.getAttribute('href')))
+  const assets = kind=>templates.filter(el=>el.localName===kind).map(el=>el.outerHTML).join('')
+  const shell = child ? '' : '<!doctype html><html lang="ru" class="desk-child"><meta charset="utf-8">'+
+    assets('link')+'<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog><div id="toast" role="status"></div>'+assets('script')+'</html>'
+  let board, primary, chat, current, expanded, guide, firstRequest=true, fresh=false
+  const extras=[]
+  const sectionsOpen=()=>[primary,...extras].filter(Boolean)
+  const windows=()=>[...sectionsOpen(),chat].filter(Boolean)
+  const pinned=()=>!!chat
+  const active=()=>!!board
+  const context=()=>chat?current?.dataset.section:undefined
+  const animate=()=>QubitMotion.enabled()&&!preferences.read().pause
+  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+  const ratios={columns:58,rows:50,mobile:50}
+  const capacity=()=>phone.matches?2:4
+  const title=key=>names[key]||'Раздел'
+  const icon=key=>key==='home'?'chat':key==='responses'?'mail':key==='work'?'user':key
+  const storage='qubit-visited'
+  try{
+    fresh=!child&&!Object.keys(localStorage).some(k=>k.startsWith('qubit-'))&&
+      !document.cookie.split(';').some(c=>c.trim().startsWith(storage+'='))
+  }catch{}
+  function visit(response){
+    if(!firstRequest)return
+    firstRequest=false
+    if(response.headers.has('X-Qubit-Returning'))fresh=false
+  }
+  function markVisit(){
+    fresh=false
+    try{
+      localStorage.setItem(storage,'1')
+      document.cookie=storage+'=1; Max-Age=31536000; SameSite=Lax'
+    }catch{}
+  }
+  function logoState(){
+    const logo=$('header .logo')
+    logo.title=chat?'Закрыть окно Кубита':'На главную · потяните Кубита в раздел, чтобы открыть чат рядом'
+    logo.setAttribute('aria-label',chat?logo.title:'Кубит, на главную')
+  }
+  function mount(){
+    if(child)return
+    const logo=$('header .logo')
+    logoState()
+    const tools=document.createElement('div')
+    tools.className='desk-brand'
+    logo.before(tools)
+    tools.append(logo)
+    tools.insertAdjacentHTML('beforeend','<button type="button" class="gear" data-a="windows" title="Окна" aria-label="Окна" aria-haspopup="dialog">'+svg('windows',21)+'</button>')
+    draggable(logo)
+    const offer=fresh && (!S.user||mode==='register') && tab==='home'
+    markVisit()
+    if(offer)invite()
+  }
+  function invite(){
+    const hero=$('.hero')
+    hero.classList.add('inviting')
+    hero.insertAdjacentHTML('beforeend','<section class="desk-invite" aria-labelledby="welcome-title">'+
+      '<h1 id="welcome-title">Давай пройдём обучение?</h1>'+
+      '<p>Я Кубит. Покажу, как открыть несколько разделов и общаться со мной во время работы.</p>'+
+      '<div><button class="dark" data-tour="start">Давай!'+svg('forward',18)+'</button>'+
+      '<button data-tour="skip">Мне это не нужно</button></div></section>')
+  }
+  function dismissOffer(){
+    const hero=$('.hero.inviting')
+    if(!hero)return
+    hero.classList.remove('inviting')
+    hero.querySelector('.desk-invite').remove()
+  }
+  function lesson(step){
+    guide=step
+    $('.desk-lesson')?.remove()
+    if(!step)return
+    const tips={
+      portfolio:['Открой «Портфолио» в меню. Здесь можно собрать резюме и показать свои проекты.','Открыть портфолио'],
+      pin:['Зажми Кубита в левом верхнем углу и перетащи сюда. Чат откроется рядом.','Открыть рядом'],
+      size:[phone.matches
+        ?'Потяни разделитель вверх или вниз. Переключай разделы в меню, я останусь рядом.'
+        :'Потяни разделитель, чтобы изменить ширину. Кнопка «Окна» рядом со мной слева вверху открывает до четырёх разделов.','Готово'],
+    }
+    const [text,button]=tips[step]
+    const n=Object.keys(tips).indexOf(step)+1
+    $('header').insertAdjacentHTML('afterend','<aside class="desk-lesson" role="status"><div><strong>'+n+' из 3</strong><span>'+text+'</span></div>'+
+      '<button class="dark" data-tour="'+(step==='size'?'finish':step)+'">'+button+'</button>'+
+      '<button class="bare" aria-label="Завершить обучение" data-tour="finish">'+svg('close')+'</button></aside>')
+    QubitMotion.appear($('.desk-lesson'))
+  }
+  function tour(action){
+    if(action==='finish'){
+      lesson()
+      QubitMotion.swap(()=>show('home'))
+      return
+    }
+    if(action==='portfolio')return openSection('portfolio')
+    if(action==='pin')return add('home')
+    QubitMotion.layout('.hero .companion',()=>{
+      dismissOffer()
+      if(action==='start')lesson('portfolio')
+    })
+    for(const node of document.querySelectorAll('.hero>h1,.hero .composer,.hero .chat-tools,.hero .start-actions'))
+      QubitMotion.appear(node)
+  }
+  function menu(){
+    dismissOffer()
+    const keys=active()?windows().map(p=>p.dataset.section):[tab]
+    const canAdd=keys.length<capacity()
+    const choices=['home',...Object.keys(sections)].filter(key=>!keys.includes(key))
+    const row=(key,action,shape)=>'<button data-pane-'+action+'="'+key+'">'+svg(icon(key))+
+      '<span>'+esc(title(key))+'</span>'+svg(shape,18)+'</button>'
+    pop('Окна','<div class="desk-menu"><small>Открыто · '+keys.length+' из '+Math.max(keys.length,capacity())+'</small>'+
+      keys.map(key=>row(key,'focus',key===(current?.dataset.section||tab)?'check':'next')).join('')+
+      (canAdd?'<small>Открыть рядом</small>'+choices.map(key=>row(key,'add','plus')).join(''):
+        '<p>Чтобы добавить ещё одно окно, закрой одно из открытых.</p>')+
+      '</div><p>Потяни разделитель, чтобы изменить размер окон. Чтобы позвать Кубита, перетащи его из верхнего угла на страницу.</p>')
+  }
+  function pane(key){
+    const panel=document.createElement('section')
+    panel.className='desk-pane'+(key==='home'?' desk-chat':'')
+    panel.innerHTML='<div class="desk-bar"><strong></strong><button class="bare" data-pane-expand aria-label="Развернуть">'+
+      svg('expand',17)+'</button><button class="bare" data-pane-close aria-label="Закрыть окно">'+svg('close',18)+'</button></div>'
+    panel.addEventListener('pointerdown',()=>focus(panel),true)
+    panel.addEventListener('focusin',()=>focus(panel))
+    board.append(panel)
+    rename(panel,key)
+    return panel
+  }
+  function rename(panel,key){
+    panel.dataset.section=key
+    panel.setAttribute('aria-label',title(key))
+    panel.querySelector('.desk-bar strong').innerHTML=svg(icon(key),17)+'<span>'+esc(title(key))+'</span>'
+    panel.querySelector('[data-pane-close]').title='Закрыть окно «'+title(key)+'»'
+    panel.querySelector('[data-pane-expand]').title='Развернуть «'+title(key)+'»'
+    const frame=panel.querySelector('iframe')
+    if(frame)frame.title=title(key)
+  }
+  function focus(panel){
+    if(!board||!panel||!panel.isConnected)return
+    if(panel!==chat)current=panel
+    for(const node of sectionsOpen())node.classList.toggle('is-current',node===current)
+    const key=current.dataset.section
+    if(chat){
+      const label=chat.querySelector('.desk-bar strong span')
+      const text='Кубит · '+title(key)
+      if(label.textContent!==text)label.textContent=text
+    }
+    for(const button of document.querySelectorAll('header nav [data-a]')){
+      const on=key===button.dataset.a
+      button.classList.toggle('dark',on)
+      if(on)button.setAttribute('aria-current','page')
+      else button.removeAttribute('aria-current')
+    }
+    if(panel.hidden){
+      expanded=null
+      arrange()
+    }
+  }
+  function shown(next){
+    if(child)return bridge.changed(next)
+    if(next!=='home')dismissOffer()
+    if(guide&&guide!=='size')lesson(next==='portfolio'?'pin':undefined)
+    if(primary){
+      rename(primary,next)
+      focus(primary)
+    }
+  }
+  function palette(dark){
+    for(const p of extras)p.querySelector('iframe')?.contentDocument?.documentElement?.classList.toggle('night',dark)
+  }
+  function secondary(key){
+    const panel=pane(key)
+    extras.push(panel)
+    const frame=document.createElement('iframe')
+    frame.title=title(key)
+    // Only the static shell is embedded. No user markup or URL goes into srcdoc.
+    frame.qubitPane={
+      section:key, snapshot:()=>structuredClone(S), session:()=>nativeSession,
+      focus:()=>focus(panel),
+      changed:next=>{
+        if(!panel.isConnected)return
+        rename(panel,next)
+        if(panel===current)focus(panel)
+      },
+    }
+    frame.srcdoc=shell
+    panel.append(frame)
+    return panel
+  }
+  function boot(){
+    S=bridge.snapshot()
+    nativeSession=bridge.session()
+    document.addEventListener('pointerdown',bridge.focus,true)
+    document.addEventListener('focusin',bridge.focus)
+    bridge.navigate=key=>{S=bridge.snapshot();openSection(key)}
+    show(bridge.section)
+  }
+  function navigate(key){
+    if(!board)return false
+    if(expanded===chat)maximize(chat)
+    const existing=sectionsOpen().find(p=>p.dataset.section===key)
+    if(existing){
+      focus(existing)
+      QubitMotion.appear(existing.querySelector('.desk-bar'))
+      return true
+    }
+    if(current===primary)return false
+    const target=current.querySelector('iframe').qubitPane
+    target.section=key
+    target.navigate?.(key)
+    return true
+  }
+  function begin(key){
+    const scroll=window.scrollY
+    board=document.createElement('div')
+    board.className='desk'
+    app.append(board)
+    primary=pane(key)
+    current=primary
+    primary.append($('#body'))
+    $('#body').scrollTop=scroll
+    for(const axis of ['columns','rows'])board.append(separator(axis))
+  }
+  function add(key,from){
+    modal.close()
+    dismissOffer()
+    if(!board&&key===tab)return
+    if(board&&windows().length>=capacity())return notice('Закрой одно из окон, чтобы добавить ещё одно.')
+    const onHome=tab==='home'
+    expanded=null
+    if(!board)begin(onHome?key:tab)
+    let added
+    if(key==='home'||onHome){
+      chat=pane('home')
+      logoState()
+      const hero=$('.hero')
+      chat.append($('#studio')||hero)
+      hero.hidden=false
+      hero.querySelector('qubit-agent').removeAttribute('inactive')
+      if(onHome)openSection(key)
+      if(guide)lesson('size')
+      added=chat
+    }else{
+      added=secondary(key)
+      current=added
+    }
+    arrange()
+    focus(current)
+    if(animate()){
+      const box=added.getBoundingClientRect()
+      const origin=from||$('header [data-a=windows]').getBoundingClientRect()
+      const x=origin.x+origin.width/2-box.x-box.width/2,y=origin.y+origin.height/2-box.y-box.height/2
+      added.animate([{opacity:.25,transform:'translate('+x+'px,'+y+'px) scale(.14)',borderRadius:'76px'},
+        {opacity:1,transform:'none',borderRadius:'23px'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})
+    }
+  }
+  function separator(axis){
+    const grip=document.createElement('div')
+    grip.className='desk-grip desk-'+axis
+    grip.tabIndex=0
+    grip.setAttribute('role','separator')
+    grip.setAttribute('aria-orientation',axis==='rows'?'horizontal':'vertical')
+    grip.setAttribute('aria-label',axis==='rows'?'Высота окон':'Ширина окон')
+    function set(value){
+      ratios[grip.dataset.axis]=value
+      size()
+    }
+    grip.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return
+      e.preventDefault()
+      grip.setPointerCapture(e.pointerId)
+      board.classList.add('resizing')
+    }
+    grip.onpointermove=e=>{
+      if(!grip.hasPointerCapture(e.pointerId))return
+      const r=board.getBoundingClientRect()
+      set(100*(axis==='rows'?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width))
+    }
+    grip.onlostpointercapture=()=>board?.classList.remove('resizing')
+    grip.ondblclick=()=>set(50)
+    grip.onkeydown=e=>{
+      const delta={ArrowLeft:-4,ArrowUp:-4,ArrowRight:4,ArrowDown:4,Home:-100,End:100}[e.key]
+      if(!delta)return
+      e.preventDefault()
+      set(+grip.getAttribute('aria-valuenow')+delta)
+    }
+    return grip
+  }
+  function size(){
+    if(!board)return
+    for(const axis of ['columns','rows']){
+      const grip=board.querySelector('.desk-'+axis)
+      if(grip.hidden)continue
+      const id=phone.matches?'mobile':axis
+      const min=Math.min(43,Math.ceil(100*(axis==='rows'?170/board.clientHeight:320/board.clientWidth)))
+      const value=clamp(ratios[id],min,100-min)
+      grip.dataset.axis=id
+      grip.setAttribute('aria-valuemin',min)
+      grip.setAttribute('aria-valuemax',100-min)
+      grip.setAttribute('aria-valuenow',Math.round(value))
+      board.style.setProperty('--'+axis,value+'%')
+    }
+  }
+  function arrange(){
+    if(!board)return
+    const items=windows()
+    const mobile=phone.matches
+    const pair=items.length===2?items:[current,chat||sectionsOpen().find(p=>p!==current)]
+    const visible=expanded?[expanded]:mobile?pair:items
+    board.dataset.count=visible.length
+    for(const p of items){
+      const i=visible.indexOf(p)
+      p.hidden=i===-1
+      p.style.gridArea='slot'+i
+      const expand=p.querySelector('[data-pane-expand]')
+      const full=expanded===p
+      if(expand.getAttribute('aria-pressed')!==String(full)){
+        expand.setAttribute('aria-pressed',String(full))
+        expand.setAttribute('aria-label',full?'Восстановить размер':'Развернуть')
+        expand.title=expand.getAttribute('aria-label')
+        expand.innerHTML=svg(full?'windows':'expand',17)
+      }
+    }
+    board.querySelector('.desk-columns').hidden=mobile||!!expanded
+    board.querySelector('.desk-rows').hidden=!!expanded||(!mobile&&items.length<3)
+    size()
+  }
+  window.addEventListener('resize',arrange)
+  function reset(){
+    lesson()
+    dismissOffer()
+    if(!board)return
+    if(chat){
+      studio.close()
+      board.before($('.hero'))
+      $('.hero').hidden=tab!=='home'
+      $('.hero qubit-agent').toggleAttribute('inactive',tab!=='home')
+    }
+    const body=$('#body'),scroll=body.scrollTop
+    board.before(body)
+    board.remove()
+    board=primary=chat=current=expanded=null
+    logoState()
+    extras.length=0
+    scrollTo(0,scroll)
+  }
+  function maximize(p){
+    expanded=expanded===p?null:p
+    arrange()
+    QubitMotion.appear(p,4)
+  }
+  async function returnCube(panel){
+    const target=$('header .logo').getBoundingClientRect()
+    const cube=panel.querySelector('qubit-agent').getBoundingClientRect()
+    const from=cube.width?cube:panel.querySelector('.desk-bar').getBoundingClientRect()
+    const x=from.left+from.width/2-target.left-target.width/2
+    const y=from.top+from.height/2-target.top-target.height/2
+    const ghost=document.createElement('img')
+    ghost.src='listening.png'
+    ghost.alt=''
+    ghost.className='desk-return'
+    Object.assign(ghost.style,{left:target.x+'px',top:target.y+'px',width:target.width+'px'})
+    document.body.append(ghost)
+    panel.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.88)',borderRadius:'48px'}],
+      {duration:255,fill:'forwards',easing:'ease-in'})
+    const travel=ghost.animate([
+      {transform:'translate('+x+'px,'+y+'px) scale(1.2)',opacity:0},
+      {opacity:1,offset:.16},
+      {transform:'translate('+x*.52+'px,'+(y*.3-16)+'px) scale(1.25)',offset:.5},
+      {transform:'none',opacity:1},
+    ],{duration:440,easing:'cubic-bezier(.44,0,.24,1)'})
+    await travel.finished.catch(()=>{})
+    ghost.remove()
+  }
+  async function close(p){
+    if(!p||!p.isConnected||p.inert)return
+    p.inert=true
+    expanded=null
+    if(p===chat){
+      if(animate()&&!p.hidden)await returnCube(p)
+      if(p!==chat)return
+      lesson()
+      ChatInputs.cancel()
+      studio.close()
+      board.before($('.hero'))
+      $('.hero').hidden=true
+      $('.hero qubit-agent').setAttribute('inactive','')
+      chat=null
+      logoState()
+    }else if(p===primary){
+      if(!extras.length)return QubitMotion.swap(()=>show('home'))
+      const other=extras.shift()
+      const key=other.dataset.section
+      other.remove()
+      p.inert=false
+      show(key)
+    }else{
+      extras.splice(extras.indexOf(p),1)
+    }
+    if(p!==primary)p.remove()
+    if(windows().length===1)QubitMotion.layout('header .logo',reset)
+    else{
+      if(!current.isConnected)current=primary
+      arrange()
+      focus(current)
+    }
+  }
+  function back(){
+    if(expanded)maximize(expanded)
+    else if(chat)close(chat)
+    else if(board)close(extras.at(-1))
+  }
+  function draggable(logo){
+    let drag, ignore=false
+    logo.ondragstart=e=>e.preventDefault()
+    logo.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0||tab==='home'||chat)return
+      logo.setPointerCapture(e.pointerId)
+      drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+    }
+    logo.onpointermove=e=>{
+      if(!drag||drag.id!==e.pointerId)return
+      if(!drag.ghost){
+        if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9)return
+        const ghost=document.createElement('div')
+        ghost.className='desk-ghost'
+        ghost.innerHTML='<qubit-agent state="happy" aria-hidden="true"></qubit-agent>'
+        ghost.setAttribute('aria-hidden','true')
+        document.body.append(ghost)
+        drag.ghost=ghost
+        app.classList.add('carrying')
+      }
+      drag.ghost.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0)'
+    }
+    function end(e){
+      if(!drag||drag.id!==e.pointerId)return
+      const ghost=drag.ghost
+      drag=null
+      if(!ghost)return
+      const from=ghost.getBoundingClientRect()
+      ghost.remove()
+      app.classList.remove('carrying')
+      ignore=true
+      setTimeout(()=>{ignore=false},380)
+      if(e.type==='pointerup'&&e.clientY>$('header').getBoundingClientRect().bottom&&e.clientX>=0&&e.clientX<=innerWidth)
+        add('home',from)
+    }
+    logo.onpointerup=logo.onpointercancel=logo.onlostpointercapture=end
+    logo.addEventListener('click',e=>{
+      if(!ignore)return
+      ignore=false
+      e.preventDefault()
+      e.stopPropagation()
+    },true)
+    logo.oncontextmenu=e=>{if(drag)e.preventDefault()}
+  }
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('button')
+    if(!button)return
+    const data=button.dataset
+    if(data.tour)tour(data.tour)
+    if(data.paneAdd)add(data.paneAdd)
+    if(data.paneFocus){
+      modal.close()
+      const p=windows().find(item=>item.dataset.section===data.paneFocus)
+      if(p&&p===chat){focus(p);$('#ask textarea').focus()}
+      else if(p)focus(p)
+    }
+    if('paneClose' in data)close(button.closest('.desk-pane'))
+    if('paneExpand' in data)maximize(button.closest('.desk-pane'))
+  })
+  return {mount,shown,reset,closeChat:()=>close(chat),child,boot,visit,active,pinned,context,menu,navigate,palette,back}
+})()

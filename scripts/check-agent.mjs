@@ -19,6 +19,7 @@ try{
       await reply
       await route.fulfill({json:{requestId,mode:'ai',text:'Ответ получен',cards:[],actions:[],emotion:'happy'}})
     })
+    await p.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
     await p.goto('http://127.0.0.1:3577')
     await p.click('[data-a=guest]')
     const cube=p.locator('.hero qubit-agent')

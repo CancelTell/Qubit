@@ -33,6 +33,7 @@ try{
     assert.deepEqual(posts,[])
     console.log('Распознано',await box.inputValue())
   }
+  await p.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
   await p.goto(live||'http://127.0.0.1:3579/')
   await p.click('[data-a=guest]')
   await p.waitForSelector('#app:not([inert]) #ask')

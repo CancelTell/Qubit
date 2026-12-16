@@ -24,6 +24,8 @@ test('Без Sol и без доступа нет подмены локальны
   let count=0
   const api=mock(async()=>{count++;throw Error('offline')})
   const run=(b,sid='guest')=>assistant('turn',b,sid,()=>state,api)
+  for(const section of ['constructor','__proto__','secret',{tab:'jobs',name:'test'}])
+    await assert.rejects(run({...base,screen:'home',section}),{code:400})
   await assert.rejects(run({...base,role:'admin'}),{code:400})
   await assert.rejects(run(base,null),{code:403})
   await assert.rejects(run({...base,model:'other'}),{code:400})
@@ -39,9 +41,13 @@ test('Без Sol и без доступа нет подмены локальны
   assert.equal(lookup('секрет'),null)
 })
 test('Ответ поступает из Codex, контекст поиска передаётся явно',async()=>{
-  const api=mock(async data=>{assert.ok(!('user' in data)); return data.cards.length ? JSON.stringify({text:'Ответ модели',showCards:true}) : 'Ответ модели'})
+  const api=mock(async data=>{
+    assert.ok(!('user' in data))
+    if (data.message===base.message) assert.equal(data.currentSection,'Портфолио')
+    return data.cards.length ? JSON.stringify({text:'Ответ модели',showCards:true}) : 'Ответ модели'
+  })
   const run=b=>assistant('turn',b,'sol-session',()=>state,api)
-  const first=await run(base)
+  const first=await run({...base,screen:'home',section:'portfolio'})
   assert.equal(first.mode,'ai')
   assert.equal(first.text,'Ответ модели')
   const next={...base,requestId:'q2',message:'Второй вариант'}

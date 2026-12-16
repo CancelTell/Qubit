@@ -16,6 +16,8 @@ globalThis.QubitIcons = (() => {
     file: 'M6 2.5h8l6 6v11q0 2-2 2H6q-2 0-2-2v-15q0-2 2-2Z M14 2.5v4q0 2 2 2h4',
     note: 'M6 3h12q2 0 2 2v10l-6 6H6q-2 0-2-2V5q0-2 2-2Z M14 21v-4q0-2 2-2h4 M8 8h8 M8 12h5',
     tasks: 'M10 6h11M10 12h11M10 18h11 M3 6l1.5 1.5 2.5-3 M3 12l1.5 1.5 2.5-3 M3 18l1.5 1.5 2.5-3',
+    windows: 'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z M12 4v16',
+    expand: 'M9 4H4v5 M15 4h5v5 M20 15v5h-5 M4 15v5h5',
     cards: 'M3 16V5q0-2 2-2h11 M9 7h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V9q0-2 2-2Z M11 12h6 M11 16h4',
     close: 'M5.5 5.5l13 13 M5.5 18.5l13-13',
     plus: 'M4 12h16M12 4v16',

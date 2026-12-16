@@ -16,6 +16,7 @@ const preferences=(()=>{
  const read=()=>normalize(JSON.parse(localStorage.getItem(key())||'null'))
  function palette(theme,preview=false){
    const dark=theme==='dark'
+   Desk.palette(dark)
    document.documentElement.classList.toggle('night',dark)
    const button=$('header [data-a=theme]')
    if(button){

@@ -5,6 +5,8 @@ import {createProvider} from './provider.mjs'
 const ai=createProvider(), active=new Map(), seen=new Map(), limits=new Map()
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(v)
 const reject=(code=400)=>{throw Object.assign(Error('Запрос отклонён'),{code})}
+const sections={jobs:'Вакансии',internships:'Стажировки',portfolio:'Портфолио',practice:'Практика',
+  responses:'Мои отклики',events:'Мероприятия',companies:'Компании',work:'Кабинет'}
 const env=process.env
 function consume(key,max){
   const now=Date.now(), a=limits.get(key)
@@ -37,7 +39,9 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
   if(path==='cancel'){active.get(key)?.abort();return {cancelled:true}}
   if(path!=='turn'||!id(b.conversationId)||typeof b.message!=='string'||!b.message.trim()||b.message.length>500||
     b.locale!==undefined&&b.locale!=='ru-RU'||b.screen!==undefined&&!['home','practice'].includes(b.screen)||
-    b.allowAI!==undefined&&typeof b.allowAI!=='boolean'||Object.keys(b).some(k=>!['conversationId','requestId','message','screen','locale','allowAI','preferences','context','recent','image','excerpt'].includes(k)))reject()
+    b.allowAI!==undefined&&typeof b.allowAI!=='boolean'||Object.keys(b).some(k=>!['conversationId','requestId','message','screen','section','locale','allowAI','preferences','context','recent','image','excerpt'].includes(k)))reject()
+  if(b.section!==undefined&&(b.screen!=='home'||typeof b.section!=='string'||!Object.hasOwn(sections,b.section)))reject()
+  const currentSection=b.section?sections[b.section]:undefined
   if(b.allowAI!==true)reject(403)
   if(provider.status==='disabled')reject(503)
   if(/парол|секрет|измени роль|одобри|опубликуй/i.test(b.message))reject()
@@ -67,7 +71,7 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
     const prefs=globalThis.QubitSettings.normalize(b.preferences)
     const material=wantsMaterial(b.message)
     if(material||b.image||b.excerpt){
-      const raw=await provider.answer({screen:material?'material':'review',message:b.message,recent,
+      const raw=await provider.answer({screen:material?'material':'review',message:b.message,recent,currentSection,
         image:b.image,excerpt:b.excerpt},signal)
       const tool=material?parseMaterial(raw):undefined
       return {requestId:b.requestId,mode:'ai',text:tool?'Готово. Открыл вкладку «'+tool.title+'».':raw,
@@ -77,7 +81,7 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
     const help=/регистрац|импорт|csv|неопредел[её]н|как описать вклад/i.test(b.message)&&lookup(b.message)
     const result=help||find(b.message,memory,{...state,prefs})
     const filters=memory.filters||{}
-    let text=await provider.answer({message:b.message,recent,short:prefs.short,
+    let text=await provider.answer({message:b.message,recent,currentSection,short:prefs.short,
       day:state.day,summary:result.text,filters,cards:facts(result.cards,state)},signal)
     if(result.cards.length){
       const choice=JSON.parse(text)

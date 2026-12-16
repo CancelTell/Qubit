@@ -366,6 +366,7 @@ const server = http
         let sid=native?req.headers.authorization?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]:req.headers.cookie?.match(/(?:^|; )qd=(\w+)/)?.[1]
         let user=sessions.get(sid)
         if(!user||user.expires<=Date.now()){user=null;sid=null}
+        if(path==='state'&&sid)res.setHeader('X-Qubit-Returning','1')
         if(!sid&&path==='state'){
           if(sessions.size>10000)fail('Слишком много сеансов',429)
           sid=token()

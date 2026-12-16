@@ -424,7 +424,7 @@ const studio = (() => {
   }
   function open(t) {
     modal.close()
-    if (tab !== 'home') show('home')
+    if (tab !== 'home' && !Desk.pinned()) show('home')
     $('header [data-a=home]').removeAttribute('aria-current')
     release()
     detach()
