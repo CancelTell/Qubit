@@ -34,29 +34,41 @@ export function decode(buffer) {
 export function registry(buffer) {
   let [h, ...rows] = parse(decode(buffer)),
     map = new Map(),
-    bad = 0
+    excluded = [],
+    active55 = 0,
+    duplicates = 0
   const fields = ['INN', 'Name_Organization', 'Status', 'Date_Decision'].map((k) => h.indexOf(k))
   if (fields.includes(-1)) throw Error('Проверьте заголовок реестра')
   for (const row of rows) {
     if (row.length !== h.length) throw Error('Повреждённая строка реестра')
     const [inn, name, status, date] = fields.map((i) => row[i])
     if (!inn.startsWith('55') || status !== 'Действует') continue
-    if (
-      !name ||
-      !/^\d{10}$/.test(inn) ||
+    active55++
+    let reason = ''
+    if (!name) reason = 'Отсутствует наименование организации'
+    else if (!/^\d+$/.test(inn)) reason = 'Недопустимые символы в ИНН'
+    else if (inn.length < 10) reason = 'Неполный ИНН (' + inn.length + ' цифр вместо 10)'
+    else if (inn.length > 10) reason = 'Некорректная длина ИНН (' + inn.length + ' цифр вместо 10)'
+    else if (
       ([2, 4, 10, 3, 5, 9, 4, 6, 8].reduce((s, w, i) => s + w * Number(inn[i]), 0) % 11) % 10 !==
-        Number(inn[9])
-    ) {
-      bad++
+      Number(inn[9])
+    )
+      reason = 'Неверная контрольная цифра ИНН'
+    if (reason) {
+      excluded.push({ inn, name, reason })
       continue
     }
+    if (map.has(inn)) duplicates++
     map.set(inn, { inn, name, date })
   }
   if (!map.size) throw Error('Нет действующих компаний Омской области')
   return {
     list: [...map.values()].sort((a, b) => a.inn.localeCompare(b.inn)),
-    bad,
+    bad: excluded.length,
     total: rows.length,
+    active55,
+    duplicates,
+    excluded,
   }
 }
 export const iso = (d) => new Date(d).toISOString().slice(0, 10)
@@ -97,11 +109,17 @@ export function rank(companies, events, weights, day = today()) {
     }
     return { ...c, v: [...v, aud.size, types.size, months.size] }
   })
-  const max = weights.map((_, i) => Math.max(1, ...list.map((c) => c.v[i])))
+  const maxReal = weights.map((_, i) => Math.max(0, ...list.map((c) => c.v[i])))
+  const weightSum = weights.reduce((a, b) => a + b, 0)
   for (const c of list) {
+    c.parts = c.v.map((n, i) =>
+      maxReal[i] && weightSum ? +((100 * weights[i] * n) / (maxReal[i] * weightSum)).toFixed(4) : 0,
+    )
     c.score = +(
-      (100 * c.v.reduce((s, n, i) => s + (weights[i] * n) / max[i], 0)) /
-      weights.reduce((a, b) => a + b)
+      weightSum
+        ? (100 * c.v.reduce((s, n, i) => s + (maxReal[i] ? (weights[i] * n) / maxReal[i] : 0), 0)) /
+          weightSum
+        : 0
     ).toFixed(4)
   }
   return list

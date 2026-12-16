@@ -314,7 +314,11 @@ function companies() {
     S.companies.length +
     ' действующих организаций, Омская область, ' +
     fmt(S.day) +
-    '</p><input id="find" placeholder="Название компании или ИНН" aria-label="Найти компанию" value="' +
+    '</p>' +
+    (S.companies[0]?.score
+      ? ''
+      : '<p class="qb-rank-note">Пока нет учтённых мероприятий: при равных нулевых баллах порядок и первая десятка определены техническим правилом по возрастанию ИНН.</p>') +
+    '<input id="find" placeholder="Название компании или ИНН" aria-label="Найти компанию" value="' +
     esc(query) +
     '"><div id="ranking"></div></main>'
   const paint = () => {
@@ -391,15 +395,35 @@ function work() {
       html +=
         '<div class="box stack"><h2>Федеральный реестр</h2><p>Всего строк в файле ' +
         S.reg.total +
-        '<br>Действуют в регионе ' +
+        '<br>Действуют с префиксом 55 · ' +
+        (S.reg.active55 ?? S.companies.length + S.reg.bad) +
+        '<br>Уникальных корректных ИНН · ' +
         S.companies.length +
-        '<br>На проверке из-за ИНН ' +
+        '<br>Повторов ИНН · ' +
+        (S.reg.duplicates ?? 0) +
+        '<br>Исключено при проверке · ' +
         S.reg.bad +
         '<br>Обновлено ' +
         new Date(S.reg.time).toLocaleString('ru') +
-        '</p><p>Замените data/registry.csv в папке приложения. Сервер проверяет файл каждые 30 секунд. Если структура нарушена, остаётся последняя успешная версия.</p><b>' +
-        esc(S.warning) +
-        '</b>' +
+        '</p>' +
+        (S.reg.excluded?.length
+          ? '<div class="qb-rank-excluded"><h3>Исключённые записи (без автоисправления)</h3>' +
+            S.reg.excluded
+              .map(
+                (x) =>
+                  '<p><b>' +
+                  esc(x.inn || '—') +
+                  '</b> · ' +
+                  esc(x.name || 'Без названия') +
+                  '<br><small>' +
+                  esc(x.reason) +
+                  '</small></p>',
+              )
+              .join('') +
+            '</div>'
+          : '') +
+        '<p>Замените data/registry.csv в папке приложения. Сервер проверяет файл каждые 30 секунд. Если структура нарушена, остаётся последняя успешная версия.</p>' +
+        (S.warning ? '<div class="qb-rank-warn" role="alert">' + esc(S.warning) + '</div>' : '') +
         btn('refresh', 'Проверить сейчас', 'dark') +
         '</div><div class="box stack"><h2>Учебная демонстрация</h2><p>Показывает вымышленные события на базе реестра. Данные событий и веса независимы. Переключение действует для всех пользователей.</p>' +
         btn('mode', S.demo ? 'Вернуться к исходному плану' : 'Включить учебный режим') +
@@ -419,9 +443,10 @@ function work() {
               '"></label>',
           )
           .join('') +
-        '<div class="between"><b id="sum">Сумма 100%</b>' +
+        '<div class="between"><b id="sum">Сумма 100%</b><div class="line">' +
+        '<button type="button" id="reset-weights">Исходные (15/25/10/15/15/10/10)</button>' +
         submit('Сохранить и пересчитать') +
-        '</div></form>'
+        '</div></div><div id="weight-preview" class="qb-rank-preview"></div></form>'
     if (sub === 'log') html += S.log.map((x) => '<p>' + esc(x) + '</p>').join('')
   } else if (role === 'partner') {
     html =
@@ -462,15 +487,64 @@ function work() {
     '</div>' +
     html +
     '</main>'
-  if ($('#weights'))
-    $('#weights').oninput = () => {
-      let sum = 0
-      document.querySelectorAll('[type=range]').forEach((x) => {
+  if ($('#weights')) {
+    const defaultWeights = [15, 25, 10, 15, 15, 10, 10]
+    const renderPreview = () => {
+      const inputs = Array.from(document.querySelectorAll('#weights [type=range]'))
+      const vals = inputs.map((x) => {
         x.previousElementSibling.textContent = x.value + '%'
-        sum += +x.value
+        return +x.value
       })
-      $('#sum').textContent = 'Сумма ' + sum + '%'
+      const sum = vals.reduce((a, b) => a + b, 0)
+      const sumEl = $('#sum')
+      sumEl.textContent = 'Сумма ' + sum + '%'
+      sumEl.className = sum === 100 ? '' : 'qb-rank-bad'
+      const box = $('#weight-preview')
+      if (!box) return
+      if (sum !== 100) {
+        box.innerHTML = '<small>Для сохранения сумма семи весов должна быть равна 100%.</small>'
+        return
+      }
+      const maxReal = vals.map((_, i) => Math.max(0, ...S.companies.map((c) => c.v[i])))
+      const sim = S.companies
+        .map((c) => ({
+          ...c,
+          nextScore: +c.v
+            .reduce((s, n, i) => s + (maxReal[i] ? (vals[i] * n) / maxReal[i] : 0), 0)
+            .toFixed(4),
+        }))
+        .sort((a, b) => b.nextScore - a.nextScore || b.v[1] - a.v[1] || a.inn.localeCompare(b.inn))
+        .map((c, i) => ({ ...c, nextPos: i + 1 }))
+      box.innerHTML =
+        '<h3>Сравнение ТОП-10 до сохранения</h3><div class="scroll"><table><thead><tr><th>Место</th><th>Компания</th><th>Было</th><th>Станет</th></tr></thead><tbody>' +
+        sim
+          .slice(0, 10)
+          .map(
+            (c) =>
+              '<tr><td>' +
+              c.pos +
+              ' → <b>' +
+              c.nextPos +
+              '</b></td><td>' +
+              esc(short(c)) +
+              '</td><td>' +
+              c.score.toFixed(2) +
+              '</td><td><b>' +
+              c.nextScore.toFixed(2) +
+              '</b></td></tr>',
+          )
+          .join('') +
+        '</tbody></table></div>'
     }
+    $('#weights').oninput = renderPreview
+    $('#reset-weights').onclick = () => {
+      document.querySelectorAll('#weights [type=range]').forEach((x, i) => {
+        x.value = String(defaultWeights[i])
+      })
+      renderPreview()
+    }
+    renderPreview()
+  }
   if ($('#upload'))
     $('#upload').onchange = async (e) => {
       const p = $('#preview')
@@ -816,6 +890,10 @@ document.addEventListener('click', async (e) => {
       }
       case 'co': {
         const c = company(k)
+        const maxVals = names.map((_, i) => Math.max(0, ...S.companies.map((z) => z.v[i])))
+        const parts =
+          c.parts ||
+          c.v.map((n, i) => (maxVals[i] ? +((S.weights[i] * n) / maxVals[i]).toFixed(4) : 0))
         pop(
           'Место ' + c.pos + ', ' + c.score.toFixed(2) + ' балла',
           '<h3>' +
@@ -824,21 +902,26 @@ document.addEventListener('click', async (e) => {
             k +
             ', Действует, ' +
             esc(c.date) +
-            '</p>' +
+            '</p><div class="qb-rank-parts">' +
             names
               .map(
                 (n, i) =>
-                  '<div class="between">' +
+                  '<div class="between"><span>' +
                   n +
-                  '<b>' +
+                  '<br><small>' +
                   c.v[i] +
                   ' из ' +
-                  Math.max(...S.companies.map((z) => z.v[i])) +
+                  maxVals[i] +
                   ', вес ' +
                   S.weights[i] +
-                  '%</b></div>',
+                  '%</small></span><b>+' +
+                  parts[i].toFixed(2) +
+                  ' б.</b></div>',
               )
               .join('') +
+            '<div class="between qb-rank-total"><span>Итого (сумма 7 вкладов)</span><b>' +
+            c.score.toFixed(2) +
+            ' б.</b></div></div>' +
             btn('formula', 'Формула рейтинга') +
             '<h3>Мероприятия</h3>' +
             (S.events
@@ -851,7 +934,7 @@ document.addEventListener('click', async (e) => {
       case 'formula':
         pop(
           'Расчёт рейтинга',
-          '<p>Каждый показатель делим на максимум среди действующих компаний и умножаем на вес. Если максимум равен нулю, вклад равен нулю. Складываем семь результатов.</p>' +
+          '<p>Каждый показатель делим на максимум среди действующих компаний и умножаем на вес. Если максимум равен нулю, вклад равен нулю. Складываем семь результатов. Пример: 2 события при максимуме 4 и весе 15% дают 15 × 2 / 4 = 7,50 балла.</p>' +
             names
               .map(
                 (n, i) =>
@@ -860,11 +943,11 @@ document.addEventListener('click', async (e) => {
                   '<b>' +
                   S.weights[i] +
                   '%, максимум ' +
-                  Math.max(...S.companies.map((c) => c.v[i])) +
+                  Math.max(0, ...S.companies.map((c) => c.v[i])) +
                   '</b></div>',
               )
               .join('') +
-            '<p>Учитываем опубликованные события до сегодняшнего дня включительно. За год берём пересечения с последними 12 месяцами, включая дни на границах. При равенстве выше компания с большим числом событий за год, затем с меньшим ИНН.</p>',
+            '<p>Учитываем опубликованные события до сегодняшнего дня включительно. Дни считаются включительно. За год берём пересечения с последними 12 месяцами, включая дни на границах. При равенстве выше компания с большим числом событий за год, затем с меньшим ИНН.</p>',
         )
         break
       case 'day':
