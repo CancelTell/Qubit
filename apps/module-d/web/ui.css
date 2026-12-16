@@ -1001,6 +1001,10 @@ qubit-agent {
 .hero qubit-agent {
   width: clamp(104px, 16vh, 160px);
 }
+#app > .hero:not(.chatting, .inviting) > .companion {
+  position: relative;
+  bottom: clamp(0px, 4svh - 21px, 14px);
+}
 .chatting {
   min-height: 0;
   flex: 1 1 0;

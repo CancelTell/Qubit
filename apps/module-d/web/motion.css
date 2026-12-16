@@ -198,7 +198,12 @@ dialog::backdrop { touch-action:pinch-zoom }
 
 /* Keep the header and the 3D stage in one coordinate system during hand-off. */
 .flight { touch-action:none }
-.flight canvas { left:50%; top:50% }
+.flight canvas, .flight .orbit { left:50%; top:50% }
+.flight .orbit { position:absolute; width:500px; height:500px; pointer-events:none }
+.orbit-back { opacity:.84 }
+.orbit-front path { filter:drop-shadow(0 3px 4px #343a493d) }
+.orbit-back path { filter:drop-shadow(0 2px 3px #343a4930) }
+.night .cube-shadow { filter:invert(1) }
 .night .gate canvas { filter:invert(.88) }
 .landing :is(header nav, header .actions, .hero, #body, .flag) { visibility:hidden }
 .landing #app * { animation:none !important; transition:none !important }

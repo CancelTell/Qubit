@@ -42,7 +42,12 @@ try {
       if (!canvas) return
       const a = canvas.getBoundingClientRect()
       const b = document.querySelector('header .logo qubit-agent').getBoundingClientRect()
+      const arc = layer => document.querySelectorAll('.flight .orbit-'+layer+' path[d]:not([d=""])').length
+      const shadow = document.querySelector('.flight .cube-shadow')
       window.landingChecks.push({
+        front:arc('front'), back:arc('back'),
+        greeting:+getComputedStyle(document.querySelector('.greeting')).opacity,
+        shadow:shadow ? +getComputedStyle(shadow).opacity : 0,
         error: Math.hypot(a.x - b.x + (a.width - b.width)/2, a.y - b.y + (a.height - b.height)/2),
         locked: document.getElementById('app').inert && scrollY === 0,
       })
@@ -59,11 +64,24 @@ try {
   await page.waitForSelector('.flight', { state: 'detached' })
   const landing = await page.evaluate(() => window.landingChecks)
   assert.ok(landing.every(frame => frame.locked))
+  assert.ok(landing.some(frame => frame.front && frame.back),'Ленты огибают обе стороны Кубита')
+  assert.ok(landing.some(frame => !frame.front && frame.back && frame.greeting>.2),'Ленты уходят за спину')
+  assert.ok(landing.some(frame => !frame.front && !frame.back && frame.greeting>.95 && frame.shadow>.5),
+    'На приветствии видна тень, ленты уже скрыты')
   assert.ok(landing.at(-1).error < 0.5)
   await page.setViewportSize({width:1440,height:900})
   await page.waitForSelector('nav')
   await page.waitForTimeout(800)
   await snap('main')
+  assert.equal(await page.locator('.orbit-front,.orbit-back').count(),0)
+  const lift=await page.locator('.hero .companion').evaluate(el=>{
+    const raised=el.getBoundingClientRect().top
+    el.style.bottom='0px'
+    const shift=el.getBoundingClientRect().top-raised
+    el.style.removeProperty('bottom')
+    return shift
+  })
+  assert.ok(lift>=8&&lift<=18,'Кубит чуть выше на главной')
   await click('focusChat')
   assert.ok(await page.locator('#ask textarea').evaluate(el => el === document.activeElement))
   assert.equal(await page.getByRole('button', { name: 'Главная', exact: true }).count(), 0)
