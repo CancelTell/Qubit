@@ -117,6 +117,9 @@ try {
       await verifyPositions()
       await click('position:example-data')
       await page.waitForSelector('#position [data-a="draft:example-data"]')
+      for (const selector of ['.position-tools','.example-links']) {
+        assert.ok(await page.locator('#position '+selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),selector)
+      }
       await snap('internships')
       await click('employer:data', '#position ')
       assert.equal(await page.locator('dialog [data-a^="position:"]').count(), 2)

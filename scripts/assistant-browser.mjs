@@ -37,6 +37,7 @@ for(const width of [1440,320]){
  await page.goto(base)
  await page.waitForSelector('#login')
  await snap('entry')
+ await page.getByRole('button',{name:'Войти',exact:true}).locator('svg[aria-hidden=true]').waitFor()
  await click('guest')
  await page.waitForSelector('.flight',{state:'detached'})
  await page.waitForSelector('#ask textarea')
@@ -63,6 +64,10 @@ for(const width of [1440,320]){
  assert.equal(await page.locator('.offline,.availability').count(),0)
  assert.equal(await page.locator('#ask').evaluate(el=>getComputedStyle(el).boxShadow),'none')
  assert.equal(await page.locator('#ask button svg, [data-a=settings] svg').count(),2)
+ assert.equal(await page.locator('header nav button svg:visible').count(),6)
+ assert.equal(await page.locator('.start-actions button:visible svg[aria-hidden=true]:visible').count(),width===320?2:3)
+ assert.equal(await page.locator('.start-actions').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
+ await snap('home-actions')
  const heights=[]
  for(const value of ['а','а\nб','а\nб\nв','а\nб\nв\nг','текст '.repeat(60)]){
    await input.fill(value)
@@ -99,6 +104,13 @@ for(const width of [1440,320]){
  for(const tab of ['portfolio','companies','practice']){
    await click(tab)
    await page.waitForSelector('header [aria-current=page][data-a='+tab+']')
+   if(tab==='portfolio'){
+     assert.ok(await page.locator('.career article .line').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+     await page.getByRole('button',{name:'Добавить работу',exact:true}).locator('svg[aria-hidden=true]').waitFor()
+     await page.locator('main [data-a=addWork] svg').first().click()
+     await page.locator('dialog button[type=submit] svg').waitFor()
+     await page.click('dialog .dialog-close')
+   }
    await snap(tab)
  }
  await click('home')
@@ -152,6 +164,20 @@ assert.equal(await page.locator('#consentAI').count(),0)
 assert.equal(await page.locator('[data-a=work]').count(),role==='guest'?0:1)
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
 await page.screenshot({path:'dist/proof/sol-'+role+'.png'})
+for(const w of [320,375,761,1024,1130,1231,1366,1440,1920]){
+  await page.setViewportSize({width:w,height:812})
+  // Allow the resize handler to recompute the available space for this role.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  assert.ok(await page.evaluate(()=>{
+    const nav=document.querySelector('header nav')
+    const actions=document.querySelector('header .actions')
+    const buttons=[...nav.children,...actions.children]
+    return document.documentElement.scrollWidth<=innerWidth &&
+      buttons.every(b=>b.getBoundingClientRect().right<=innerWidth+1 && b.scrollWidth<=b.clientWidth+1) &&
+      (innerWidth<=760 || nav.getBoundingClientRect().right<=actions.getBoundingClientRect().left+1)
+  }),role+' · панель '+w)
+}
+await page.setViewportSize({width,height:812})
 const cube=page.locator('.hero qubit-agent')
 await page.fill('#ask textarea','SQL')
 await page.waitForSelector('.hero qubit-agent[data-playing=focused]')
@@ -198,6 +224,7 @@ assert.equal(requests.at(-1).recent,undefined)
 assert.notEqual(requests.at(-1).conversationId,requests[0].conversationId)
 assert.deepEqual(errors,[])
 assert.equal(await page.locator('#goalForm button[type=submit]').innerText(),'Подобрать с Sol')
+assert.equal(await page.locator('#goalForm button[type=submit] svg:visible').count(),1)
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
 console.log(role,'· Sol, отмена, ошибка без подмены, контекст и план проверены')
 await page.close()

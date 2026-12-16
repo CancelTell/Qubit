@@ -54,7 +54,7 @@ const preferences=(()=>{
    for(const k of ['hidden','favorites'])if(String(old[k])!==String(p[k]))changes.push((k==='hidden'?'Скрытые':'Избранные')+' — '+(p[k].map(title).join(', ')||'нет'))
    pop('Предпросмотр','<p>'+esc(changes.join(' · ')||'Без изменений')+'</p>'+
    (/роль|админ|пароль|рейтинг|скрипт|css|фон|цвет кноп/.test(t)?'<p>Изменения вне списка настроек недоступны.</p>':'')+
-   '<div class="line"><button class="dark" id="accept">Применить</button>'+btn('close','Отмена')+'</div>')
+   '<div class="line"><button class="dark" id="accept">'+QubitIcons.leading('check')+'Применить</button>'+btn('close','Отмена')+'</div>')
    paint(p,true)
    const scope=key()
    modal.addEventListener('close',()=>paint(),{once:true})
@@ -77,8 +77,8 @@ const preferences=(()=>{
    const p=read()
    const selects=Object.entries(options).map(([k,values])=>'<label>'+names[k]+'<select name="'+k+'">'+values.map((v,i)=>'<option value="'+i+'" '+(v===p[k]?'selected':'')+'>'+esc(title(v))+'</option>').join('')+'</select></label>').join('')
    const checks=(key,name)=>'<fieldset><legend>'+name+'</legend>'+tabs.map(t=>'<label class="inlineCheck"><input type="checkbox" name="'+key+'" value="'+t+'" '+(p[key].includes(t)?'checked':'')+'>'+labels[t]+'</label>').join('')+'</fieldset>'
-   pop('Настройки','<div class="line"><button type="button" data-studio="arrange">Мои вкладки</button>'+[...tabs,'responses'].map(t=>btn(t,labels[t])).join('')+'</div>'+
-    '<form class="stack" id="personal"><div class="split">'+selects+checks('favorites','Избранное')+checks('hidden','Скрыть из меню')+'</div>'+submit('Предпросмотр')+'</form>'+
+   pop('Настройки','<div class="line section-tools"><button type="button" data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>'+[...tabs,'responses'].map(t=>btn(t,labels[t])).join('')+'</div>'+
+    '<form class="stack" id="personal"><div class="split">'+selects+checks('favorites','Избранное')+checks('hidden','Скрыть из меню')+'</div>'+submit('Предпросмотр','preview')+'</form>'+
     '<div class="line">'+btn('resetUI','Сбросить')+btn('undoUI','Верни как было')+btn('memory','Моя память')+btn('chats','Мои чаты')+(solAvailable()?'':btn('resetDialog','Сбросить поиск'))+'</div>'+
     (S.user?'<div class="line">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в свой профиль')+btn('cloud','Мой профиль')+'</div>':''))
    $('#personal').onsubmit=e=>{
@@ -120,7 +120,7 @@ const preferences=(()=>{
  }
  function personal(){
    const data=JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read()},null,2)
-   pop('На устройстве','<pre>'+esc(data)+'</pre><button id="exportUI">Скачать JSON</button>'+btn('forget','Удалить с устройства'))
+   pop('На устройстве','<pre>'+esc(data)+'</pre><button id="exportUI">'+QubitIcons.leading('save')+'Скачать JSON</button>'+btn('forget','Удалить с устройства'))
    $('#exportUI').onclick=()=>{
      const a=document.createElement('a')
      a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
@@ -128,7 +128,7 @@ const preferences=(()=>{
    }
  }
  function forget(){
-   pop('Удалить с устройства?','<p>Также будут удалены все ваши чаты, вкладки, файлы и заметки в этом браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read()},null,2))+'</pre><button id="erase">Подтвердить удаление</button>')
+   pop('Удалить с устройства?','<p>Также будут удалены все ваши чаты, вкладки, файлы и заметки в этом браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read()},null,2))+'</pre><button id="erase">'+QubitIcons.leading('clear')+'Подтвердить удаление</button>')
    $('#erase').onclick=async()=>{
      try{await studio.forget()}catch{return notice('Не удалось удалить материалы')}
      career.clear()

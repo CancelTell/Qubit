@@ -64,7 +64,7 @@ globalThis.QubitPath = (() => {
         '<div class="path-grid" id="practiceBuilder"><form id="goalForm" class="box stack">'+
         '<div class="path-head"><qubit-agent state="listening" aria-hidden="true"></qubit-agent><h2>Чему хотите научиться?</h2></div>'+
         '<label>Опишите цель<textarea maxlength="300" name="goal" placeholder="Например, хочу научиться искать дубли с помощью SQL">'+esc(goal)+'</textarea></label>'+
-        '<div class="line">'+send(sol?'Подобрать с Sol':'Найти блоки')+btn('starter','Пока не знаю','bare')+'</div>'+
+        '<div class="line">'+send(sol?'Подобрать с Sol':'Найти блоки',sol?'spark':'search')+btn('starter','Пока не знаю','bare')+'</div>'+
         '<small>'+(sol?'При подборе Sol получит текст цели через OpenAI. Решения и черновики не передаются.':
           'Введите названия навыков по порядку или выберите блоки вручную. Цель сохранится в этой вкладке.')+'</small></form>'+
         '<section class="stack path-blocks"><h2>Блоки практики</h2><p id="pathStatus" aria-live="polite"></p>'+
@@ -118,7 +118,7 @@ globalThis.QubitPath = (() => {
         const before=order
         face.setAttribute('state','thinking')
         submit.disabled=true
-        submit.textContent='Sol подбирает…'
+        submit.querySelector('span').textContent='Sol подбирает…'
         try{
           const reply=await call('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId,message:text,allowAI:true,screen:'practice'},
             AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
@@ -136,7 +136,7 @@ globalThis.QubitPath = (() => {
           if(pendingTurn?.requestId===requestId)pendingTurn=null
           if(face.getAttribute('state')==='thinking')face.setAttribute('state','listening')
           submit.disabled=false
-          submit.textContent='Подобрать с Sol'
+          submit.querySelector('span').textContent='Подобрать с Sol'
         }
       }
       form.elements.goal.oninput=e=>{
@@ -195,12 +195,12 @@ globalThis.QubitPath = (() => {
         (done?'<div class="line">'+(saved?btn('portfolio','Открыть портфолио','dark'):btn('addResult','Добавить в портфолио','dark'))+
           btn('exportResult','Скачать')+'</div><small>Решения хранятся в этой вкладке. Скачайте текстовый файл, чтобы сохранить копию.</small>':'')+
         (done && index+1<plan.steps.length?btn('nextBlock','Дальше · '+exercises[plan.steps[index+1].topic][0]):'')+
-        btn('independent','Изменить решение',done?'bare':'dark')+'</section></div>' : ''
+        btn('independent','Изменить решение',done?'bare':'dark','draw')+'</section></div>' : ''
       const quiz='<div class="path-grid"><section class="stack"><h2>'+title+'</h2><pre>'+code+'</pre><small>Результат блока · '+blocks[i].result+'</small></section>'+
         '<section class="box stack"><h3>'+q+'</h3>'+
         opts.map((t,j)=>btn('answer:'+j,t,step.choice===j?'dark':'')).join('')+
         btn('hintTask','Взять подсказку','bare')+'<div id="feedback" aria-live="polite"></div></section></div>'
-      section('Практика',btn('changePlan',finished?'Новый план':'Изменить план'),
+      section('Практика',btn('changePlan',finished?'Новый план':'Изменить план','',finished?'plus':'draw'),
         (plan.goal?'<p class="guide">'+esc(plan.goal)+'</p>':'')+progress+
         (result||quiz)+history(data))
       function feedback(text, state, reveal=false) {

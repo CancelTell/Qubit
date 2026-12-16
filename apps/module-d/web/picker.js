@@ -179,8 +179,8 @@
     const title = first.toLocaleDateString('ru',{month:'long',year:'numeric'})
     const allowPrev = !input.min || iso(first)>input.min
     const allowNext = !input.max || iso(last)<input.max
-    let html='<div class="between"><button type="button" aria-label="Предыдущий месяц" data-step="-1" '+(allowPrev?'':'disabled')+'>‹</button>'+
-      '<strong aria-live="polite">'+title+'</strong><button type="button" aria-label="Следующий месяц" data-step="1" '+(allowNext?'':'disabled')+'>›</button></div>'+
+    let html='<div class="between"><button type="button" aria-label="Предыдущий месяц" data-step="-1" '+(allowPrev?'':'disabled')+'>'+QubitIcons.svg('prev',18)+'</button>'+
+      '<strong aria-live="polite">'+title+'</strong><button type="button" aria-label="Следующий месяц" data-step="1" '+(allowNext?'':'disabled')+'>'+QubitIcons.svg('next',18)+'</button></div>'+
       '<div class="date-grid">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day=>'<small>'+day+'</small>').join('')+
       '<span></span>'.repeat((first.getDay()+6)%7)
     for (let n=1;n<=last.getDate();n++) {

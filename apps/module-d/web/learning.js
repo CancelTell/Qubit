@@ -23,7 +23,7 @@ const learning = (() => {
     return (
       '<div class="example-links">' +
       btn('employer:' + j.team, 'О команде') +
-      btn('meeting:' + j.team, 'Встреча · ' + fmt(meeting(j.team).start)) +
+      btn('meeting:' + j.team, 'Встреча · ' + fmt(meeting(j.team).start), '', 'events', fmt(meeting(j.team).start)) +
       '</div>'
     )
   }
@@ -167,7 +167,7 @@ const learning = (() => {
         esc(project.proof) +
         '</p>' +
         '<div class="example-links">' +
-        btn('train:' + job.id, 'Сделать свою работу', 'dark') +
+        btn('train:' + job.id, 'Сделать свою работу', 'dark', 'practice', 'К практике') +
         btn('position:' + job.id, 'К стажировке') +
         '</div>',
     )

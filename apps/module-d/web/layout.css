@@ -1,3 +1,27 @@
+/* A decorative icon shares the caption's color, focus target and hover state. */
+:where(button:has(> .action-icon)) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.45em;
+}
+.action-icon, .row-arrow, .link-arrow {
+  flex:none;
+  width:clamp(16px,1.22em,21px);
+  height:clamp(16px,1.22em,21px);
+  vertical-align:middle;
+}
+.link-arrow {margin-inline-start:.2em; width:1em; height:1em}
+.row-arrow {width:17px; height:17px; color:var(--control)}
+.go button, .date-popup button[data-step] {display:inline-grid; place-items:center}
+@media (max-width:800px) {
+  button.backPositions {display:flex; width:fit-content}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  :root:not(.still) :is(.row-arrow,.link-arrow) { transition:translate .2s var(--ease-out) }
+  :root:not(.still) :is(a,button):hover > :is(.row-arrow,.link-arrow) { translate:1.5px -1.5px }
+}
+
 /* Keep the six sections in their configured order at every viewport. */
 header {
   --control-size:clamp(44px, 3.45vw, 54px);
@@ -35,7 +59,21 @@ header .actions .gear {
 }
 header .actions .gear svg { width:calc(var(--control-size) * .5); height:calc(var(--control-size) * .5) }
 header .actions .bare { padding-inline:5px }
-header nav svg { display:none }
+header nav svg { flex:none }
+@media (min-width:1001px) {
+  header nav button { gap:.44em }
+  header nav svg {width:1.2em; height:1.2em}
+  header.tight-nav :is(nav,.actions) button:not(.gear) {
+    padding-inline:8px;
+    font-size:clamp(13px,1.05vw,16px);
+    gap:5px;
+  }
+  header.tight-nav :is(nav,.actions) {gap:5px}
+  header.labels-only nav svg, header.labels-only .action-icon {display:none}
+}
+@media (min-width:761px) and (max-width:960px), (max-width:480px) {
+  header:has([data-a=exit]) .action-icon {display:none}
+}
 header nav button.favorite::before {
   content:"";
   position:absolute;
@@ -208,7 +246,9 @@ header .actions { grid-column:3 }
   .hero .start-actions {width:100%}
 }
 @media (max-width:370px) {
-  .hero .start-actions button {font-size:12px; padding-inline:8px}
+  .hero .start-actions button {font-size:12px; padding-inline:6px; gap:4px}
+  .hero .start-actions {gap:5px}
+  .hero .start-actions .action-icon {width:15px; height:15px}
 }
 
 /* Practice starts with either a goal or a hand-picked sequence of blocks. */
@@ -310,4 +350,66 @@ header .actions { grid-column:3 }
   .rank-switch [data-a^="rating:"] > span:last-child { display:inline }
   .rank-switch.line button { padding-inline:9px }
   .career .line:has([data-a^="copy:"]) button { padding-inline:8px }
+}
+
+/* Keep the accessible name intact when a card has room only for a short caption. */
+.short-label {display:none}
+.career article.box {container:career-card / inline-size}
+@media (max-width:480px) {
+  :is(.career [data-a=manual],#practiceShortcut,dialog .example-links) .wide-label {display:none}
+  :is(.career [data-a=manual],#practiceShortcut,dialog .example-links) .short-label {display:inline}
+}
+@container career-card (max-width:415px) {
+  .line .wide-label {display:none}
+  .line .short-label {display:inline}
+  .career article .line > button {padding-inline:9px; font-size:12px}
+}
+@container career-card (max-width:310px) {
+  .example-links .wide-label {display:none}
+  .example-links .short-label {display:inline}
+  .example-links button {font-size:12px; padding-inline:8px}
+}
+@container career-card (max-width:780px) {
+  .position-tools:has(a) .wide-label {display:none}
+  .position-tools:has(a) .short-label {display:inline}
+}
+@container career-card (max-width:550px) {
+  .position-tools .wide-label {display:none}
+  .position-tools .short-label {display:inline}
+  .career .position-tools.line {gap:4px}
+  .career article .position-tools.line > :is(button,a) {
+    display:flex;
+    flex:1 0 auto;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
+    min-height:54px;
+    font-size:clamp(11px,3.8cqi,14px);
+    padding:6px 3px;
+  }
+  .position-tools .link-arrow {order:-1; width:17px; height:17px; margin:0}
+}
+dialog .section-tools.line {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:calc((100% - (var(--slots) - 1)*6px)/var(--slots));
+  --slots:5;
+  gap:6px;
+  scroll-snap-type:x mandatory;
+}
+dialog .section-tools.line > button {
+  flex-direction:column;
+  padding:7px 1px;
+  font-size:12px;
+  gap:5px;
+  min-height:56px;
+}
+.section-tools .action-icon {width:19px; height:19px}
+@media (max-width:590px) {
+  dialog .section-tools.line {--slots:4}
+}
+@media (max-width:465px) {
+  dialog .section-tools.line {--slots:3}
+  dialog .section-tools.line > button {font-size:11px}
 }

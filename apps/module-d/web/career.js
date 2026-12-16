@@ -20,7 +20,7 @@ const career = (() => {
     '>' +
     esc(value) +
     '</textarea></label>'
-  const send = (t) => '<button type="submit" class="dark">' + t + '</button>'
+  const send = (text, icon) => submit(text, icon)
   const row = (a, title, note) =>
     '<button type="button" class="row" data-a="' +
     a +
@@ -28,7 +28,7 @@ const career = (() => {
     esc(title) +
     '<small>' +
     esc(note) +
-    '</small></span>↗</button>'
+    '</small></span>' + QubitIcons.svg('external',17,'row-arrow') + '</button>'
   const wrap = (title, actions, body) => {
     $('#body').innerHTML =
       '<main class="stack career"><div class="between"><h1>' +
@@ -59,7 +59,7 @@ const career = (() => {
       btn('source:examples','Учебные примеры · '+examples.length,training?'dark':'')+'</div>':''
     wrap(
       section === 'jobs' ? 'Вакансии' : 'Стажировки',
-      btn('manual', 'Ввести требования вручную') + btn('responses', 'Мои отклики'),
+      btn('manual', 'Ввести требования вручную', '', 'draw', 'Ввести вручную') + btn('responses', 'Мои отклики'),
       sources+(training?'<p class="sample-note">Учебные примеры. Компании и условия вымышлены. Можно разобрать отбор, выполнить практику и сохранить черновик без отправки.</p>':'')+
       '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
         esc(search) +
@@ -137,11 +137,12 @@ const career = (() => {
             esc(w.contribution) +
             '</p><small>Есть пример, навык ещё не проверен</small>'
           : j.skill==='Уточните у работодателя' ? '<p>Сверьте требования с объявлением и выберите работу для отклика.</p>' : '<p>Покажите на примере работы, как вы применяли ' + esc(j.skill) + '.</p>') +
-        '</div><div class="line">' +
-        (j.url ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(j.url) + '">Открыть объявление ↗</a>' : '') +
-        btn('draft:' + j.id, j.example?'Учебный отклик':'Собрать отклик', 'dark') +
-        btn(w ? 'revise:' + w.id : 'addWork', w ? 'Изменить пример' : 'Добавить свой пример') +
-        btn('train:' + j.id, 'К практике', 'bare') +
+        '</div><div class="line position-tools">' +
+        (j.url ? '<a target="_blank" rel="noopener noreferrer" aria-label="Открыть объявление" href="' + esc(j.url) + '">' +
+          buttonLabel('Открыть объявление','Открыть') + QubitIcons.svg('external',16,'link-arrow') + '</a>' : '') +
+        btn('draft:' + j.id, j.example?'Учебный отклик':'Собрать отклик', 'dark', 'mail', j.example?'':'Отклик') +
+        btn(w ? 'revise:' + w.id : 'addWork', w ? 'Изменить пример' : 'Добавить свой пример', '', w?'draw':'plus', 'Пример') +
+        btn('train:' + j.id, 'К практике', 'bare', 'practice', 'Практика') +
         '</div>'+learning.related(j)+'</article>' + btn('backToPositions','К списку', 'backPositions')
       $('.backPositions').onclick=()=>{
         const active=$('#options .selected')
@@ -168,7 +169,7 @@ const career = (() => {
     wrap(
       'Портфолио',
       btn('responses', 'Мои отклики') + btn('addWork', 'Добавить работу', 'dark'),
-      (S.learning?'<div class="portfolio-sample">'+btn('portfolioSample:0','Посмотреть образцы работ')+'</div>':'')+
+      (S.learning?'<div class="portfolio-sample">'+btn('portfolioSample:0','Посмотреть образцы работ','','cards')+'</div>':'')+
       (works.length
         ? works
             .filter((x, i) => works.findIndex((y) => y.id === x.id) === i)
@@ -189,11 +190,11 @@ const career = (() => {
                 '</p></div>' +
                 (w.code ? '<pre>' + esc(w.code) + '</pre>' : '') +
                 '<div class="line">' +
-                btn('previewWork:' + w.id, 'Предпросмотр') +
-                (w.id===nextWork ? btn('continuePlan','Следующий блок','dark') : btn(
+                btn('previewWork:' + w.id, 'Предпросмотр', '', 'preview', 'Просмотр') +
+                (w.id===nextWork ? btn('continuePlan','Следующий блок','dark','forward','Дальше') : btn(
                   'practiceSkill:' + w.id,
                   'Перейти к практике',
-                  'dark',
+                  'dark', 'practice', 'К практике',
                 )) +
                 '</div>' +
                 matches
@@ -204,7 +205,7 @@ const career = (() => {
             )
             .join('')
         : '<article class="box stack"><h2>Что в проекте сделали вы?</h2><p>Опишите свою часть работы и способ проверить результат. Например, приложите SQL-запрос, который находит дубли в реестре.</p><div class="line">' +
-            btn('addWork', 'Описать свой проект') + btn('practice','Начать с практики','bare') +
+            btn('addWork', 'Описать свой проект', '', 'plus', 'Мой проект') + btn('practice','Начать с практики','bare','practice','К практике') +
             '</div></article>'),
     )
   }
@@ -316,11 +317,11 @@ const career = (() => {
                 (j.url
                   ? '<a rel="noopener noreferrer" target="_blank" href="' +
                     esc(j.url) +
-                    '">Перейти к вакансии ↗</a>'
+                    '">Перейти к вакансии' + QubitIcons.svg('external',16,'link-arrow') + '</a>'
                   : j.example ? btn('position:'+j.id,'К условиям') : '<small>У этой записи нет ссылки на площадку</small>') +
                 '</div>' +
                 (j.example
-                  ? '<strong>Учебный черновик без отправки</strong><div class="line">'+btn('draft:'+j.id,'Изменить черновик')+btn('train:'+j.id,'К практике','dark')+'</div>'
+                  ? '<strong>Учебный черновик без отправки</strong><div class="line">'+btn('draft:'+j.id,'Изменить черновик','','draw')+btn('train:'+j.id,'К практике','dark')+'</div>'
                   : d.sent
                   ? '<strong>Отправка подтверждена студентом, ' +
                     fmt(d.sent) +
@@ -335,7 +336,7 @@ const career = (() => {
                     btn('train:' + j.id, 'Перейти к практике') +
                     '</div>'
                   : '<strong>Отправка не подтверждена</strong><div class="line">' +
-                    btn('draft:' + j.id, 'Изменить черновик') +
+                    btn('draft:' + j.id, 'Изменить черновик', '', 'draw') +
                     btn('sent:' + j.id, 'Подтвердить отправку', 'dark') +
                     '</div>') +
                 '</article>'

@@ -7,35 +7,7 @@ const studio = (() => {
     tasks: 'Чек-лист',
     cards: 'Карточки',
   }
-  const paths = {
-    draw: 'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1Z M14 6l4 4 M4 16l4 4',
-    pdf: 'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
-    note: 'M5 3h14v13l-5 5H5Z M14 21v-5h5 M8 8h8 M8 12h5',
-    tasks: 'M9 6h12M9 12h12M9 18h12M2 5l2 2 2-3M2 11l2 2 2-3M2 17l2 2 2-3',
-    cards: 'M6 17H3V3h14v3 M7 7h14v14H7z M11 12h6 M11 16h4',
-    close: 'M6 6l12 12M6 18 18 6',
-    plus: 'M4 12h16M12 4v16',
-    minus: 'M4 12h16',
-    next: 'M9 5l7 7-7 7',
-    prev: 'M15 5l-7 7 7 7',
-    up: 'M5 15l7-7 7 7',
-    down: 'M5 9l7 7 7-7',
-    rotate: 'M4 10a8 8 0 1 1 2 8 M4 4v6h6',
-    fit: 'M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3',
-    save: 'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5',
-    clear: 'M4 6h16M9 6V3h6v3M6 7l1 14h10l1-14 M10 10v7m4-7v7',
-    undo: 'M9 4 3 10l6 6M3 10h11q7 0 6 9',
-    redo: 'M15 4l6 6-6 6M21 10H10q-7 0-6 9',
-    erase: 'm3 14 12-11 6 6-12 12H8z M9 9l6 6 M9 21h12',
-    pin: 'M8 3h8l-1 8 4 4H5l4-4z M12 15v6',
-    file: 'M8 13l7-7a3 3 0 0 1 4 4L9 20a5 5 0 0 1-7-7L13 2 M6 16l10-10',
-    menu: 'M3 6h18M3 12h18M3 18h18',
-    options: 'M4 7h8m4 0h4M4 17h4m4 0h8M12 5h4v4h-4ZM8 15h4v4H8Z',
-  }
-  const svg = (name) =>
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
-    paths[name] +
-    '"/></svg>'
+  const {svg} = QubitIcons
   const button = (action, label, icon = action, attr = 'data-studio') =>
     '<button type="button" ' +
     attr +
@@ -140,7 +112,15 @@ const studio = (() => {
     const row = document.querySelector('header nav')
     if (!row) return
     const header = row.parentNode
-    header.classList.remove('paged')
+    header.classList.remove('paged', 'tight-nav', 'labels-only')
+    if (innerWidth > 1000) {
+      // Fit the actual labels, including the current role, custom tabs and preferred text size.
+      const actions = header.querySelector('.actions')
+      const right = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight)
+      const crowded = () => row.scrollWidth > row.clientWidth + 1 || actions.getBoundingClientRect().right > right + 1
+      if (crowded()) header.classList.add('tight-nav')
+      if (crowded()) header.classList.add('labels-only')
+    }
     if (!row.querySelector('[data-studio]')) return
     if (innerWidth > 1000 && row.scrollWidth > row.clientWidth + 1) {
       if (!header.querySelector('.tab-shift')) {
@@ -239,7 +219,7 @@ const studio = (() => {
       'Мои вкладки',
       '<p>Закреплённые вкладки идут первыми. Стрелки меняют порядок в меню на этом устройстве.</p><div class="tab-order">' +
         entries.join('') +
-        '</div><div class="line"><button data-studio="tools">Добавить вкладку</button>' +
+        '</div><div class="line"><button data-studio="tools">'+QubitIcons.leading('plus')+'Добавить вкладку</button>' +
         btn('settings', 'К настройкам', 'bare') +
         '</div>',
     )
@@ -322,7 +302,7 @@ const studio = (() => {
         (solAvailable()
           ? '<p>Можно попросить Кубита, например «Создай карточки для повторения SQL».</p>'
           : '') +
-        '<button data-studio="arrange">Мои вкладки</button>',
+        '<button data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>',
     )
   }
   async function create({ kind, title, body = '' }, record = {}, origin) {
@@ -519,7 +499,7 @@ const studio = (() => {
         '<div class="notebook"><textarea aria-label="Текст материала" placeholder="' +
         hint +
         '" maxlength="1000000"></textarea>' +
-        (tasks || cards ? '<button data-paper="done">Готово</button>' : '') +
+        (tasks || cards ? '<button data-paper="done">'+QubitIcons.leading('check')+'Готово</button>' : '') +
         '</div>'
       const box = root.querySelector('textarea')
       box.value = record.body
@@ -538,7 +518,7 @@ const studio = (() => {
       if (!text() || (!tasks && !cards)) return edit()
       const items = lines()
       root.innerHTML =
-        '<div class="study-controls"><small></small><button data-paper="edit">Изменить</button></div><div class="study-list"></div>'
+        '<div class="study-controls"><small></small><button data-paper="edit">'+QubitIcons.leading('draw')+'Изменить</button></div><div class="study-list"></div>'
       const list = root.querySelector('.study-list'),
         counter = root.querySelector('small')
       root.querySelector('button').onclick = edit

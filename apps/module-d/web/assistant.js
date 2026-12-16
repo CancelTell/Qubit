@@ -91,9 +91,9 @@ globalThis.QubitChat=(()=>{
     temporary.clear()
     active=blank()
   }
-  const icon=path=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+  const icon=name=>QubitIcons.svg(name,18)
   const launcher=()=>'<button type="button" class="chat-switch" data-a="chats" aria-haspopup="dialog">'+
-    icon('M7 4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6l-6 3v-4a4 4 0 0 1-2-3V8a4 4 0 0 1 4-4Z M8 9h8 M8 13h5')+
+    icon('chat')+
     'Чаты<span></span></button>'
   function label(){
     const el=$('.chat-switch')
@@ -111,18 +111,18 @@ globalThis.QubitChat=(()=>{
     return '<div class="chat-row"><button type="button" class="bare chat-open" data-a="chatopen:'+id+'"'+
       (id===active.id?' aria-current="true"':'')+' title="'+title+'"><b>'+title+'</b><small>'+
       (temporary.has(id)?'Только во вкладке':date)+(id===active.id?' · Открыт':'')+'</small></button>'+
-      action('rename','Переименовать','m15 5 4 4 M4 20l5-1L21 7a2 2 0 0 0-4-4L5 15Z')+
-      action('delete','Удалить','M3 6h18 M9 6V3h6v3 M5 6l1 14h12l1-14 M10 10v6 M14 10v6')+'</div>'
+      action('rename','Переименовать','draw')+
+      action('delete','Удалить','clear')+'</div>'
   }
   function manager(){
     const chats=list()
-    pop('Чаты с Кубитом','<button type="button" class="dark chat-new" data-a="newChat">'+icon('M5 12h14 M12 5v14')+'Новый чат</button>'+
+    pop('Чаты с Кубитом','<button type="button" class="dark chat-new" data-a="newChat">'+icon('plus')+'Новый чат</button>'+
       (chats.length?'<div class="chat-list">'+chats.map(row).join('')+'</div>':'<p>Здесь появятся ваши разговоры с Кубитом.</p>')+
       '<small>Чаты хранятся в этом браузере. '+(S.user?'У каждого аккаунта свой список.':'Гостевые чаты видны всем, кто откроет сайт здесь без входа.')+'</small>')
   }
   function rename(chat){
     pop('Переименовать чат','<form class="stack" id="renameChat">'+field('title','Название',name(chat),'text','maxlength="64" required autocomplete="off"')+
-      '<div class="line">'+btn('chats','Отмена')+submit('Сохранить')+'</div></form>')
+      '<div class="line">'+btn('chats','Отмена','',null)+submit('Сохранить')+'</div></form>')
     const form=$('#renameChat'),input=form.querySelector('input')
     input.select()
     form.onsubmit=e=>{

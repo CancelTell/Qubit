@@ -7,9 +7,15 @@ const esc = (v) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-const btn = (a, t, c = '') =>
-  '<button type="button" class="' + c + '" data-a="' + a + '">' + esc(t) + '</button>'
-const submit = (t) => '<button class="dark">' + t + '</button>'
+const buttonLabel = (text, short) => short
+  ? '<span class="wide-label">' + esc(text) + '</span><span class="short-label">' + esc(short) + '</span>'
+  : esc(text)
+const btn = (a, t, c = '', icon = QubitIcons.forAction(a), short = '') =>
+  '<button type="button" class="' + c + '" data-a="' + a + '"' +
+  (short ? ' aria-label="' + esc(t) + '" title="' + esc(t) + '"' : '') + '>' +
+  (c === 'row' ? '' : QubitIcons.leading(icon)) + buttonLabel(t, short) + '</button>'
+const submit = (text, icon='check') =>
+  '<button type="submit" class="dark">' + QubitIcons.leading(icon) + '<span>' + esc(text) + '</span></button>'
 const field = (key, label, value = '', type = 'text', extra = '') => {
   const input = '<label>' + label + '<input name="' + key + '" type="' + type +
     '" value="' + esc(value) + '" ' + extra + '></label>'
@@ -156,8 +162,8 @@ function gate(reg = false) {
       ? ''
       : '<input aria-label="Пароль" type="password" autocomplete="current-password" name="password" placeholder="Пароль" required>') +
     '<div class="err" role="alert"></div>' +
-    submit(reg ? 'Отправить заявку' : 'Войти') +
-    btn(reg ? 'login' : 'register', reg ? 'Уже есть аккаунт? Войти' : 'Регистрация', 'bare') +
+    submit(reg ? 'Отправить заявку' : 'Войти', reg ? 'send' : 'login') +
+    btn(reg ? 'login' : 'register', reg ? 'Уже есть аккаунт? Войти' : 'Регистрация', 'bare', null) +
     btn('guest', 'Попробовать без входа', 'bare') +
     '</form></div>'
   entry.mount()
@@ -191,7 +197,13 @@ function show(next = tab) {
     else button.removeAttribute('aria-current')
   }
   $('.hero').hidden = tab !== 'home'
-  if (tab==='home') $('#practiceShortcut').textContent=career.read().plan?'Продолжить практику':'Начать практику'
+  if (tab==='home') {
+    const action=$('#practiceShortcut')
+    const resume=!!career.read().plan
+    const label=resume?'Продолжить практику':'Начать практику'
+    action.setAttribute('aria-label',label)
+    action.innerHTML=QubitIcons.leading('practice')+buttonLabel(label,resume?'Продолжить':'')
+  }
   const face = $('.hero qubit-agent')
   if (face.getAttribute('state') === 'thinking') face.setAttribute('state', 'listening')
   face.toggleAttribute('inactive',tab!=='home')
@@ -205,17 +217,17 @@ function show(next = tab) {
   }
 }
 const sections = {
-  jobs: ['Вакансии', 'M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M3 11q9 5 18 0 M12 12v3'],
-  internships: ['Стажировки', 'm2 9 10-5 10 5-10 5Z M6 11v5q6 5 12 0v-5 M22 9v7'],
-  portfolio: ['Портфолио', 'M3 7a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M3 11h18'],
-  practice: ['Практика', 'm7 7-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16'],
-  events: ['События', 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z M8 3v4 M16 3v4 M3 10h18 M8 15h3'],
-  companies: ['Компании', 'M3 21h18 M5 21V4h10v17 M15 10h5v11 M8 8h1 M11 8h1 M8 12h1 M11 12h1 M9 21v-4h2v4'],
+  jobs: 'Вакансии',
+  internships: 'Стажировки',
+  portfolio: 'Портфолио',
+  practice: 'Практика',
+  events: 'События',
+  companies: 'Компании',
 }
 function sectionButton(key) {
-  const [shortName,icon]=sections[key]
+  const shortName=sections[key]
   return '<button type="button" data-a="'+key+'" title="'+labels[key]+'" aria-label="'+labels[key]+'">'+
-    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon+'"/></svg>'+
+    QubitIcons.svg(key,22)+
     '<span data-short="'+shortName+'">'+labels[key]+'</span></button>'
 }
 function mountShell() {
@@ -250,7 +262,7 @@ const eventRow = (e) => e.team?learning.meetingRow(e):
   e.start.slice(0, 4) +
   '</small></span>' +
   (topEvent(e) ? '<i class="tag">'+(projection()?'Пример ТОП-10':'Особо рекомендуем')+'</i>' : '') +
-  '↗</button>'
+  QubitIcons.svg('external',17,'row-arrow')+'</button>'
 const coRow = (c) =>
   '<button class="row" data-a="co:' +
   c.inn +
@@ -298,9 +310,9 @@ function home() {
     (sol?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg>':
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form></div>' +
     (sol?'<div class="sol">'+QubitChat.launcher()+'<span>Sol<span class="sol-provider"> · Codex CLI</span></span><button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
-    '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut">Начать практику</button>' +
-    btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии') +
-    btn('suggest', 'События для студентов') +
+    '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut"></button>' +
+    btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии','','search') +
+    btn('suggest', 'События для студентов', '', 'events') +
     '</div></section>')
   if(sol)renderDialog()
 }
@@ -424,7 +436,7 @@ function events() {
     i('q', 'Поиск по всем полям') +
     i('from', 'С даты', 'date') +
     i('to', 'По дату', 'date') +
-    submit('Найти') +
+    submit('Найти','search') +
     '</div><details ' +
     (form.expanded ? 'open' : '') +
     '><summary>Все фильтры</summary><div class="split">' +
@@ -464,11 +476,11 @@ function events() {
     let d = new Date(month + '-01'),
       html =
         '<div class="between go">' +
-        btn('prev', '←') +
+        '<button type="button" data-a="prev" aria-label="Предыдущий месяц">'+QubitIcons.svg('prev')+'</button>' +
         '<h2>' +
         d.toLocaleDateString('ru', { month: 'long', year: 'numeric', timeZone: 'UTC' }) +
         '</h2>' +
-        btn('next', '→') +
+        '<button type="button" data-a="next" aria-label="Следующий месяц">'+QubitIcons.svg('next')+'</button>' +
         '</div><div class="grid">' +
         ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((x) => '<small>' + x + '</small>').join('') +
         '<div></div>'.repeat((d.getUTCDay() + 6) % 7)
@@ -588,7 +600,7 @@ function work() {
         field('login', 'Логин', '', 'text', 'required') +
         field('password', S.hosted?'Пароль от 12 символов':'Пароль от 8 символов', '', 'password', S.hosted?'required minlength="12"':'required minlength="8"') +
         '<label>Роль<select name="role"><option value="partner">Партнёр</option><option value="moderator">Модератор</option><option value="admin">Администратор</option><option value="student">Студент</option></select></label>' +
-        submit('Создать аккаунт') +
+        submit('Создать аккаунт','plus') +
         '</form></div>'
     if (sub === 'registry')
       html +=
@@ -682,7 +694,7 @@ function work() {
     '<main class="stack"><div class="between"><h1>' +
     roles[role] +
     '</h1>' +
-    btn('work', 'Обновить') +
+    btn('work', 'Обновить', '', 'rotate') +
     '</div>' +
     html +
     '</main>'
@@ -904,7 +916,7 @@ function renderResult(r){
   }).join('')+r.actions.map(a=>{
     if(a.target==='draft'){
       const x=memory.last?.[0]
-      return x&&career.get(x.id)?btn('draft:'+x.id,'Подготовить письмо'):''
+      return x&&career.get(x.id)?btn('draft:'+x.id,'Подготовить письмо','','draw'):''
     }
     return Object.hasOwn(labels,a.target)?btn(a.target,labels[a.target]):''
   }).join('')
@@ -1326,7 +1338,7 @@ document.addEventListener('click', async (e) => {
             k +
             '">' +
             field('reason', 'Причина', '', 'text', 'required') +
-            submit('Отклонить') +
+            submit('Отклонить','close') +
             '</form>',
         )
         break
