@@ -112,9 +112,11 @@ for(const width of [1440,320]){
  }
  await page.setViewportSize({width,height:900})
  await page.locator('.turn:last-child [data-a="position:remote-sql"]').click()
- await page.waitForSelector('#position h2')
+ await page.waitForSelector('dialog[open] #position')
  await snap('jobs')
- await click('home')
+ await page.keyboard.press('Escape')
+ await page.waitForSelector('dialog',{state:'hidden'})
+ await page.waitForSelector('.hero.chatting')
  assert.equal(await page.locator('.turn').count(),3)
  await page.fill('#ask textarea','Открой календарь')
  await page.press('#ask textarea','Enter')

@@ -14,15 +14,13 @@
   width:clamp(16px,1.22em,21px);
   height:clamp(16px,1.22em,21px);
 }
-.link-arrow {margin-inline-start:.2em; width:1em; height:1em}
+p .link-arrow {width:1em; height:1em}
 .row-arrow {width:17px; height:17px; color:var(--control)}
 .go button, .date-popup button[data-step] {display:inline-grid; place-items:center}
-@media (max-width:800px) {
-  button.backPositions {display:flex; width:fit-content}
-}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  :root :is(.row-arrow,.link-arrow) { transition:translate .2s var(--ease-out) }
-  :root :is(a,button):hover > :is(.row-arrow,.link-arrow) { translate:1.5px -1.5px }
+  :root :is(.row-arrow,.link-arrow,.choice-next) { transition:translate .2s var(--ease-out) }
+  :root button:hover > :is(.row-arrow,.choice-next) { translate:2px 0 }
+  :root a:hover > .link-arrow { translate:1.5px -1.5px }
 }
 
 /* Keep the six sections in their configured order at every viewport. */
@@ -372,27 +370,6 @@ header .actions { grid-column:3 }
   .example-links .short-label {display:inline}
   .example-links button {font-size:12px; padding-inline:8px}
 }
-@container career-card (max-width:780px) {
-  .position-tools:has(a) .wide-label {display:none}
-  .position-tools:has(a) .short-label {display:inline}
-}
-@container career-card (max-width:550px) {
-  .position-tools .wide-label {display:none}
-  .position-tools .short-label {display:inline}
-  .career .position-tools.line {gap:4px}
-  .career article .position-tools.line > :is(button,a) {
-    display:flex;
-    flex:1 0 auto;
-    flex-direction:column;
-    justify-content:center;
-    align-items:center;
-    gap:4px;
-    min-height:54px;
-    font-size:clamp(11px,3.8cqi,14px);
-    padding:6px 3px;
-  }
-  .position-tools .link-arrow {order:-1; width:17px; height:17px; margin:0}
-}
 /* The same row controls order and visibility without repeating the section list. */
 .menu-prefs {
   --columns:minmax(0,1fr) 100px 72px;
@@ -600,17 +577,20 @@ dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
   .catalog-refresh[aria-busy=true] svg {animation:catalog-spin 1s linear infinite}
 }
 @keyframes catalog-spin {to {transform:rotate(360deg)}}
-@container catalog (max-width:885px) {
+@container catalog (max-width:930px) {
   .catalog-actions button {font-size:14px; padding-inline:11px}
   .catalog-actions .wide-label {display:none}
   .catalog-actions .short-label {display:inline}
 }
-@container catalog (max-width:560px) {
+@container catalog (max-width:600px) {
   .catalog-tools {gap:5px}
   .catalog-tools button {border-radius:50%; width:44px; padding:0}
   .catalog-tools button .short-label {display:none}
   .catalog-tools .action-icon {width:19px; height:19px}
   .catalog-sources button {height:40px}
+}
+@container catalog (max-width:385px) {
+  .catalog-sources .action-icon {display:none}
 }
 @container catalog (max-width:350px) {
   .catalog-sources {padding:3px}
@@ -625,4 +605,64 @@ dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
 
 @media (max-width:415px) {
   #jobSearch::placeholder {font-size:min(1em,4.7vw)}
+}
+
+/* The listing and its source stay separate from the three actions inside Qubit. */
+dialog:has(#position) {
+  --inset:clamp(16px,4vw,30px);
+  width:min(710px,94vw);
+  padding:var(--inset);
+  scroll-padding-bottom:104px;
+}
+#position {container:position / inline-size}
+.position-source {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.position-source > div {display:grid; gap:3px; min-width:0}
+.position-source strong {font-size:17px}
+.position-source .qb-link {flex:none}
+#position > p {white-space:pre-line; line-height:1.6}
+#position .evidence {
+  display:grid;
+  gap:9px;
+  padding:16px 18px;
+  background:var(--well);
+  border-radius:17px;
+}
+.position-tools {
+  display:grid;
+  grid-template-columns:1.12fr 1.15fr .9fr;
+  gap:10px;
+  padding-block:14px var(--inset);
+  margin-bottom:calc(-1 * var(--inset));
+  border-top:1px solid var(--line);
+  background:var(--surface);
+  z-index:1;
+}
+.position-tools button {min-height:48px; padding:10px; border-radius:15px; font-size:15px}
+@media (min-height:480px) {
+  .position-tools {position:sticky; bottom:calc(-1 * var(--inset))}
+  .position-tools::before {
+    content:"";
+    position:absolute;
+    inset:-17px 0 auto;
+    height:16px;
+    background:linear-gradient(transparent,var(--surface));
+    pointer-events:none;
+  }
+}
+@container position (max-width:560px) {
+  .position-source {flex-direction:column; align-items:start}
+  .position-tools {grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding-top:10px}
+  .position-tools .wide-label {display:none}
+  .position-tools .short-label {display:inline}
+  .position-tools button {padding:8px 3px; font-size:clamp(12px,3.8cqi,14px)}
+}
+@container position (max-width:385px) {
+  .position-tools button {flex-direction:column; gap:4px}
+  .position-tools .action-icon {width:19px; height:19px}
+  #position .example-links button {padding-inline:7px; font-size:12px}
 }

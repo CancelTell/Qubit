@@ -55,6 +55,7 @@ try{
    await click('close')
    await click('internships')
    assert.equal(await page.locator('#options .choice').count(),6)
+   await page.locator('#options .choice').first().click()
    await page.locator('#position [data-a^="draft:"]').click()
    await page.click('#draft button[type=submit]')
    assert.equal(await page.locator('[data-a^="sent:"]').count(),0)

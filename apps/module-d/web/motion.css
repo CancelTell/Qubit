@@ -33,15 +33,27 @@ input[type=file]::file-selector-button {
   transition: background-color .18s;
 }
 input[type=file]::file-selector-button:hover { background:var(--line) }
-a:any-link {
-  color: var(--ink);
-  text-decoration-color: var(--line-hover);
-  text-underline-offset: .22em;
-  text-decoration-thickness: 1px;
-  transition: text-decoration-color .18s, opacity .18s;
+.qb-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  width:fit-content;
+  max-width:100%;
+  min-height:44px;
+  padding:10px 15px;
+  border-radius:13px;
+  color:var(--ink);
+  background:var(--glass);
+  box-shadow:var(--glass-edge);
+  font-size:14px;
+  line-height:1.35;
+  text-decoration:none;
+  transition:background-color .2s, box-shadow .2s, transform .2s;
 }
-a:any-link:hover { text-decoration-color: currentColor }
-a:any-link:active { opacity:.62 }
+.qb-link:hover { background-color:var(--glass-hover); box-shadow:inset 0 0 0 1px var(--line-hover) }
+.qb-link:active { transform:scale(.982) }
+p .qb-link { min-height:0; padding:3px 8px; gap:4px; border-radius:8px; font-size:inherit }
 input[type=checkbox] {
   appearance: none;
   display: inline-grid;
@@ -178,9 +190,8 @@ html:has(:is(.flight, dialog[open], .qb-menu, .date-popup, select:open)) {
   overscroll-behavior:none;
 }
 /* Reserve the same width before and after the parent scrollbar disappears. */
-dialog:has(select, .calendar-open), #options { scrollbar-gutter:stable }
-dialog:has(:is(.qb-menu, .date-popup, select:open)),
-body:has(:is(dialog[open], .qb-menu, .date-popup, select:open)) #options {
+dialog:has(select, .calendar-open) { scrollbar-gutter:stable }
+dialog:has(:is(.qb-menu, .date-popup, select:open)) {
   overflow:hidden;
 }
 dialog::backdrop { touch-action:pinch-zoom }
@@ -207,7 +218,7 @@ body:has(.hero.chatting:not([hidden])) #toast:not(:empty) { top:14px; bottom:aut
 }
 @keyframes refresh { from { opacity:.55 } }
 @keyframes pulse-text { 50% { opacity:.58 } }
-#position > article, #feedback > *, #preview > *, #results > .grid, .qb-rank-excluded {
+#feedback > *, #preview > *, #results > .grid, .qb-rank-excluded {
   animation:arrive .24s var(--ease-out);
 }
 #ranking > .scroll, #body > main, #results > details, .hero:not(.chatting) .line {

@@ -46,7 +46,7 @@ const preferences=(()=>{
    order.forEach((t,i)=>{
      const b=nav.querySelector('[data-a='+t+']')
      b.hidden=p.hidden.includes(t)
-     const text=(p.favorites.includes(t)?'★ ':'')+labels[t]
+     const text=labels[t]+(p.favorites.includes(t)?', в избранном':'')
      const caption=b.querySelector('span')
      if(caption.textContent!==labels[t])caption.textContent=labels[t]
      b.setAttribute('aria-label',text)

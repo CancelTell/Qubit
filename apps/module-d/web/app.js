@@ -14,6 +14,9 @@ const btn = (a, t, c = '', icon = QubitIcons.forAction(a), short = '') =>
   '<button type="button" class="' + c + '" data-a="' + a + '"' +
   (short ? ' aria-label="' + esc(t) + '" title="' + esc(t) + '"' : '') + '>' +
   (c === 'row' ? '' : QubitIcons.leading(icon)) + buttonLabel(t, short) + '</button>'
+const externalLink = (href, label, short = '') =>
+  '<a class="qb-link" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(label) + '">' +
+  buttonLabel(label,short) + QubitIcons.svg('external',18,'link-arrow') + '</a>'
 const submit = (text, icon='check') =>
   '<button type="submit" class="dark">' + QubitIcons.leading(icon) + '<span>' + esc(text) + '</span></button>'
 const field = (key, label, value = '', type = 'text', extra = '') => {
@@ -260,7 +263,7 @@ const eventRow = (e) => e.team?learning.meetingRow(e):
   e.start.slice(0, 4) +
   '</small></span>' +
   (topEvent(e) ? '<i class="tag">'+(projection()?'Пример ТОП-10':'Особо рекомендуем')+'</i>' : '') +
-  QubitIcons.svg('external',17,'row-arrow')+'</button>'
+  QubitIcons.svg('next',17,'row-arrow')+'</button>'
 const coRow = (c) =>
   '<button class="row" data-a="co:' +
   c.inn +

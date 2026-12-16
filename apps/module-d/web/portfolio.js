@@ -206,7 +206,7 @@ const Portfolio = (() => {
       esc([w.skill,w.role].filter(Boolean).join(' · '))+'</strong><div><h3>Мой вклад</h3><p>'+
       esc([w.task,w.contribution,w.result].filter(Boolean).join(' · '))+'</p></div>'+
       (w.check?'<div><strong>Как проверить</strong><p>'+esc(w.check)+'</p></div>':'')+
-      (w.code?'<pre>'+esc(w.code)+'</pre>':'')+(url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Открыть GitHub '+QubitIcons.svg('external',16)+'</a>':'')+
+      (w.code?'<pre>'+esc(w.code)+'</pre>':'')+(url?externalLink(url,'Открыть GitHub'):'')+
       btn('revise:'+w.id,'Изменить проект','dark','draw'))
     const gallery=modal.querySelector('.pf-gallery')
     if(w.pictures)images(w.id).then(list=>gallery.innerHTML=list.map((src,i)=>'<img src="'+src+'" alt="Фото '+(i+1)+'">').join('')).catch(()=>gallery.textContent='Фотографии недоступны')

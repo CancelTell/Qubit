@@ -28,7 +28,8 @@
 <text x="346" y="151" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">«SQL обязателен, Docker будет плюсом».</text>
 <text x="346" y="183" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Опыт и график не указаны.</text>
 <text x="346" y="224" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Источник</text>
-<text x="449" y="224" font-size="17" font-weight="700" text-anchor="start" fill="#00625F">Учебная площадка  ↗</text>
+<text x="449" y="224" font-size="17" font-weight="700" text-anchor="start" fill="#00625F">Учебная площадка</text>
+<path data-icon="external" transform="translate(612 209) scale(.75)" fill="none" stroke="#00625F" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4 M14 4h6v6 M20 4l-9 9"/>
 <text x="346" y="253" font-size="17" font-weight="400" text-anchor="start" fill="#435867">Проверено 16.12.2026</text>
 <rect x="20" y="292" width="280" height="40" rx="5" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
 <text x="160" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Ввести требования вручную</text>

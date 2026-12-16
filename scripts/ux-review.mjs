@@ -5,7 +5,8 @@ const fonts = readFileSync('apps/module-d/web/fonts.css','utf8')
 const cube = readFileSync('apps/module-d/web/listening.png').toString('base64')
 const pageTitle = ['Вакансии','Портфолио','Сопоставление','Черновик','История отклика','Практика','Проверка','Аналитика']
 const field = (label,value)=>`<div class="field"><small>${label}</small>${value}</div>`
-const action = (label)=>`<b class="action">${label} <i>↗</i></b>`
+const tick = '<i data-icon="check"></i>'
+const action = (label)=>`<b class="action">${label} <i data-icon="external"></i></b>`
 const line = (left,right)=>`<div class="line"><span>${left}</span><b>${right}</b></div>`
 const columns = (left,right)=>`<div class="cols"><div>${left}</div><aside>${right}</aside></div>`
 const pages = [
@@ -14,12 +15,12 @@ const pages = [
  '<small>Источник недоступен</small><h2>Сохраните условия</h2><p>Проверьте ссылку и актуальность объявления перед отправкой.</p>'+field('Ссылка','https://example.org/demo/sql')+action('К выбору работы'))],
  ['З2','Мой вклад в проект','Студент может исправить описание и решить, какую версию приложить.',
  columns(field('Проект','Электронный архив')+field('Что я сделал','Написал запрос для поиска повторных записей по номеру документа.')+field('Как проверить','Загрузить 12 строк. После удаления дублей останется 10 номеров.'),
- '<small>SQL · версия 2</small><h2>Кто видит работу?</h2><p>Пока только вы. В отклик можно добавить отдельный пример.</p><p>✓ Разрешаю выбрать для отклика</p>'+action('Сохранить версию'))],
+ '<small>SQL · версия 2</small><h2>Кто видит работу?</h2><p>Пока только вы. В отклик можно добавить отдельный пример.</p><p>'+tick+' Разрешаю выбрать для отклика</p>'+action('Сохранить версию'))],
  ['З3','Что показать работодателю','У примера есть способ проверки. Освоение навыка оценивается отдельно.',
  columns('<h3>Требования стажировки</h3>'+line('SQL · обязательно','Есть пример')+line('Docker · желательно','Нет примера')+line('Опыт работы','Не указан')+'<p>Пожелание по Docker не мешает откликнуться. Уточните требования к опыту на площадке.</p>',
  '<small>Выбранная работа</small><h2>Электронный архив</h2><p>SQL · версия 2</p><p>Повторы в реестре. Проверить результат можно на 12 строках.</p>'+action('Собрать черновик'))],
  ['З4','Черновик отклика','Переход открывает внешнюю площадку. Отправку подтверждает студент.',
- columns('<h3>Стажёр по базам данных</h3>'+field('Сопроводительное письмо','Здравствуйте! Я работал над электронным архивом. Написал SQL-запрос, который находит дубли по номеру, и проверил его на повторной загрузке.')+line('✓ Электронный архив · версия 2','Открыть')+line('Статус','Черновик'),
+ columns('<h3>Стажёр по базам данных</h3>'+field('Сопроводительное письмо','Здравствуйте! Я работал над электронным архивом. Написал SQL-запрос, который находит дубли по номеру, и проверил его на повторной загрузке.')+line(tick+' Электронный архив · версия 2','Открыть')+line('Статус','Черновик'),
  '<small>Последний шаг</small><h2>Отправьте на площадке</h2><p>Скопируйте письмо и приложите выбранную работу. После отправки вернитесь к истории.</p>'+action('Перейти к вакансии'))],
  ['З6','История отклика','Отсутствие ответа оставляет исход неизвестным. Практика доступна сразу.',
  columns('<h3>Стажёр по базам данных</h3>'+line('12 марта · 10:15','Сохранён черновик')+line('12 марта · 10:22','Открыта площадка')+line('12 марта · 10:30','Отправка подтверждена')+line('Ответ компании','Пока нет')+'<p>＋ Добавить приглашение, интервью или результат</p>',
@@ -48,12 +49,15 @@ try{
  .cols{display:grid;grid-template-columns:1.32fr 1fr;gap:46px}.field{border:1px solid #ddd;border-radius:12px;padding:12px 16px;margin-bottom:15px}
  small{display:block;color:#606060;font-size:14px;margin-bottom:5px}.line{padding:12px 0;border-bottom:1px solid #ddd;font-size:16px}.line b{font-weight:500}
  aside{background:#f8f8f8;border-radius:18px;padding:24px;align-self:start}aside .field{background:white}
- p{color:#454545;font-size:17px}b.action{font-size:16px;padding:13px 18px;margin:15px 0 0}i{margin-left:14px}
+ p{color:#454545;font-size:17px}b.action{font-size:16px;padding:13px 18px;margin:15px 0 0}svg{vertical-align:middle}.action svg{margin-left:10px}
  .bar{background:#f4f4f4;margin:14px 0;border-radius:10px}.bar div{background:#292929;height:10px;border-radius:10px}
  </style>${pages.map(([step,title,note,body],i)=>`<section><header><em>Qubit</em><b>Модуль В　 /　 ${step}　 /　 ${pageTitle[i]}</b></header>
  <main><nav><img src="data:image/png;base64,${cube}"><div>${(i<6?['Вакансии','Стажировки','Портфолио','Отклики','Практика']:['Проверка работ','Аналитика']).map((tab,j)=>`<b class="${j===[1,2,2,3,3,4,0,1][i]?'chosen':''}">${tab}</b>`).join('')}</div><strong>${i===6?'МД':i===7?'АН':'АК'}</strong></nav>
  <h1>${title}</h1><div class="content">${body}</div></main><footer><span>${note}</span><b>0${i+1} / 08</b></footer></section>`).join('')}`)
+ await page.addScriptTag({path:'apps/module-d/web/icons.js'})
  await page.evaluate(async()=>{
+  for (const icon of document.querySelectorAll('i[data-icon]'))
+   icon.outerHTML=QubitIcons.svg(icon.dataset.icon,16)
   await document.fonts.ready
   for(const node of document.querySelectorAll('main,section'))if(node.scrollHeight>node.clientHeight)throw Error(node.innerText.slice(0,70))
  })

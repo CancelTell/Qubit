@@ -78,16 +78,20 @@ try {
         label + ' overflow',
       )
     }
+    async function closePosition(outside = false) {
+      if (outside) await page.mouse.click(2, 2)
+      else await click('close', 'dialog ')
+      await page.waitForSelector('dialog', { state: 'hidden' })
+    }
     const showExamples = async (section) => {
       await click(section, 'header nav ')
       await page.waitForSelector('header nav [data-a="' + section + '"][aria-current=page]')
       await page.waitForSelector('.catalog-actions')
       if (await page.locator('[data-a="source:examples"]:not(.dark)').count())
         await click('source:examples')
-      await page.waitForSelector('#position .role-brief')
-      await page.waitForSelector('#position .role-brief')
+      await page.waitForSelector('#options .choice:nth-child(6)')
       assert.equal(await page.locator('#options .choice').count(), 6)
-      assert.equal(await page.locator('#position a').count(), 0)
+      assert.equal(await page.locator('#body #position,dialog[open]').count(), 0)
     }
     try {
       await page.goto(live || 'http://127.0.0.1:3566')
@@ -104,17 +108,24 @@ try {
           const id = (await choice.getAttribute('data-a')).split(':')[1]
           await choice.click()
           await page.waitForSelector('#position [data-a="draft:' + id + '"]')
-          assert.equal(await page.innerText('#position h2'), title)
+          assert.equal(await page.innerText('dialog[open] #dialog-title'), title)
+          assert.equal(await page.locator('#position a').count(), 0)
           assert.ok((await page.innerText('.role-brief')).includes('На отборе'))
           assert.equal(await page.locator('#position [data-a^="meeting:"]').count(), 1)
+          await closePosition(i % 2 === 0)
         }
       }
       await verifyPositions()
       await page.fill('#jobSearch', 'Тихая линия')
       assert.equal(await page.locator('#options .choice').count(), 1)
-      assert.match(await page.innerText('#position'), /аналитика интернет-магазина/)
+      await page.locator('#options .choice').click()
+      assert.match(await page.innerText('dialog[open]'), /аналитика интернет-магазина/)
+      await closePosition()
       await click('source:actual')
-      await page.waitForSelector('#position article:not(:has(.role-brief))')
+      await page.waitForSelector('[data-a="source:actual"].dark')
+      await page.locator('#options .choice').first().click()
+      await page.waitForSelector('dialog[open] #position:not(:has(.role-brief))')
+      await closePosition()
       await showExamples('internships')
       await verifyPositions()
       await click('position:example-data')
@@ -129,6 +140,7 @@ try {
       await snap('event')
       await click('position:example-data-job', 'dialog ')
       await page.waitForSelector('#position [data-a="draft:example-data-job"]')
+      await closePosition()
       await click('portfolio', 'header nav ')
       await click('portfolioSample:0')
       for (const i of [1, 2, 0]) {

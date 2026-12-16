@@ -34,7 +34,7 @@ const career = (() => {
     esc(title) +
     '<small>' +
     esc(note) +
-    '</small></span>' + QubitIcons.svg('external',17,'row-arrow') + '</button>'
+    '</small></span>' + QubitIcons.svg('next',17,'row-arrow') + '</button>'
   const wrap = (title, actions, body) => {
     $('#body').innerHTML =
       '<main class="stack career"><div class="between"><h1>' +
@@ -46,10 +46,8 @@ const career = (() => {
       '</main>'
   }
   const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format+(j.example?' · Учебный пример':''))
-  let current,
-    search = '',
-    format = ''
-  let priorSection, useExamples=false, linked
+  let search = '', format = ''
+  let priorSection, useExamples=false
   let syncing
   function syncLabel(){
     const {failed,checkedAt,running}=S.jobSync
@@ -93,11 +91,9 @@ const career = (() => {
       if(syncing===snapshot)syncing=undefined
       if(snapshot===S&&tab==='internships'){
         const active=document.activeElement, input=$('#jobSearch')
-        const top=$('#options')?.scrollTop||0
         const range=active===input?[input.selectionStart,input.selectionEnd]:null
         if(updated){
           positions('internships')
-          $('#options').scrollTop=top
           if(range){
             $('#jobSearch').focus({preventScroll:true})
             $('#jobSearch').setSelectionRange(...range)
@@ -128,8 +124,8 @@ const career = (() => {
     const list=training?examples:actual
     const rules=QubitSettings.filters(preferences.read())
     const sources=(actual.length||live)&&examples.length?'<div class="catalog-sources" role="group" aria-label="Источник позиций">'+
-      btn('source:actual','Объявления · '+actual.length,training?'':'dark',null,'Объявления')+
-      btn('source:examples','Учебные примеры · '+examples.length,training?'dark':'',null,'Примеры')+'</div>':''
+      btn('source:actual','Объявления · '+actual.length,training?'':'dark','list','Объявления')+
+      btn('source:examples','Учебные примеры · '+examples.length,training?'dark':'','cards','Примеры')+'</div>':''
     const spinner=live&&(S.jobSync.running||syncing===S)
     const update=live?'<small id="syncStatus" role="status">'+esc(syncLabel())+'</small>'+
       '<button class="catalog-refresh" data-a="syncInternships" type="button" aria-label="Обновить стажировки" title="Обновить стажировки"'+
@@ -143,7 +139,7 @@ const career = (() => {
       (training?'<p class="sample-note">Учебные примеры. Компании и условия вымышлены. Можно разобрать отбор, выполнить практику и сохранить черновик без отправки.</p>':'')+
       '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, навык, компания" value="' +
         esc(search) +
-        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select>'+preferences.filterButton()+'</div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
+        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select>'+preferences.filterButton()+'</div><div id="options"></div>',
     )
     if(live){
       $('[data-a=syncInternships]').onclick=()=>updateInternships(true)
@@ -155,7 +151,6 @@ const career = (() => {
         if(button.classList.contains('dark'))return
         useExamples=button.dataset.a==='source:examples'
         search=format=''
-        current=undefined
         QubitMotion.swap(()=>positions(section))
       }
     })
@@ -166,20 +161,13 @@ const career = (() => {
           has([j.title, j.org, j.skill, j.nice, j.desc, j.schedule, j.result, j.screening, j.region, j.source], search.trim()) &&
           (!format || j.format === format),
       )
-      const team = training && get(current)?.team
-      // A deep link may target a position outside the saved filters. Keep that detail separate.
-      const direct = linked && list.find(item=>item.id===linked && !items.includes(item))
-      linked = undefined
-      const j = direct || items.find(j=>j.id===current) || (team&&items.find(j=>j.team===team)) || items[0]
       $('#options').innerHTML =
         items
           .map(
             (x) =>
-              '<button class="choice ' +
-              (x === j ? 'selected' : '') +
-              '" data-a="position:' +
-              x.id +
-              '"><small>' +
+              '<button type="button" class="choice" aria-haspopup="dialog" data-a="position:' +
+              esc(x.id) +
+              '"><div><small>' +
               esc(x.org) +
               ', '+esc(x.region||'Ваш регион')+' · '+esc(x.source||'Ваша запись')+'</small><h3>' +
               esc(x.title) +
@@ -190,7 +178,7 @@ const career = (() => {
               (x.hours?' · '+esc(x.hours)+' ч/нед.':'')+
               (x.salary?'</small><strong class="role-pay">'+esc(x.salary)+'</strong>':
               x.example&&x.pay?'</small><strong class="role-pay">'+esc(x.pay.toLocaleString('ru-RU'))+' ₽/мес.</strong>':'</small>')+
-              '</button>',
+              '</div>' + QubitIcons.svg('next',18,'choice-next') + '</button>',
           )
           .join('') || (list.length ? '<p>Подходящих позиций нет. Измените условия поиска.</p>' + btn('clearFilters','Сбросить фильтры') :
             '<p>'+(spinner?'Загружаем стажировки…':(section==='internships'?'Стажировок пока нет.':'Вакансий пока нет.')+' Можно добавить требования и ссылку на объявление вручную.')+'</p>'+
@@ -200,52 +188,6 @@ const career = (() => {
         search=format=''
         if(Object.values(rules).some(Boolean))preferences.clearFilters()
         else positions(section)
-      }
-      if (!j) {
-        $('#position').innerHTML = ''
-        return
-      }
-      current = j.id
-      const w = example(j.skill)
-      $('#position').innerHTML =
-        '<article class="box stack"><small>' +
-        (direct?'Открыто вне выбранных фильтров<br>':'')+esc(j.org) +
-        ', ' +
-        esc(j.source||'Ваша запись')+(j.region&&j.region!==j.format?' · '+esc(j.region):'')+' · '+esc(QubitSearch.conditions(j,false))+
-        (j.checked?'<br>'+(/^\d{4}-\d{2}-\d{2}$/.test(j.published)?'Публикация '+esc(fmt(j.published))+' · ':'')+'Проверено '+esc(fmt(j.checked)):'') +
-        '</small><h2>' +
-        esc(j.title) +
-        '</h2>'+(j.salary?'<strong>'+esc(j.salary)+'</strong>':'')+'<p>' +
-        esc(j.desc) +
-        '</p>'+learning.jobDetails(j)+'<div class="between"><strong>' +
-        esc(j.skill) +
-        '</strong><small>' + (j.source&&!j.example?'По тексту объявления':'Обязательно') + '</small></div>' +
-        (j.nice
-          ? '<div class="between"><strong>' +
-            esc(j.nice) +
-            '</strong><small>Желательно, ' +
-            (example(j.nice) ? 'есть пример' : 'нет примера') +
-            '</small></div>'
-          : '') +
-        '<div class="evidence">' +
-        (w
-          ? '<strong>' +
-            esc(w.project) +
-            '</strong><p>' +
-            esc(w.contribution) +
-            '</p><small>Есть пример, навык ещё не проверен</small>'
-          : j.skill==='Уточните у работодателя' ? '<p>Сверьте требования с объявлением и выберите работу для отклика.</p>' : '<p>Покажите на примере работы, как вы применяли ' + esc(j.skill) + '.</p>') +
-        '</div><div class="line position-tools">' +
-        (j.url ? '<a target="_blank" rel="noopener noreferrer" aria-label="Открыть объявление" href="' + esc(j.url) + '">' +
-          buttonLabel('Открыть объявление','Открыть') + QubitIcons.svg('external',16,'link-arrow') + '</a>' : '') +
-        btn('draft:' + j.id, j.example?'Учебный отклик':'Собрать отклик', 'dark', 'mail', j.example?'':'Отклик') +
-        btn(w ? 'revise:' + w.id : 'addWork', w ? 'Изменить пример' : 'Добавить свой пример', '', w?'draw':'plus', 'Пример') +
-        btn('train:' + j.id, 'К практике', 'bare', 'practice', 'Практика') +
-        '</div>'+learning.related(j)+'</article>' + btn('backToPositions','К списку', 'backPositions')
-      $('.backPositions').onclick=()=>{
-        const active=$('#options .selected')
-        active?.focus({preventScroll:true})
-        active?.scrollIntoView({block:'center',behavior:QubitMotion.enabled()?'smooth':'instant'})
       }
     }
     $('#jobSearch').oninput = (e) => {
@@ -258,6 +200,45 @@ const career = (() => {
       draw()
     }
     draw()
+  }
+  function openPosition(j) {
+    const work = example(j.skill)
+    const filtered = !QubitSettings.matches(j, QubitSettings.filters(preferences.read()))
+    const source = [j.example ? 'Учебный пример' : j.source || 'Ваша запись',
+      j.region !== j.format && j.region, QubitSearch.conditions(j,false)].filter(Boolean)
+    const dates = [
+      /^\d{4}-\d{2}-\d{2}$/.test(j.published) && 'Публикация ' + fmt(j.published),
+      j.checked && 'Проверено ' + fmt(j.checked),
+    ].filter(Boolean)
+    const evidence = work
+      ? '<strong>' + esc(work.project) + '</strong><p>' + esc(work.contribution) +
+        '</p><small>Есть пример, навык ещё не проверен</small>'
+      : j.skill === 'Уточните у работодателя'
+        ? '<p>Сверьте требования с объявлением и выберите работу для отклика.</p>'
+        : '<p>Покажите на примере работы, как вы применяли ' + esc(j.skill) + '.</p>'
+    pop(j.title,
+      '<article id="position" class="stack">' +
+        '<div class="position-source"><div><strong>' + esc(j.org) + '</strong>' +
+          '<small>' + esc(source.join(' · ')) + '</small>' +
+          (dates.length ? '<small>' + esc(dates.join(' · ')) + '</small>' : '') +
+        '</div>' + (j.url ? externalLink(j.url,'Открыть объявление') : '') + '</div>' +
+        (filtered ? '<small>Открыто вне выбранных фильтров</small>' : '') +
+        (j.salary ? '<strong>' + esc(j.salary) + '</strong>' : '') +
+        '<p>' + esc(j.desc) + '</p>' + learning.jobDetails(j) +
+        '<div class="evidence"><div class="between"><strong>' + esc(j.skill) +
+          '</strong><small>' + (j.source && !j.example ? 'По тексту объявления' : 'Обязательно') + '</small></div>' +
+          (j.nice ? '<div class="between"><strong>' + esc(j.nice) + '</strong><small>Желательно, ' +
+            (example(j.nice) ? 'есть пример' : 'нет примера') + '</small></div>' : '') +
+          evidence +
+        '</div>' + learning.related(j) +
+        '<div class="position-tools" role="group" aria-label="Действия с позицией">' +
+          btn('draft:' + j.id, j.example ? 'Учебный отклик' : 'Собрать отклик', 'dark', 'mail', 'Отклик') +
+          btn(work ? 'revise:' + work.id : 'addWork:' + j.id,
+            work ? 'Изменить пример' : 'Добавить пример', '', work ? 'draw' : 'plus', 'Пример') +
+          btn('train:' + j.id, 'К практике', '', 'practice', 'Практика') +
+        '</div>' +
+      '</article>',
+    )
   }
   function portfolio() {
     const data=read(), positions=all()
@@ -276,7 +257,7 @@ const career = (() => {
         field(
           'skill',
           'Навык',
-          w.skill || (get(current)?.skill==='Уточните у работодателя'?'':get(current)?.skill || ''),
+          w.skill || '',
           'text',
           'maxlength="60" placeholder="Например, SQL или дизайн интерфейсов"',
         ) +
@@ -373,9 +354,7 @@ const career = (() => {
                 btn('copy:' + j.id, j.example?'Копировать':'Скопировать текст') +
                 btn('download:' + j.id, 'Скачать') +
                 (j.url
-                  ? '<a rel="noopener noreferrer" target="_blank" href="' +
-                    esc(j.url) +
-                    '">Перейти к вакансии' + QubitIcons.svg('external',16,'link-arrow') + '</a>'
+                  ? externalLink(j.url,'Перейти к вакансии','Вакансия')
                   : j.example ? btn('position:'+j.id,'К условиям') : '<small>У этой записи нет ссылки на площадку</small>') +
                 '</div>' +
                 (j.example
@@ -436,30 +415,13 @@ const career = (() => {
       return
     const data = read(),
       w = data.works.find((x) => x.id === k),
-      j = get(k) || data.drafts[k]?.job,
-      d = data.drafts[k]
+      d = data.drafts[k],
+      position = get(k),
+      j = position || d?.job
     switch (action) {
       case 'position':
-        if(!get(k)){notice('Объявление больше недоступно');break}
-        if (tab !== j.section || modal.open || useExamples!==!!j.example) {
-          search = ''
-          format = ''
-        }
-        useExamples=!!j.example
-        priorSection=j.section
-        current = k
-        linked = k
-        const previous = target.closest('#options')?.scrollTop
-        await QubitMotion.swap(() => {
-          show(j.section)
-          const list=$('#options'), selected=$('#options .selected')
-          if (selected) list.scrollTop = previous ?? selected.offsetTop-list.offsetTop
-          const panel=$('#position')
-          panel.tabIndex=-1
-          panel.focus({preventScroll:true})
-          if(matchMedia('(max-width:800px)').matches||panel.getBoundingClientRect().top>innerHeight*.45)
-            panel.scrollIntoView({block:'start'})
-        })
+        if (!position) notice('Объявление больше недоступно')
+        else openPosition(position)
         break
       case 'manual':
         pop(
@@ -476,7 +438,7 @@ const career = (() => {
         )
         break
       case 'addWork':
-        workForm()
+        workForm(j && j.skill !== 'Уточните у работодателя' ? {skill:j.skill} : {})
         break
       case 'removeWork':
         if(await confirmAction('Удалить работу?', 'Все версии этой работы будут удалены из подборки. Сохранённые отклики останутся без изменений.', 'Удалить')){
@@ -593,12 +555,10 @@ const career = (() => {
         next = 'portfolio'
       } else if (id === 'manual') {
         if (!URL.canParse(b.url)||new URL(b.url).protocol!=='https:'||new URL(b.url).username||new URL(b.url).password) return error(Error('Укажите безопасную ссылку HTTPS'))
-        current = crypto.randomUUID()
-        linked = current
         useExamples=false
         search = ''
         format = ''
-        data.manual.unshift({ ...b, id: current, section: tab, format: 'Не указан' })
+        data.manual.unshift({ ...b, id: crypto.randomUUID(), section: tab, format: 'Не указан' })
       } else {
         next = 'responses'
         if (id === 'draft') {
@@ -615,6 +575,11 @@ const career = (() => {
       }
       try {
         save(data)
+        if (id === 'manual') {
+          positions(tab)
+          openPosition(data.manual[0])
+          return
+        }
         await QubitMotion.swap(() => show(next))
       } catch {
         error(Error('Не удалось сохранить данные вкладки. Проверьте доступность хранилища.'))
@@ -622,5 +587,5 @@ const career = (() => {
     },
     true,
   )
-  return { tabs, render, all, get, row, workForm, read, path,scope:key,clear(){sessionStorage.removeItem(key()); current=search=format=''} }
+  return { tabs, render, all, get, row, workForm, read, path,scope:key,clear(){sessionStorage.removeItem(key()); search=format=''} }
 })()

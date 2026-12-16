@@ -27,7 +27,7 @@ try{
   await click('guest')
   await click('internships')
   await page.waitForSelector('[data-a=syncInternships]')
-  assert.equal(await page.getAttribute('#position a','href'),job.url)
+  assert.equal(await page.locator('#body #position,dialog[open]').count(),0)
   assert.equal(await page.evaluate(()=>QubitSettings.matches(S.jobs[0],{skill:'SQL'})),true)
   const api=async b=>page.evaluate(async body=>{
     const r=await fetch('./api/v1/internships',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -52,7 +52,27 @@ try{
       console.log(width,await page.evaluate(()=>[...document.querySelectorAll('.catalog-actions,.catalog-actions button,.catalog-refresh')].map(e=>[e.className,e.scrollWidth,e.clientWidth,e.offsetHeight,e.getBoundingClientRect().y])))
     }
     assert.ok(aligned,'Действия каталога · '+width)
+    await click('position:'+job.id)
+    const modal=page.locator('dialog[open]:has(#position)')
+    assert.equal(await modal.locator('#dialog-title').innerText(),job.title)
+    const link=modal.locator('a')
+    assert.equal(await link.getAttribute('href'),job.url)
+    assert.equal(await link.getAttribute('target'),'_blank')
+    assert.ok(await link.evaluate(a=>a.relList.contains('noopener')&&a.querySelector('svg')&&getComputedStyle(a).textDecorationLine==='none'))
+    assert.ok(await modal.evaluate(dialog=>{
+      const bar=dialog.querySelector('.position-tools')
+      const actions=[...bar.querySelectorAll('button')]
+      return actions.length===3&&actions.every(el=>el.querySelector('svg')&&el.offsetTop===actions[0].offsetTop&&el.offsetHeight>=44)&&
+        [dialog,bar,...actions].every(el=>el.scrollWidth<=el.clientWidth+1)
+    }),'Действия в карточке · '+width)
+    await page.keyboard.press('Escape')
+    await modal.waitFor({state:'hidden'})
+    assert.equal(await page.locator('#options .choice:focus').count(),1)
   }
+  await click('position:'+job.id)
+  await page.locator('#position [data-a^="addWork:"]').click()
+  assert.equal(await page.inputValue('#example [name=skill]'),job.skill)
+  await click('close')
   await click('manual')
   await page.fill('#manual [name=title]','Стажировка SQL')
   await page.fill('#manual [name=org]','Пример')
@@ -60,6 +80,8 @@ try{
   await page.fill('#manual [name=skill]','SQL')
   await page.fill('#manual [name=desc]','Учебное задание')
   await page.click('#manual button[type=submit]')
+  assert.equal(await page.innerText('dialog[open] #dialog-title'),'Стажировка SQL')
+  await click('close')
   await page.fill('#jobSearch','Стаж')
   const sync=page.locator('[data-a=syncInternships]')
   let requests=0
@@ -76,7 +98,10 @@ try{
   assert.equal(requests,2)
   assert.equal(await page.inputValue('#jobSearch'),'Стаж')
   assert.equal(await page.locator('#options .choice').count(),3)
-  assert.equal(await page.innerText('#position h2'),'Стажировка SQL')
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  await page.locator('#options .choice').filter({hasText:'Стажировка SQL'}).click()
+  assert.equal(await page.innerText('dialog[open] #dialog-title'),'Стажировка SQL')
+  await click('close')
   await page.route('**/v1/internships',r=>r.abort())
   await sync.click()
   await page.waitForFunction(()=>document.querySelector('#toast').innerText.includes('Не удалось'))

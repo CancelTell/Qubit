@@ -276,7 +276,7 @@ header .tab-shift { display:none }
   padding:4px;
   overflow-wrap:anywhere;
 }
-.studio-attachment .inspect-file:hover {text-decoration:underline}
+.studio-attachment .inspect-file:hover {background:var(--soft)}
 .input-progress {
   grid-column:1 / -1;
   background:var(--well);

@@ -34,5 +34,6 @@
 <rect x="242" y="292" width="247" height="40" rx="5" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
 <text x="365.5" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Я отправил отклик</text>
 <rect x="505" y="292" width="275" height="40" rx="5" fill="#00625F" stroke="#00625F" stroke-width="1.5"/>
-<text x="642.5" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#FFFFFF">Открыть сайт вакансии ↗</text>
+<text x="631" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#FFFFFF">Открыть сайт вакансии</text>
+<path data-icon="external" transform="translate(735 303) scale(.75)" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4 M14 4h6v6 M20 4l-9 9"/>
 </svg>
