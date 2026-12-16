@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import './web/search.js'
-const system=fs.readFileSync(new URL('system-v1.txt',import.meta.url),'utf8')+
+const instructions=fs.readFileSync(new URL('system-v1.txt',import.meta.url),'utf8')
+const system=instructions+
   '. Выбери одну функцию. Например, «стажировка SQL» → searchVacancies, «как считают рейтинг» → explainRanking. Не передавай URL или права.'
 const {functions,valid}=globalThis.QubitSearch
 export function createProvider(env=process.env,request=fetch){
@@ -19,21 +20,29 @@ export function createProvider(env=process.env,request=fetch){
     if(typeof data.access_token!=='string'||!data.access_token||!(data.expires_at>Date.now()))throw Error('token')
     return token=data
   }
-  async function plan(message,signal=AbortSignal.timeout(9000),filters={}){
+  async function complete(message,signal=AbortSignal.timeout(9000),filters={},context){
     if(status!=='configured')throw Error(status)
     for(let i=0;i<2;i++){
       if(!token||token.expires_at<Date.now()+60000)await(refresh??=authorize().finally(()=>refresh=null))
       signal.throwIfAborted()
       const current=token
-      const r=await request('https://api.giga.chat/v1/chat/completions',{
+      const endpoint=env.GIGACHAT_LEGACY==='true'&&Date.now()<Date.parse('2026-12-24T21:00:00Z')
+        ?'https://gigachat.devices.sberbank.ru/api/v1/chat/completions':'https://api.giga.chat/v1/chat/completions'
+      const r=await request(endpoint,{
         method:'POST',redirect:'error',signal,
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+current.access_token},
-        body:JSON.stringify({model:AI_MODEL,messages:[{role:'system',content:system+' Фильтры '+JSON.stringify(filters).slice(0,400)},
-          {role:'user',content:message.slice(0,500)}],functions,function_call:'auto',max_tokens:160})
+        body:JSON.stringify({model:AI_MODEL,messages:[{role:'system',content:context!==undefined?instructions+' Ответь в 2–4 предложениях без разметки. Карточки показывает приложение. Вакансии учебные. Данные каталога: '+context:system+' Фильтры '+JSON.stringify(filters).slice(0,400)},
+          {role:'user',content:message.slice(0,500)}],...(context===undefined?{functions,function_call:'auto',max_tokens:160}:{max_tokens:320})})
       })
       if(r.status===401&&!i){if(token===current)token=null;continue}
       if(!r.ok)throw Error('http-'+r.status)
       const data=await r.json()
+      if(context!==undefined){
+        const text=data.choices?.[0]?.message?.content
+        if(typeof text!=='string'||!text.trim())throw Error('empty')
+        success=true
+        return text.trim().slice(0,1500)
+      }
       const raw=data.choices?.[0]?.message?.function_call
       if(!raw || typeof raw!=='object' || Array.isArray(raw)) throw Error('invalid-tool')
       const {id, ...call}=raw
@@ -43,5 +52,5 @@ export function createProvider(env=process.env,request=fetch){
       return {call,model:AI_MODEL,tokens:Number(data.usage?.total_tokens)||null}
     }
   }
-  return {plan,get status(){return success?'verified':status}}
+  return {plan:(message,signal,filters)=>complete(message,signal,filters),answer:(message,context,signal)=>complete(message,signal,{},context),get status(){return success?'verified':status}}
 }

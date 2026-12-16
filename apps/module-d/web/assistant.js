@@ -12,7 +12,7 @@ window.QubitAssistant = (() => {
     const task = new AbortController()
     pending = task
     const { signal } = task
-    const timer = setTimeout(() => task.abort(), 8000)
+    const timer = setTimeout(() => task.abort(), 15000)
     try {
       const aborted = new Promise(resolve => signal.addEventListener('abort', () => resolve('')))
       const text = await Promise.race([aborted, provider(query, { signal })])

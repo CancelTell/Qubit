@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const server=createServer(async(req,res)=>{
-  const path=req.url.slice('/Qubit/'.length)||'index.html'
+  const path=new URL(req.url,'http://localhost').pathname.slice('/Qubit/'.length)||'index.html'
   if(req.method!=='GET'||!req.url.startsWith('/Qubit/')||!/^[a-z0-9.-]+$/.test(path))return res.writeHead(404).end()
   const mime={js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',webp:'image/webp'}
   try{
