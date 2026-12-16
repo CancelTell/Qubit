@@ -1,6 +1,44 @@
 * {
   box-sizing: border-box;
 }
+/* Widen the thumb inside a fixed track so hover never shifts the content. */
+:root {
+  --scroll-size: 12px;
+  --scroll-inset: 4px;
+  --scroll-thumb: #b6b6b6;
+  --scroll-hover: #858585;
+}
+:root.contrast { --scroll-thumb: #555; --scroll-hover: #191919 }
+@media (hover: none) {
+  :root { --scroll-size: 8px; --scroll-inset: 2px }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin }
+  :root { scrollbar-color: var(--scroll-thumb) transparent }
+}
+::-webkit-scrollbar {
+  width: var(--scroll-size);
+  height: var(--scroll-size);
+  background: transparent;
+}
+::-webkit-scrollbar-button { display: none; width: 0; height: 0 }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent }
+dialog::-webkit-scrollbar-track:vertical { margin: 20px 0 }
+.qb-menu::-webkit-scrollbar-track:vertical { margin: 12px 0 }
+::-webkit-scrollbar-thumb:vertical { min-height: 32px }
+::-webkit-scrollbar-thumb:horizontal { min-width: 32px }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb) padding-box;
+  border: var(--scroll-inset) solid transparent;
+  border-radius: 999px;
+}
+@media (hover: hover) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scroll-hover);
+    border-width: 2px;
+  }
+  ::-webkit-scrollbar-thumb:active { background-color: #555 }
+}
 body {
   font:
     15px / 1.5 G,
@@ -166,13 +204,28 @@ select, .qb-menu { --menu-shadow: 0 10px 32px #00000014, 0 2px 6px #00000008 }
     max-height: min(350px, calc(100% - 20px));
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding: 5px;
     border: 1px solid #dfdfdf;
     border-radius: 17px;
     background: white;
     color: #191919;
     box-shadow: var(--menu-shadow);
+  }
+  /* The browser's picker has its own scrollbar outside the page tree. */
+  select::picker(select)::-webkit-scrollbar { width: var(--scroll-size); background: transparent }
+  select::picker(select)::-webkit-scrollbar-button { display: none }
+  select::picker(select)::-webkit-scrollbar-track { margin: 12px 0 }
+  select::picker(select)::-webkit-scrollbar-thumb {
+    min-height: 32px;
+    background: var(--scroll-thumb) padding-box;
+    border: var(--scroll-inset) solid transparent;
+    border-radius: 999px;
+  }
+  @media (hover: hover) {
+    select::picker(select)::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scroll-hover);
+      border-width: 2px;
+    }
   }
   select option::checkmark { display: none }
   .contrast select::picker(select) { border-color: currentColor }
@@ -226,7 +279,6 @@ label .qb-select { margin-top: 5px }
   padding: 5px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   border: 1px solid #dfdfdf;
   border-radius: 17px;
   background: white;
@@ -802,7 +854,7 @@ header .actions button {
     justify-content: center;
   }
 }
-#options { max-height: min(72dvh, 880px); overflow-y:auto; scrollbar-width:thin; padding:3px; position:relative }
+#options { max-height: min(72dvh, 880px); overflow-y:auto; padding:3px; position:relative }
 #position { scroll-margin-block: 14px; }
 #position:focus { outline:none }
 #options .choice.selected { background:#f3f3f3; border-color:#222 }
@@ -951,7 +1003,6 @@ qubit-agent {
   align-self: stretch;
   text-align: left;
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
 }
 .chatting .ask {
   width: min(596px, 100%);

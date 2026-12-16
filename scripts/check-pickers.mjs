@@ -7,7 +7,7 @@ const server = spawn(process.execPath,['apps/module-d/server.mjs'],{
   env:{...process.env,PORT:'3559',QUBIT_MODE:'test',AI_ENABLED:'false',QUBIT_DATA:':memory:'},
 })
 await once(server.stdout,'data')
-const browser = await chromium.launch({channel:'chrome'})
+const browser = await chromium.launch({channel:'chrome',ignoreDefaultArgs:['--hide-scrollbars']})
 try {
   for (const compat of [false,true]) {
     const page = await browser.newPage({
@@ -37,6 +37,23 @@ try {
     assert.ok(await page.locator('#options .choice').count()>0)
     for (const text of await page.locator('#options .choice').allInnerTexts()) assert.match(text,/Гибрид/)
     await click('settings')
+    if (!compat) {
+      const dialog = page.getByRole('dialog')
+      const metrics = await dialog.evaluate(el => ({
+        buttons: getComputedStyle(el,'::-webkit-scrollbar-button').display,
+        track: parseFloat(getComputedStyle(el,'::-webkit-scrollbar').width),
+        inset: parseFloat(getComputedStyle(el,'::-webkit-scrollbar-thumb').borderLeftWidth),
+        width: el.clientWidth,
+      }))
+      assert.equal(metrics.buttons,'none')
+      const thumb = metrics.track - 2 * metrics.inset
+      assert.ok(thumb > 0 && thumb <= 6)
+      const box = await dialog.boundingBox()
+      await page.mouse.move(box.x + box.width - metrics.track / 2, box.y + 70)
+      assert.equal(await dialog.evaluate(el=>el.clientWidth),metrics.width)
+      await page.mouse.wheel(0,120)
+      await page.waitForFunction(()=>document.querySelector('dialog').scrollTop > 0)
+    }
     await activate(field('Начальный экран'))
     await page.keyboard.press('End')
     await page.keyboard.press('Escape')
