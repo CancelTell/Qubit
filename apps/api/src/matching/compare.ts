@@ -14,7 +14,7 @@ export function compare(requirements: Requirements, examples: Evidence[]) {
     required,
     desired,
     next: gap
-      ? { action: 'add_example', skill: gap.skill }
-      : { action: 'review_examples', skill: null },
+      ? { action: 'add_example' as const, skill: gap.skill }
+      : { action: 'review_examples' as const, skill: null },
   }
 }

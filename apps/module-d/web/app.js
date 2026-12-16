@@ -94,10 +94,11 @@ async function load(request) {
   const snapshot = await call('state')
   if (request !== undefined && request !== navigationId) return
   if(!snapshot.jobs)snapshot.jobs=[]
-  if(S?.user && snapshot.cached){notice('Нет сети. Доступны открытые разделы и черновики.');return}
+  if(S?.user && snapshot.cached)notice('Нет сети. Доступны открытые разделы.')
   if(S&&(S.user?.login!==snapshot.user?.login||S.demo!==snapshot.demo)){
     if(S.user&&S.user.login!==snapshot.user?.login){
       career.clear()
+      modal.close()
       sub='users'
       fileText=''
     }
@@ -507,7 +508,7 @@ function work() {
               .join('') +
             '</div>'
           : '') +
-        '<p>Замените data/registry.csv в папке приложения. Сервер проверяет файл каждые 30 секунд. Если структура нарушена, остаётся последняя успешная версия.</p>' +
+        '<p>Сервер проверяет файл реестра каждые 30 секунд. При ошибке остаётся последняя корректная выборка.</p>' +
         (S.warning ? '<div class="qb-rank-warn" role="alert">' + esc(S.warning) + '</div>' : '') +
         btn('refresh', 'Проверить сейчас', 'dark') +
         '</div>' + (S.hosted ? '' : '<div class="box stack"><h2>Учебная демонстрация</h2><p>Показывает вымышленные события на базе реестра. Данные событий и веса независимы. Переключение действует для всех пользователей.</p>' +

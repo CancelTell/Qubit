@@ -15,7 +15,8 @@ let host
 const mode=process.env.QUBIT_MODE||'local'
 const hosted=mode==='production'
 if(!['test','local','production'].includes(mode))throw Error('QUBIT_MODE')
-const samples=hosted?[]:(await import('./samples.mjs')).samples
+const trainingData=hosted?null:await import('./samples.mjs')
+const useSamples=mode==='test'||(!hosted&&process.env.QUBIT_FIXTURES==='1')
 const origin=process.env.PUBLIC_API_URL
 const adminPassword=process.env.QUBIT_ADMIN_PASSWORD
 if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||(!process.env.DATABASE_URL&&!process.env.QUBIT_DATA?.startsWith('/'))||!adminPassword||adminPassword.length<16||adminPassword.includes('Qubit12-')||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
@@ -92,35 +93,6 @@ function pruneSessions(now = Date.now()) {
   for (const [id, item] of sessions) if (item.expires <= now) sessions.delete(id)
 }
 setInterval(pruneSessions, Math.min(sessionTtl, 60000)).unref()
-function seed(s) {
-  const a = []
-  for (let i = 0; i < 11; i++) {
-    const c = s.reg.list[i]
-    for (let j = 0; j < (i === 10 ? 1 : 2); j++) {
-      const day = iso(Date.now() + 21600000 - (i * 2 + 2 + j * 42) * 86400000)
-      a.push({
-        id: 100 + i * 2 + j,
-        no: String(100 + i * 2 + j),
-        title:
-          ['SQL и анализ данных', 'Веб-разработка', 'Основы Python', 'Дизайн интерфейсов'][i % 4] +
-          ' · ' +
-          (j ? 'Практикум' : 'Встреча') +
-          ' ' +
-          (i + 1),
-        aud: j ? 'Студенты' : 'Школьники',
-        desc: 'Учебный пример для проверки рейтинга. Событие и участие компании вымышлены.',
-        org: c.name,
-        ids: [c.inn],
-        start: day,
-        end: day,
-        kind: j ? 'Практикум' : 'Встреча',
-        status: 'published',
-        source: 'Демо',
-      })
-    }
-  }
-  return a
-}
 const columns = ['title', 'start', 'end', 'aud', 'desc', 'org', 'inn', 'kind', 'no']
 function csvRecords(text) {
   check(typeof text === 'string', 'Выберите файл CSV по шаблону Qubit')
@@ -192,7 +164,7 @@ function api(path, user, sid, b) {
       user,
       hosted,
       day: today(),
-      jobs: [...samples,...(s.demo?[]:catalog())],
+      jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : catalog(),
       ai: diagnostic(),
       events: pub.map(({ owner, ...e }) => e),
       companies,
@@ -285,7 +257,7 @@ function api(path, user, sid, b) {
     if(hosted)fail('Учебный режим отключён',403)
     s.demo = !s.demo
     if (s.demo && !s.training.length)
-      s.training = [...s.events.filter((e) => e.source === 'План области'), ...seed(s)]
+      s.training = [...s.events.filter((e) => e.source === 'План области'), ...trainingData.seed(s)]
   } else if (path === 'weights') {
     guard('admin')
     check(
@@ -374,7 +346,6 @@ if(hosted && process.env.QUBIT_SYNC_JOBS==='1'){
 }
 const authHits=new Map()
 setInterval(()=>{
- for(const [k,v] of sessions)if(v.expires<Date.now())sessions.delete(k)
  for(const [k,v] of confirmations)if(v.until<Date.now())confirmations.delete(k)
  authHits.clear()
 },60000).unref()
@@ -428,7 +399,7 @@ const server = http
         }
         if(!user?.role)user=null
         if(hosted&&['login','register'].includes(path)){
-          const key=process.env.QUBIT_PROXY==='1' ? req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress
+          const key=hosted&&process.env.QUBIT_PROXY==='1' ? req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress
           authHits.set(key,(authHits.get(key)||0)+1)
           if(authHits.get(key)>20)fail('Повторите через минуту',429)
         }

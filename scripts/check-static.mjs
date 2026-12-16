@@ -24,10 +24,9 @@ try{
  assert.equal(await page.locator('#login input:visible').count(),0)
  const click=a=>page.locator('[data-a="'+a+'"]:visible').first().click()
  await click('guest')
- await page.fill('#ask textarea','Найди стажировку SQL')
+ await page.fill('#ask textarea','События для школьников')
  await page.press('#ask textarea','Enter')
- await click('position:sql')
- await page.waitForSelector('#position h2')
+ await page.waitForSelector('#answer [data-a^="event:"]')
  await click('events')
  await page.waitForSelector('#results .row')
  assert.equal(await page.locator('#results .row').count(),17)
@@ -50,5 +49,5 @@ try{
    await page.waitForSelector('#login')
  }
  assert.deepEqual(errors,[])
- console.log('Гостевой вход, SQL, календарь, рейтинг и возврат проверены')
+ console.log('Гостевой вход, поиск, календарь, рейтинг и возврат проверены')
 }finally{await browser.close();server.close()}

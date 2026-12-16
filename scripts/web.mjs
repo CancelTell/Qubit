@@ -16,7 +16,7 @@ const bridge=bridgeUrl?{url:bridgeUrl,key:JSON.parse(bridgeKey)}:null
 const day=today(),weights=[15,25,10,15,15,10,10]
 const events=JSON.parse(fs.readFileSync(base+'data/plan.json')).filter(x=>x.status==='published')
 const companies=rank(registry(fs.readFileSync(base+'data/registry.csv')).list,events,weights,day)
-const snapshot={day,weights,events,companies,jobs:samples,demo:false,cached:day}
+const snapshot={day,weights,events,companies,jobs:process.env.QUBIT_FIXTURES==="1"?samples:[],demo:false,cached:day}
 fs.mkdirSync(dest,{recursive:true})
 for(const file of fs.readdirSync(base+'web')){
  if(!/^[a-z0-9-]+\.(js|css|html|webp|png)$/.test(file))continue

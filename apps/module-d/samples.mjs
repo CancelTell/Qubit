@@ -1,3 +1,4 @@
+import {iso} from './logic.mjs'
 export const samples = [
     [
       'sql',
@@ -68,3 +69,33 @@ export const samples = [
   for(const j of samples) Object.assign(j,{region:'Омск',source:'Учебный пример',
     hours:({sql:20,'remote-sql':20,web:16,frontend:40,qa:20})[j.id],
     experience:j.id==='analyst'?1:0})
+
+export function seed(s) {
+  const a = []
+  for (let i = 0; i < 11; i++) {
+    const c = s.reg.list[i]
+    for (let j = 0; j < (i === 10 ? 1 : 2); j++) {
+      const day = iso(Date.now() + 21600000 - (i * 2 + 2 + j * 42) * 86400000)
+      a.push({
+        id: 100 + i * 2 + j,
+        no: String(100 + i * 2 + j),
+        title:
+          ['SQL и анализ данных', 'Веб-разработка', 'Основы Python', 'Дизайн интерфейсов'][i % 4] +
+          ' · ' +
+          (j ? 'Практикум' : 'Встреча') +
+          ' ' +
+          (i + 1),
+        aud: j ? 'Студенты' : 'Школьники',
+        desc: 'Учебный пример для проверки рейтинга. Событие и участие компании вымышлены.',
+        org: c.name,
+        ids: [c.inn],
+        start: day,
+        end: day,
+        kind: j ? 'Практикум' : 'Встреча',
+        status: 'published',
+        source: 'Демо',
+      })
+    }
+  }
+  return a
+}

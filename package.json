@@ -25,12 +25,14 @@
     "web": "node scripts/web.mjs",
     "native": "node scripts/web.mjs --native",
     "win": "npm run native && tauri build --bundles nsis",
-    "apk": "pwsh -File scripts/android.ps1"
+    "apk": "pwsh -File scripts/android.ps1",
+    "openapi": "node scripts/openapi.mjs"
   },
   "engines": {
     "node": ">=24"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
     "@biomejs/biome": "2.6.11",
     "@capacitor/android": "8.7.1",
     "@capacitor/app": "8.1.2",
@@ -38,11 +40,15 @@
     "@capacitor/core": "8.7.1",
     "@tauri-apps/cli": "2.13.1",
     "@types/node": "24.19.5",
+    "ajv": "^8.20.0",
     "marked": "17.0.1",
     "playwright-core": "1.66.0",
     "typescript": "5.9.3"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/session": "^11.2.2",
+    "@fastify/swagger": "^9.10.0",
     "@sinclair/typebox": "0.34.52",
     "fastify": "5.12.9",
     "pg": "8.23.1"

@@ -6,7 +6,7 @@ import fs from 'node:fs'
 fs.mkdirSync('dist', { recursive: true })
 const port = 3555
 const server = spawn(process.execPath, ['apps/module-d/server.mjs'], {
-  env: { ...process.env, PORT: port, QUBIT_DATA: ':memory:' },
+  env: { ...process.env, PORT: port, QUBIT_MODE: 'test', QUBIT_DATA: ':memory:' },
 })
 await once(server.stdout, 'data')
 const browser = await chromium.launch({ channel: 'chrome' })

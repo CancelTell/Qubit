@@ -96,7 +96,7 @@ const career = (() => {
         esc(j.desc) +
         '</p><div class="between"><strong>' +
         esc(j.skill) +
-        '</strong><small>Обязательно</small></div>' +
+        '</strong><small>' + (j.source==='Работа России'?'По тексту вакансии':'Обязательно') + '</small></div>' +
         (j.nice
           ? '<div class="between"><strong>' +
             esc(j.nice) +
@@ -111,8 +111,9 @@ const career = (() => {
             '</strong><p>' +
             esc(w.contribution) +
             '</p><small>Есть пример, навык ещё не проверен</small>'
-          : '<p>Покажите на примере работы, как вы применяли ' + esc(j.skill) + '.</p>') +
+          : j.skill==='Уточните у работодателя' ? '<p>Сверьте требования с объявлением и выберите работу для отклика.</p>' : '<p>Покажите на примере работы, как вы применяли ' + esc(j.skill) + '.</p>') +
         '</div><div class="line">' +
+        (j.url ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(j.url) + '">Открыть объявление ↗</a>' : '') +
         btn('draft:' + j.id, 'Собрать отклик', 'dark') +
         btn(w ? 'revise:' + w.id : 'addWork', w ? 'Изменить пример' : 'Добавить свой пример') +
         btn('train:' + j.id, 'К практике', 'bare') +
@@ -183,7 +184,7 @@ const career = (() => {
         field(
           'skill',
           'Навык',
-          w.skill || get(current)?.skill || 'SQL',
+          w.skill || (get(current)?.skill==='Уточните у работодателя'?'':get(current)?.skill || 'SQL'),
           'text',
           'required maxlength="60"',
         ) +
@@ -466,7 +467,7 @@ const career = (() => {
             '">' +
             (confirm
               ? '<p>Подтверждайте только после отправки письма. Переход по ссылке сам по себе не означает отправку.</p>'
-              : '<label>Событие<select name="what"><option>Приглашение</option><option>Отказ</option><option>Выход на стажировку</option><option>Выход на работу</option></select></label>') +
+              : '<label>Событие<select name="what"><option>Приглашение</option><option>Собеседование</option><option>Отказ</option><option>Выход на стажировку</option><option>Выход на работу</option></select></label>') +
             field(
               'date',
               'Дата',
@@ -588,7 +589,7 @@ const career = (() => {
         if (id === 'draft') {
           const j = get(b.job)
           data.drafts[b.job] = {
-            job: j,requirement:j.skill,created:d?.created||new Date().toISOString(),
+            job: j,requirement:j.skill,created:d?.created||new Date().toISOString(),training:!j.url||!!S.demo,
             body: b.body,
             work: b.attach ? d?.work || example(j.skill) : null,
             history: [],
