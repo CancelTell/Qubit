@@ -127,7 +127,7 @@ const career = (() => {
       $('.backPositions').onclick=()=>{
         const active=$('#options .selected')
         active?.focus({preventScroll:true})
-        active?.scrollIntoView({block:'center'})
+        active?.scrollIntoView({block:'center',behavior:QubitMotion.enabled()?'smooth':'instant'})
       }
     }
     $('#jobSearch').oninput = (e) => {
@@ -423,14 +423,17 @@ const career = (() => {
           format = ''
         }
         current = k
-        show(j.section)
-        const list=$('#options'), selected=$('#options .selected')
-        if(selected)list.scrollTop=selected.offsetTop-list.offsetTop
-        const panel=$('#position')
-        panel.tabIndex=-1
-        panel.focus({preventScroll:true})
-        if(matchMedia('(max-width:800px)').matches||panel.getBoundingClientRect().top>innerHeight*.45)
-          panel.scrollIntoView({block:'start'})
+        const previous = target.closest('#options')?.scrollTop
+        await QubitMotion.swap(() => {
+          show(j.section)
+          const list=$('#options'), selected=$('#options .selected')
+          if (selected) list.scrollTop = previous ?? selected.offsetTop-list.offsetTop
+          const panel=$('#position')
+          panel.tabIndex=-1
+          panel.focus({preventScroll:true})
+          if(matchMedia('(max-width:800px)').matches||panel.getBoundingClientRect().top>innerHeight*.45)
+            panel.scrollIntoView({block:'start'})
+        })
         break
       case 'manual':
         pop(
@@ -450,7 +453,7 @@ const career = (() => {
         workForm()
         break
       case 'removeWork':
-        if(confirm('Удалить все версии этой работы из подборки? Сохранённые отклики останутся без изменений.')){
+        if(await confirmAction('Удалить работу?', 'Все версии этой работы будут удалены из подборки. Сохранённые отклики останутся без изменений.', 'Удалить')){
           data.works=data.works.filter(item=>item.id!==k)
           save(data)
           portfolio()
@@ -514,7 +517,7 @@ const career = (() => {
       }
       case 'topic':
         topic = +k
-        practice()
+        await QubitMotion.swap(practice)
         break
       case 'answer':
       case 'hintTask': {
@@ -550,7 +553,7 @@ const career = (() => {
         }
         break
       case 'download': {
-        if(!confirm('Сохранить на это устройство?\n'+d.body+(d.work?'\n'+[d.work.project,d.work.contribution,d.work.check,d.work.code].join('\n'):'')))return
+        if(!await confirmAction('Сохранить на устройство?', d.body+(d.work?'\n'+[d.work.project,d.work.contribution,d.work.check,d.work.code].join('\n'):''),'Скачать'))return
         const a = document.createElement('a')
         a.href = URL.createObjectURL(
           new Blob(
@@ -620,7 +623,7 @@ const career = (() => {
       }
       try {
         save(data)
-        show(next)
+        await QubitMotion.swap(() => show(next))
       } catch {
         error(Error('Не удалось сохранить данные вкладки. Проверьте доступность хранилища.'))
       }

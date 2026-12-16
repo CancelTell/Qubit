@@ -1,11 +1,31 @@
 const preferences=(()=>{
  const {options,normalize,tabs,parse}=QubitSettings
- const names={scale:'Текст, %',contrast:'Повышенный контраст',compact:'Компактные карточки',still:'Уменьшить движение',pause:'Остановить Кубита',first:'Первая вкладка',start:'Начальный экран',short:'Короткие ответы',skill:'Направление',region:'Регион',hours:'Максимум часов в неделю'}
- const title=v=>({...labels,home:'Диалог',true:'Да',false:'Нет'})[v]||v||'Любые'
+ const names={theme:'Тема',scale:'Текст, %',contrast:'Повышенный контраст',compact:'Компактные карточки',still:'Уменьшить движение',pause:'Остановить Кубита',first:'Первая вкладка',start:'Начальный экран',short:'Короткие ответы',skill:'Направление',region:'Регион',hours:'Максимум часов в неделю'}
+ const title=v=>({...labels,light:'Светлая',dark:'Тёмная',home:'Диалог',true:'Да',false:'Нет'})[v]||v||'Любые'
  const key=()=> 'qubit-ui/'+JSON.stringify([S.user?.login||null,S.demo])
  const read=()=>normalize(JSON.parse(localStorage.getItem(key())||'null'))
- function paint(p=read()){
+ function palette(theme,preview=false){
+   const dark=theme==='dark'
+   document.documentElement.classList.toggle('night',dark)
+   const button=$('header [data-a=theme]')
+   if(button){
+     button.setAttribute('aria-pressed',String(dark))
+     button.title=dark?'Включить светлую тему':'Включить тёмную тему'
+   }
+   if(!preview) {
+     try { localStorage.setItem('qubit-palette',theme) } catch {}
+   }
+ }
+ function toggleTheme(button){
+   const old=read()
+   const p={...old,theme:old.theme==='dark'?'light':'dark'}
+   localStorage.setItem(key()+'/undo',JSON.stringify(old))
+   localStorage.setItem(key(),JSON.stringify(p))
+   return QubitMotion.theme(button,()=>palette(p.theme))
+ }
+ function paint(p=read(),preview=false){
    const root=document.documentElement
+   palette(p.theme,preview)
    root.classList.toggle('contrast',p.contrast)
    root.classList.toggle('compact',p.compact)
    root.classList.toggle('largeText',p.scale>110)
@@ -13,12 +33,15 @@ const preferences=(()=>{
    root.style.setProperty('--scale',p.scale/100)
    document.querySelectorAll('qubit-agent').forEach(el=>el.toggleAttribute('paused',p.pause||p.still))
    if(!$('nav'))return
-   for(const t of [...new Set([p.first,...p.favorites,...tabs])]){
-     const b=$('nav [data-a='+t+']')
+   const nav=$('nav')
+   const order=[...new Set([p.first,...p.favorites,...tabs])]
+   order.forEach((t,i)=>{
+     const b=nav.querySelector('[data-a='+t+']')
      b.hidden=p.hidden.includes(t)
-     b.textContent=(p.favorites.includes(t)?'★ ':'')+labels[t]
-     $('nav').append(b)
-   }
+     const text=(p.favorites.includes(t)?'★ ':'')+labels[t]
+     if(b.textContent!==text)b.textContent=text
+     if(nav.children[i]!==b)nav.insertBefore(b,nav.children[i])
+   })
  }
  function preview(p,undo=false,t=''){
    const old=read()
@@ -27,7 +50,7 @@ const preferences=(()=>{
    pop('Предпросмотр','<p>'+esc(changes.join(' · ')||'Без изменений')+'</p>'+
    (/роль|админ|пароль|рейтинг|скрипт|css|фон|цвет кноп/.test(t)?'<p>Изменения вне списка настроек недоступны.</p>':'')+
    '<div class="line"><button class="dark" id="accept">Применить</button>'+btn('close','Отмена')+'</div>')
-   paint(p)
+   paint(p,true)
    const scope=key()
    modal.addEventListener('close',()=>paint(),{once:true})
    $('#accept').onclick=()=>{
@@ -35,7 +58,7 @@ const preferences=(()=>{
      if(undo)localStorage.removeItem(scope+'/undo')
      else localStorage.setItem(scope+'/undo',JSON.stringify(old))
      localStorage.setItem(scope,JSON.stringify(p))
-     modal.close()
+     QubitMotion.dismiss(modal)
      paint()
      notice('Настройки сохранены')
    }
@@ -85,7 +108,7 @@ const preferences=(()=>{
        const {ticket}=await call('v1/preview',{version,operation,value})
        const result=await call('v1/confirm',{ticket})
        versions.set(scope,result.version)
-       modal.close()
+       QubitMotion.dismiss(modal)
        notice('Профиль обновлён')
      }catch(err){error(err)}
    }
@@ -108,7 +131,7 @@ const preferences=(()=>{
      paint();show('home')
    }
  }
- return {open,read,paint,restore,personal,forget,cloud,preview,command(t){
+ return {open,read,paint,toggleTheme,restore,personal,forget,cloud,preview,command(t){
    if(/верни как было/.test(t)){restore();return true}
    if(/забудь мои предпочтения/.test(t)){preview(normalize());return true}
    if(/открой настройки/.test(t)){open();return true}

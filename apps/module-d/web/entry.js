@@ -189,6 +189,10 @@ const entry = (() => {
     const panel = $('.login'),
       stage = $('.gate'),
       rect = panel.getBoundingClientRect()
+    const root = document.documentElement
+    panel.getAnimations().forEach(animation => animation.cancel())
+    stage.inert = true
+    root.classList.add('landing')
     stage.classList.add('flight')
     document.body.append(stage)
     const heading = document.createElement('h1')
@@ -199,21 +203,28 @@ const entry = (() => {
       side = Math.min(202, innerWidth * 0.45, innerHeight * 0.255)
     const width = (initial * span) / 2
     canvas.style.width = width + 'px'
-    const start = performance.now()
-    let target
+    canvas.style.transform = 'translate(-50%, -50%)'
     try {
-      await new Promise((resolve) => {
+      // Render behind the stage so the real logo has time to decode and settle.
+      show(preferences.read().start)
+      const logo = $('header .logo qubit-agent')
+      const start = performance.now()
+      await new Promise((resolve, reject) => {
+        function tick(time) {
+          try { frame(time) } catch (error) { reject(error) }
+        }
         function frame(time) {
-          const t = Math.max(0, time - start)
+          const t = QubitMotion.enabled() ? Math.max(0, time - start) : 3780
           const turn = ease(t / 1520)
           const drift = ease((t - 1310) / 1640)
-          const fly = ease((t - 3000) / 780)
+          const fly = ease((t - 3000) / 700)
           const lift = Math.sin(drift * Math.PI)
-          if (t >= 3000 && !target) {
-            show(preferences.read().start)
-            app.style.visibility = 'hidden'
-            target = $('.logo').getBoundingClientRect()
-          }
+          // Both centers are measured in the same viewport, including the
+          // reserved scrollbar gutter and changes of orientation during flight.
+          const target = logo.getBoundingClientRect()
+          const bounds = stage.getBoundingClientRect()
+          const dx = target.left + target.width / 2 - (bounds.left + bounds.width / 2)
+          const dy = target.top + target.height / 2 - (bounds.top + bounds.height / 2)
           const yaw = turn * (endYaw + 0.105) - 0.105 * drift + 0.085 * Math.sin(fly * Math.PI)
           const pitch = 0.3 * turn + 0.038 * lift
           const roll = -0.05 * turn - 0.05 * lift + 0.155 * Math.sin(fly * Math.PI)
@@ -222,14 +233,13 @@ const entry = (() => {
           const size =
             (initial + (side - initial) * ease(t / 1680) - side * 0.07 * drift) *
               (1 - fly) +
-            (((target?.width || 0) * 2) / span) * fly
-          const x = target ? (target.left + target.width / 2 - innerWidth / 2) * fly : 0
-          const y =
-            (turn * 52 - (10 * lift)) * (1 - fly) +
-            (target ? (target.top + target.height / 2 - innerHeight / 2) * fly : 0) -
-            32 * Math.sin(Math.PI * fly)
+            (target.width * 2 / span) * fly
+          const x = dx * fly
+          const y = (turn * 52 - 10 * lift) * (1 - fly) + dy * fly - 32 * Math.sin(Math.PI * fly)
           canvas.style.transform =
-            'translate3d(' + x + 'px,' + y + 'px,0) scale(' + size / initial + ')'
+            'translate(-50%, -50%) translate3d(' + x + 'px,' + y + 'px,0) scale(' + size / initial + ')'
+          if (root.classList.contains('night')) canvas.style.filter = 'invert(' + (.88 * (1 - turn)) + ')'
+          stage.style.opacity = 1 - ease((t - 3690) / 190)
           if (t < 550 || !panel.style.opacity) {
             panel.style.opacity = 1 - ease(t / 470)
             panel.style.transform =
@@ -248,33 +258,28 @@ const entry = (() => {
               'px)'
           }
           heading.style.opacity = ease((t - 850) / 740) * (1 - ease((t - 2870) / 450))
-          if (t < 3780) requestAnimationFrame(frame)
+          if (t < 3880 && QubitMotion.enabled()) requestAnimationFrame(tick)
           else resolve()
         }
-        requestAnimationFrame(frame)
+        requestAnimationFrame(tick)
       })
+      const nodes = [...document.querySelectorAll('header nav, header .actions, .hero:not([hidden]) > *, #body > main')]
+        .filter(el => el.getClientRects().length)
+      root.classList.remove('landing')
+      if (QubitMotion.enabled()) {
+        const reveals = nodes.map((node,i) => node.animate(
+          [{opacity:0,translate:'0 7px'}, {opacity:1,translate:'none'}],
+          {duration:255,delay: Math.min(i,5)*28,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'}
+        ))
+        await Promise.allSettled(reveals.map(animation=>animation.finished))
+      }
     } finally {
       stage.remove()
       canvas.removeAttribute('style')
-      app.style.visibility = ''
+      root.classList.remove('landing')
       app.inert = false
       busy = false
     }
-    const nodes = document.querySelectorAll(
-      'header nav button,header .actions,.hero h1,.hero form,.hero .line,.hero > svg,.hero qubit-agent',
-    )
-    const sequence = [...nodes].sort(
-      (a, b) => Number(a.tagName === 'svg') - Number(b.tagName === 'svg'),
-    )
-    sequence.forEach((node, i) =>
-      node.animate(
-        [
-          { opacity: 0, transform: 'translateY(10px)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 280, delay: i * 43, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' },
-      ),
-    )
   }
   return { mount, play }
 })()

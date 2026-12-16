@@ -10,18 +10,16 @@ const esc = (v) =>
 const btn = (a, t, c = '') =>
   '<button type="button" class="' + c + '" data-a="' + a + '">' + esc(t) + '</button>'
 const submit = (t) => '<button class="dark">' + t + '</button>'
-const field = (key, label, value = '', type = 'text', extra = '') =>
-  '<label>' +
-  label +
-  '<input name="' +
-  key +
-  '" type="' +
-  type +
-  '" value="' +
-  esc(value) +
-  '" ' +
-  extra +
-  '></label>'
+const field = (key, label, value = '', type = 'text', extra = '') => {
+  const input = '<label>' + label + '<input name="' + key + '" type="' + type +
+    '" value="' + esc(value) + '" ' + extra + '></label>'
+  if (type !== 'date' || !HTMLElement.prototype.showPopover) return input
+  return '<div class="date-field">' + input +
+    '<button type="button" class="bare calendar-open" aria-label="Выбрать дату · ' + label +
+    '" aria-haspopup="dialog" aria-expanded="false">' +
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
+    '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7.5 3v4m9-4v4M3 10h18"/></svg></button></div>'
+}
 const fmt = (d) => d.split('-').reverse().join('.'),
   dates = (e) => fmt(e.start) + (e.end === e.start ? '' : ' – ' + fmt(e.end))
 const roles = { student:'Студент', admin: 'Администратор', moderator: 'Модератор', partner: 'Партнёр' }
@@ -52,8 +50,17 @@ let S,
   agentId = 0
 function notice(t) {
   clearTimeout(timer)
-  $('#toast').textContent = t
-  timer = setTimeout(() => ($('#toast').textContent = ''), 4000)
+  const toast = $('#toast')
+  toast.getAnimations().forEach(a => a.cancel())
+  toast.textContent = t
+  if (!t) return
+  if (QubitMotion.enabled()) toast.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'none'}],{duration:180})
+  timer = setTimeout(async () => {
+    if (QubitMotion.enabled()) {
+      try { await toast.animate({opacity:[1,0]},{duration:160}).finished } catch { return }
+    }
+    toast.textContent = ''
+  }, 4000)
 }
 let nativeSession=''
 const cacheKey='qubit-public-v1/'+QubitBuild.api
@@ -134,6 +141,7 @@ function gate(reg = false) {
     btn('guest', 'Продолжить без входа', 'bare') +
     '</form></div>'
   entry.mount()
+  QubitMotion.appear($('.login'))
   if (S.cached) {
     $('.login h1').textContent = 'Qubit'
     $('.login').querySelectorAll('input,button:not([data-a=guest])').forEach(el => el.remove())
@@ -156,7 +164,7 @@ function show(next = tab) {
     preferences.paint()
   }
   for (const button of $('header').querySelectorAll('[data-a]')) {
-    if (button.dataset.a !== 'home') button.classList.toggle('dark', button.dataset.a === tab)
+    if (button.dataset.a !== 'home' && button.dataset.a !== 'theme') button.classList.toggle('dark', button.dataset.a === tab)
     if (button.dataset.a === tab) button.setAttribute('aria-current', 'page')
     else button.removeAttribute('aria-current')
   }
@@ -168,12 +176,10 @@ function show(next = tab) {
   if (career.tabs.includes(tab)) career.render(tab)
   else if (tab !== 'home') ({ events, companies, work })[tab]()
   if(changed && !$('div.flight') && !history.state?.qubit && tab!=='home')history.pushState({qubit:true},'')
-  if (changed && !preferences.read().still && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const panel = tab === 'home' ? $('.hero') : $('#body')
-    panel.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 190, easing: 'cubic-bezier(.23,1,.32,1)' })
+  if (changed) {
+    QubitMotion.appear(tab === 'home' ? $('.hero') : $('#body'), 9)
+    scrollTo(0, 0)
   }
-  scrollTo(0, 0)
 }
 function mountShell() {
   app.innerHTML =
@@ -186,6 +192,10 @@ function mountShell() {
     btn('events', 'Мероприятия') +
     btn('companies', 'Компании') +
     '</nav><div class="actions">' +
+    '<button type="button" class="gear theme-toggle" data-a="theme" aria-label="Тёмная тема" aria-pressed="false">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
+    '<path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a8.9 8.9 0 1 0 10.9 10.9Z"/>' +
+    '<g class="sun"><circle cx="12" cy="12" r="4.25"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></g></svg></button>' +
     '<button type="button" class="gear" data-a="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.2 10.1 2h3.8l.5 1.2.4 1.3 1.8 1 2.5-.5 1.9 3.3-1.7 2v3.4l1.7 2-1.9 3.3-2.5-.5-1.8 1-.9 2.5h-3.8l-.9-2.5-1.8-1-2.5.5L3 15.7l1.7-2v-3.4L3 8.3 4.9 5l2.5.5 1.8-1Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>' +
     (S.user
       ? (S.user.role==='student' ? btn('portfolio','Мои работы') : btn('work', roles[S.user.role])) + btn('exit', 'Выйти', 'bare')
@@ -272,8 +282,10 @@ function resetDialog(){
   memory={}
   conversationId=crypto.randomUUID()
   QubitChat.clear()
-  $('#answer')?.replaceChildren()
-  $('.hero')?.classList.remove('chatting')
+  QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol', () => {
+    $('#answer')?.replaceChildren()
+    $('.hero')?.classList.remove('chatting')
+  })
   $('.hero qubit-agent')?.setAttribute('state','listening')
 }
 document.addEventListener('change',e=>{
@@ -291,17 +303,26 @@ function onBackdrop(event) {
   return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom
 }
 let pressedBackdrop = false
+modal.addEventListener('wheel', event => {
+  if (modal.dataset.moving) event.preventDefault()
+}, {passive:false})
 modal.addEventListener('pointerdown', event => {
   pressedBackdrop = event.isPrimary && event.button === 0 && onBackdrop(event)
 })
 modal.addEventListener('click', event => {
-  if (pressedBackdrop && onBackdrop(event)) modal.close()
+  if (pressedBackdrop && onBackdrop(event)) QubitMotion.dismiss(modal)
   pressedBackdrop = false
 })
 
+modal.addEventListener('cancel', event => {
+  if (event.defaultPrevented) return
+  event.preventDefault()
+  QubitMotion.dismiss(modal)
+})
 function pop(title, html) {
+  const previous = QubitMotion.beforeOpen(modal)
   modal.innerHTML =
-    '<div class="stack"><div class="dialog-head"><h2>' +
+    '<div class="stack"><div class="dialog-head"><h2 id="dialog-title">' +
     esc(title) +
     '</h2><button type="button" class="dialog-close" data-a="close" aria-label="Закрыть">' +
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
@@ -311,6 +332,20 @@ function pop(title, html) {
   if (!modal.open) modal.showModal()
   if (!nativeTextSizing) modal.querySelectorAll('textarea').forEach(fitTextarea)
   modal.scrollTop = 0
+  QubitMotion.opened(modal,previous)
+}
+function confirmAction(title, message, action) {
+  return new Promise(resolve => {
+    pop(title, '<div class="confirm-text">' + esc(message) +
+      '</div><div class="line">' + btn('close','Отмена') +
+      '<button class="dark" type="button" id="confirmAction">' + esc(action) + '</button></div>')
+    let accepted = false
+    modal.addEventListener('close', () => resolve(accepted), {once:true})
+    $('#confirmAction').onclick = () => {
+      accepted = true
+      QubitMotion.dismiss(modal)
+    }
+  })
 }
 const low = (v) => String(v ?? '').toLowerCase().replaceAll('ё', 'е')
 const has = (a, b) => low(a).includes(low(b || '').trim())
@@ -718,7 +753,7 @@ function work() {
     document.querySelectorAll('[data-drop-request]').forEach((el) => {
       el.onclick = async () => {
         const targetLogin = el.dataset.dropRequest
-        if (!confirm('Снять заявку «' + targetLogin + '»? Существующие аккаунты не удаляются.'))
+        if (!await confirmAction('Снять заявку?', 'Заявка «' + targetLogin + '» будет снята. Существующие аккаунты сохранятся.', 'Снять заявку'))
           return
         try {
           await update('drop-request', { login: targetLogin }, 'Заявка снята')
@@ -865,12 +900,14 @@ async function ask(q){
   const t=low(q)
   if(/начать заново|начнем заново/.test(t)){resetDialog();clearQuestion();return}
   const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
-  $('.hero').classList.add('chatting')
-  clearQuestion()
   const turn=document.createElement('article')
   turn.className='turn'
   const question='<p class="question">'+esc(q)+'</p>'
-  log.append(turn)
+  QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol', () => {
+    log.append(turn)
+    $('.hero').classList.add('chatting')
+    clearQuestion()
+  })
   while(log.childElementCount>6)log.firstElementChild.remove()
   const requestId=crypto.randomUUID()
   if(preferences.command(t)){
@@ -886,6 +923,7 @@ async function ask(q){
   const render=r=>{
     turn.innerHTML=question+renderResult(r)
     if(r.mode==='ai')turn.querySelector('p + p').className='note'
+    if(r.mode==='ai'||allowAI)QubitMotion.appear(turn.querySelector('p + p'),3)
     QubitChat.save(S,memory,q,r,requestId)
   }
   render(local)
@@ -894,7 +932,7 @@ async function ask(q){
   if(route){
     if(route[1]==='events')grid=t.includes('календар')
     face.setAttribute('state','listening')
-    openSection(route[1])
+    await QubitMotion.swap(() => { if (id===agentId) openSection(route[1]) })
     return
   }
   $('#ask textarea').focus({preventScroll:true})
@@ -931,12 +969,15 @@ async function ask(q){
 async function update(action, data = {}, note = 'Сохранено') {
   await call(action, data)
   await load()
-  show()
+  await QubitMotion.swap(() => show())
   notice(note)
 }
 function error(e) {
   let out = modal.open ? $('dialog .err') : $('.login .err')
-  if (out) out.textContent = e.message
+  if (out) {
+    out.textContent = e.message
+    QubitMotion.appear(out,3)
+  }
   else notice(e.message)
 }
 document.addEventListener('submit', async (e) => {
@@ -955,7 +996,7 @@ document.addEventListener('submit', async (e) => {
         break
       case 'register':
         await call('register', b)
-        gate()
+        await QubitMotion.swap(() => gate())
         notice('Заявка передана администратору')
         break
       case 'ask':
@@ -965,7 +1006,7 @@ document.addEventListener('submit', async (e) => {
         if (b.from && b.to && b.from > b.to) throw Error('Проверьте границы периода')
         form = { ...b, expanded: $('details').open }
         month = null
-        show()
+        await QubitMotion.swap(() => show())
         break
       case 'edit':
         await update('edit', { ...b, id: +b.id }, 'Изменения опубликованы')
@@ -997,6 +1038,7 @@ document.addEventListener('click', async (e) => {
   const [a, k] = target.dataset.a.split(':')
   try {
     switch (a) {
+      case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
       case 'solInfo':
         pop('Спросить Sol','<p>OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Последние шесть вопросов и ответов хранятся в этой вкладке. В настройках можно очистить диалог.</p>')
@@ -1015,7 +1057,7 @@ document.addEventListener('click', async (e) => {
         break
       case 'home':
         navigationId++
-        if (tab !== 'home') show('home')
+        if (tab !== 'home') await QubitMotion.swap(() => show('home'))
         $('#ask textarea').focus({ preventScroll: true })
         if (!preferences.read().still && !preferences.read().pause && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           const image = $('header .logo qubit-agent')
@@ -1029,11 +1071,11 @@ document.addEventListener('click', async (e) => {
         }
         break
       case 'close':
-        modal.close()
+        QubitMotion.dismiss(modal)
         break
       case 'register':
       case 'login':
-        gate(a === 'register')
+        await QubitMotion.swap(() => gate(a === 'register'))
         break
       case 'guest':
         if (target.disabled || $('.login .dark:disabled')) return
@@ -1048,7 +1090,7 @@ document.addEventListener('click', async (e) => {
       case 'exit':
         await call('logout')
         await load()
-        gate()
+        await QubitMotion.swap(() => gate())
         break
       case 'jobs':
       case 'internships':
@@ -1061,7 +1103,9 @@ document.addEventListener('click', async (e) => {
         notice('')
         const request = ++navigationId
         await load(request)
-        if (request === navigationId) openSection(a)
+        if (request === navigationId) await QubitMotion.swap(() => {
+          if (request === navigationId) openSection(a)
+        })
         break
       case 'event': {
         const x = S.events.find((v) => v.id === +k)
@@ -1172,25 +1216,27 @@ document.addEventListener('click', async (e) => {
       case 'list':
       case 'month':
         grid = a === 'month'
-        show()
+        await QubitMotion.swap(() => show())
         break
       case 'nearest':
         month = null
-        events()
-        $('[data-a="nearest"]').focus()
+        await QubitMotion.swap(events)
+        const nearest = $('.day.active') || $('[data-a="nearest"]')
+        nearest.focus({preventScroll:true})
+        nearest.scrollIntoView({block:'center',behavior:QubitMotion.enabled()?'smooth':'instant'})
         break
       case 'next':
       case 'prev': {
         let d = new Date(month + '-01')
         d.setUTCMonth(d.getUTCMonth() + (a === 'next' ? 1 : -1))
         month = d.toISOString().slice(0, 7)
-        events()
+        await QubitMotion.swap(events)
         break
       }
       case 'reset':
         form = {}
         month = null
-        show()
+        await QubitMotion.swap(() => show())
         break
       case 'new':
         edit()
@@ -1212,7 +1258,7 @@ document.addEventListener('click', async (e) => {
       case 'sub':
         notice('')
         sub = k
-        show()
+        await QubitMotion.swap(() => show())
         break
       case 'request':
         $('#create [name=login]').value = S.requests[k]
@@ -1247,7 +1293,8 @@ document.addEventListener('click', async (e) => {
   }
 })
 function goBack(){
- if(modal.open)modal.close()
+ if(app.inert)return
+ if(modal.open)QubitMotion.dismiss(modal)
  else if($('header')&&tab!=='home')show('home')
 }
 addEventListener('popstate',goBack)

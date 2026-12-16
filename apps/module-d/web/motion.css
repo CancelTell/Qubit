@@ -1,0 +1,226 @@
+/* Shared feedback for pointer, touch and keyboard. */
+:root { --ease-out: cubic-bezier(.2,.8,.2,1) }
+::selection { color: #fff; background-color: #000 }
+.night ::selection { color: #000; background-color: #fff }
+* { -webkit-tap-highlight-color: transparent; accent-color: var(--ink) }
+input, textarea { caret-color: var(--ink); transition: border-color .2s, box-shadow .2s }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .9 }
+input:not([type=checkbox],[type=range]):focus, textarea:not(#ask textarea):focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+}
+input::-webkit-datetime-edit-day-field:focus,
+input::-webkit-datetime-edit-month-field:focus,
+input::-webkit-datetime-edit-year-field:focus {
+  color:var(--inverse);
+  background:var(--ink);
+  border-radius:3px;
+}
+input[type=file]::file-selector-button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--wash);
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 10px;
+  margin-right: 10px;
+  cursor: pointer;
+  transition: background-color .18s;
+}
+input[type=file]::file-selector-button:hover { background:var(--line) }
+a:any-link {
+  color: var(--ink);
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: .22em;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color .18s, opacity .18s;
+}
+a:any-link:hover { text-decoration-color: currentColor }
+a:any-link:active { opacity:.62 }
+input[type=checkbox] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--ring);
+  border-radius: 5px;
+  cursor: pointer;
+  background: var(--surface);
+  transition: background-color .16s, border-color .16s;
+}
+input[type=checkbox]::before {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid var(--inverse);
+  border-width: 0 1.8px 1.8px 0;
+  transform: translateY(-1px) rotate(45deg) scale(0);
+  transition: transform .18s var(--ease-out);
+}
+input[type=checkbox]:checked { background:var(--ink); border-color:var(--ink) }
+input[type=checkbox]:checked::before { transform: translateY(-1px) rotate(45deg) }
+input[type=checkbox]:active { transform:scale(.94) }
+summary { cursor: pointer; list-style: none; width: fit-content }
+summary::-webkit-details-marker { display:none }
+summary::before {
+  content: "";
+  display: inline-block;
+  vertical-align: .13em;
+  margin: 0 10px 0 3px;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  transition: transform .23s var(--ease-out);
+}
+details[open] > summary::before { transform: rotate(135deg) }
+@supports (interpolate-size: allow-keywords) {
+  details::details-content {
+    interpolate-size: allow-keywords;
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: height .25s var(--ease-out), opacity .2s, content-visibility .25s allow-discrete;
+  }
+  details[open]::details-content { height: auto; opacity:1; overflow-clip-margin: 5px }
+}
+tr[data-a], select option, .qb-menu [role=option] { transition: background-color .15s, color .15s }
+button:active:not(.logo, .row, .qb-select) { transform:scale(.965) }
+button.row:active, .choice:active { transform:scale(.99) }
+nav button, .tabs button { transition: color .18s, background-color .2s, transform .2s, box-shadow .2s }
+@media (hover:hover) {
+  button:not(.bare,.logo,.row,.choice,.day,.qb-select):hover:not(:active) { transform:translateY(-1px) }
+  .gear[data-a=settings] svg { transition:transform .4s var(--ease-out) }
+  .gear[data-a=settings]:hover svg { transform:rotate(32deg) }
+}
+.theme-toggle :is(.moon,.sun) { transform-origin: center; transition: transform .35s var(--ease-out), opacity .2s }
+.theme-toggle .sun, .night .theme-toggle .moon { opacity:0; transform:rotate(-60deg) scale(.5) }
+.night .theme-toggle .sun { opacity:1; transform:none }
+::view-transition-old(root), ::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) { animation: blend-page .24s var(--ease-out) both }
+:root.reveal-palette::view-transition-new(root) { animation: reveal-theme .48s cubic-bezier(.42,0,.2,1) both }
+@keyframes blend-page { from { opacity:0 } }
+@keyframes reveal-theme {
+  from { clip-path:circle(0 at var(--reveal-at)) }
+  to { clip-path:circle(var(--reveal-to) at var(--reveal-at)) }
+}
+
+/* Dates use the same surface and controls as the other pickers. */
+.date-field { position:relative; min-width:0 }
+.date-field input { padding-right:42px }
+.date-field input::-webkit-calendar-picker-indicator { display:none }
+.date-field button.calendar-open {
+  display:grid;
+  place-items:center;
+  position:absolute;
+  right:4px;
+  bottom:4px;
+  width:36px;
+  height:36px;
+  padding:0;
+  border-radius:9px;
+}
+.calendar-open:hover, .calendar-open[aria-expanded=true] { background:var(--wash); color:var(--ink) }
+.date-popup {
+  position:fixed;
+  inset:auto;
+  width:min(312px,calc(100vw - 16px));
+  max-height:calc(100dvh - 16px);
+  margin:0;
+  padding:12px;
+  border-radius:20px;
+  border:1px solid var(--line);
+  color:var(--ink);
+  background:var(--surface);
+  box-shadow:0 12px 36px #0002;
+  overflow:auto;
+  overscroll-behavior:contain;
+  animation:arrive .18s var(--ease-out);
+}
+.date-popup::-webkit-scrollbar-track:vertical { margin:14px 0 }
+.date-popup button[data-step] { width:34px; padding:0; font-size:23px }
+.date-popup .between:last-child { padding:0 4px }
+.date-grid { margin:10px 0; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; text-align:center }
+.date-grid button.day {
+  background:transparent;
+  min-height:34px;
+  text-align:center;
+  font-size:14px;
+  padding:0;
+  border-radius:10px;
+}
+.date-grid .day[aria-current] { border:1px solid var(--ring) }
+.date-grid button.day:hover:not(:disabled) { background:var(--wash) }
+.date-grid button.day[aria-pressed=true]:not(:disabled) { background:var(--ink); color:var(--inverse) }
+@media (max-height:420px) {
+  .date-popup {padding:8px 12px}
+  .date-grid {gap:2px; margin:4px 0}
+  .date-grid button.day {min-height:28px}
+}
+
+/* Keep the header and the 3D stage in one coordinate system during hand-off. */
+html.keep-gutter:has(dialog[open]) { scrollbar-gutter:stable }
+html:has(.flight), html:has(dialog[open]) { overflow:hidden; overscroll-behavior:none }
+.flight { touch-action:none }
+.flight canvas { left:50%; top:50% }
+.night .gate canvas { filter:invert(.88) }
+.landing :is(header nav, header .actions, .hero, #body, .flag) { visibility:hidden }
+.landing #app * { animation:none !important; transition:none !important }
+dialog { overscroll-behavior:contain }
+dialog[data-moving] { --scroll-thumb:transparent; touch-action:none; overflow-anchor:none }
+dialog[data-moving] > .stack { pointer-events:none; user-select:none }
+dialog[open]::backdrop { animation: shade-in .26s ease-out }
+dialog[data-moving=out]::backdrop { animation: shade-out .235s ease-in both }
+@keyframes shade-in { from { background: transparent } }
+@keyframes shade-out { to { background: transparent } }
+.confirm-text { white-space: pre-wrap; overflow-wrap:anywhere; color:var(--muted) }
+#toast:not(:empty) { z-index:12; width:max-content; max-width:min(94vw,540px); pointer-events:none }
+body:has(.hero.chatting:not([hidden])) #toast:not(:empty) { top:14px; bottom:auto }
+@keyframes arrive {
+  from { opacity:0; translate: 0 5px }
+  to { opacity:1; translate: none }
+}
+@keyframes refresh { from { opacity:.55 } }
+@keyframes pulse-text { 50% { opacity:.58 } }
+#position > article, #feedback > *, #preview > *, #results > .grid, .qb-rank-excluded {
+  animation:arrive .24s var(--ease-out);
+}
+#ranking > .scroll, #body > main, #results > details, .hero:not(.chatting) .line {
+  animation:refresh .22s ease-out;
+}
+.thinking { animation:pulse-text 1.4s ease-in-out infinite }
+#weight-preview > * { animation:refresh .16s ease-out }
+#options > .choice:first-child, #options > p { animation:refresh .2s ease-out }
+@media (max-width: 600px) {
+  header .actions { min-width:0 }
+  header .actions button:not(.gear) { overflow-wrap:anywhere }
+  header .actions .gear { flex-basis:36px; width:36px; height:36px }
+}
+@media (max-width: 380px) {
+  header .actions { gap:3px }
+  header .actions button:not(.gear) { padding-inline:5px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, dialog::backdrop, details::details-content, ::view-transition-new(root) {
+    animation:none!important; transition:none!important;
+  }
+}
+.still *::before, .still *::after, .still dialog::backdrop, .still details::details-content {
+  animation:none!important; transition:none!important
+}
+@media (forced-colors:active) {
+  input[type=checkbox] { appearance:auto }
+  input[type=checkbox]::before { display:none }
+}

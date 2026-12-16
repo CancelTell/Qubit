@@ -17,7 +17,7 @@
     button.setAttribute('aria-expanded', 'false')
     button.removeAttribute('aria-activedescendant')
     button.removeAttribute('aria-controls')
-    menu.remove()
+    QubitMotion.hideMenu(menu)
   }
 
   function point(index) {
@@ -66,8 +66,7 @@
       fontSize: getComputedStyle(button).fontSize,
     })
     const parent = button.closest('dialog') || document.body
-    parent.append(menu)
-    menu.showPopover?.()
+    QubitMotion.showMenu(menu,parent)
     button.setAttribute('aria-expanded','true')
     button.setAttribute('aria-controls',menu.id)
     point(select.selectedIndex)
@@ -140,4 +139,124 @@
     if (current && !current.button.isConnected) close()
     for (const change of changes) change.addedNodes.forEach(scan)
   }).observe(document.body,{childList:true,subtree:true})
+})()
+
+// Keep manual date entry, form validity and min/max on the actual date input.
+;(() => {
+  if (!HTMLElement.prototype.showPopover) return
+  const picker = document.createElement('div')
+  picker.className = 'date-popup'
+  picker.id = 'date-popup'
+  picker.popover = 'manual'
+  picker.setAttribute('role','dialog')
+  picker.setAttribute('aria-label','Выбор даты')
+  let input, opener, cursor
+  const pad = n => String(n).padStart(2,'0')
+  const iso = d => d.getFullYear().toString().padStart(4,'0')+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+  const local = s => new Date(s+'T12:00:00')
+  const today = () => S.day || iso(new Date())
+  const limit = s => input.min && s<input.min ? input.min : input.max && s>input.max ? input.max : s
+
+  function close(restore = false) {
+    if (!opener) return
+    const button = opener
+    opener = input = null
+    QubitMotion.hideMenu(picker)
+    button.setAttribute('aria-expanded','false')
+    button.removeAttribute('aria-controls')
+    if (restore) button.focus({preventScroll:true})
+  }
+  function select(s) {
+    const field = input
+    close(true)
+    field.value = s
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    field.dispatchEvent(new Event('change',{bubbles:true}))
+  }
+  function draw() {
+    const y=cursor.getFullYear(), m=cursor.getMonth()
+    const first = new Date(y,m,1), last = new Date(y,m+1,0)
+    const title = first.toLocaleDateString('ru',{month:'long',year:'numeric'})
+    const allowPrev = !input.min || iso(first)>input.min
+    const allowNext = !input.max || iso(last)<input.max
+    let html='<div class="between"><button type="button" aria-label="Предыдущий месяц" data-step="-1" '+(allowPrev?'':'disabled')+'>‹</button>'+
+      '<strong aria-live="polite">'+title+'</strong><button type="button" aria-label="Следующий месяц" data-step="1" '+(allowNext?'':'disabled')+'>›</button></div>'+
+      '<div class="date-grid">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day=>'<small>'+day+'</small>').join('')+
+      '<span></span>'.repeat((first.getDay()+6)%7)
+    for (let n=1;n<=last.getDate();n++) {
+      const day=new Date(y,m,n), key=iso(day)
+      html+='<button type="button" class="day" data-value="'+key+'" aria-label="'+
+        day.toLocaleDateString('ru',{dateStyle:'long'})+'" aria-pressed="'+(key===input.value)+'" tabindex="'+
+        (key===iso(cursor)?0:-1)+'"'+(key===today()?' aria-current="date"':'')+(key!==limit(key)?' disabled':'')+'>'+n+'</button>'
+    }
+    picker.innerHTML=html+'</div><div class="between">'+
+      '<button type="button" class="bare" data-value="'+today()+'" '+(limit(today())===today()?'':'disabled')+'>Сегодня</button>'+
+      (input.required?'':'<button type="button" class="bare" data-value="">Очистить</button>')+'</div>'
+    const b=input.getBoundingClientRect(), gap=8, h=picker.offsetHeight
+    const below=b.bottom+gap+h<=innerHeight-gap || b.top<innerHeight-b.bottom
+    picker.style.left=Math.max(gap,Math.min(innerWidth-picker.offsetWidth-gap,b.left))+'px'
+    picker.style.top=Math.max(gap,Math.min(innerHeight-h-gap,below ? b.bottom+gap : b.top-h-gap))+'px'
+    picker.querySelector('[tabindex="0"]')?.focus({preventScroll:true})
+  }
+  function move(months,days=0) {
+    const d=new Date(cursor)
+    if (months) {
+      d.setMonth(d.getMonth()+months,1)
+      d.setDate(Math.min(cursor.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))
+    } else d.setDate(d.getDate()+days)
+    if (d.getFullYear()<100 || d.getFullYear()>9999) return
+    const month = cursor.getMonth()
+    cursor=local(limit(iso(d)))
+    draw()
+    if (cursor.getMonth()!==month) QubitMotion.appear(picker.querySelector('.date-grid'),3)
+  }
+  function toggle(button) {
+    if (opener===button) return close(true)
+    close()
+    opener=button
+    input=button.parentElement.querySelector('input')
+    cursor=local(limit(input.value || today()))
+    button.setAttribute('aria-expanded','true')
+    button.setAttribute('aria-controls',picker.id)
+    QubitMotion.showMenu(picker,button.closest('dialog') || document.body)
+    draw()
+  }
+  picker.onclick=e=>{
+    const b=e.target.closest('button')
+    if (!b) return
+    if (b.dataset.step) move(+b.dataset.step)
+    else select(b.dataset.value)
+  }
+  document.addEventListener('keydown',e=>{
+    if (opener && e.key==='Escape') {
+      e.preventDefault()
+      close(true)
+    } else if (picker.contains(e.target)) {
+      const delta={ArrowLeft:-1,ArrowRight:1,ArrowDown:7,ArrowUp:-7}[e.key]
+      if (delta || e.key==='PageUp' || e.key==='PageDown') {
+        e.preventDefault()
+        if (delta) move(0,delta)
+        else move((e.key==='PageUp'?-1:1)*(e.shiftKey?12:1))
+      }
+    } else if (e.target.matches('.date-field input') && (e.key==='F4' || (e.altKey&&e.key==='ArrowDown'))) {
+      e.preventDefault()
+      toggle(e.target.closest('.date-field').querySelector('button'))
+    }
+  })
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('.calendar-open')
+    if (b) toggle(b)
+    else if (e.target.matches('.date-field input') && matchMedia('(pointer:coarse)').matches) {
+      e.preventDefault()
+      toggle(e.target.closest('.date-field').querySelector('button'))
+    }
+  })
+  const outside=e=>{
+    if (opener && !picker.contains(e.target) && !opener.contains(e.target)) close()
+  }
+  document.addEventListener('pointerdown',outside,true)
+  document.addEventListener('focusin',outside,true)
+  document.addEventListener('scroll',outside,true)
+  document.addEventListener('close',()=>close(),true)
+  window.addEventListener('resize',()=>close())
 })()
