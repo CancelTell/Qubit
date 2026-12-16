@@ -39,7 +39,7 @@ export function createApp(path: string, accounts: Record<string, string> = {}) {
   const app = Fastify({
     bodyLimit: 32768,
     logger: false,
-    disableRequestLogging: true,
+    logController: new Fastify.LogController({ disableRequestLogging: true }),
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   })
   const store = openCatalog(path)
