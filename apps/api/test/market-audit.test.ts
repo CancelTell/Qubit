@@ -54,7 +54,6 @@ test('SQL обязателен в 2 из 3; повторы, закрытые и 
 
 test('К1 и К7: сохраняется дата, выборка, карточки и независимая сверка; фикстуры не считаются результатом пилота', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'qubit-market-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, 'audit.sqlite')
   const store = openImportedCatalog(':memory:')
   t.after(() => store.close())
@@ -84,6 +83,7 @@ test('К1 и К7: сохраняется дата, выборка, карточ�
 
   const reopened = openMarketAudit(file)
   t.after(() => reopened.close())
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
   assert.deepEqual(reopened.list(), [partial, result])
 })
 

@@ -56,7 +56,7 @@ test('Автообновление реестра, ручная проверка
   const tmp = fs.mkdtempSync(join(tmpdir(), 'qubit-reg-'))
   const regPath = join(tmp, 'registry.csv')
   const dbPath = join(tmp, 'test.sqlite')
-  const port = 36000 + (process.pid % 10000)
+  let port = 0
   const header = 'INN;Name_Organization;Status;Date_Decision'
   const r1 = '5504087176;ООО Тест Один;Действует;16.04.2014'
   const r2 = '5504158130;ООО Тест Два;Действует;05.06.2019'
@@ -72,10 +72,12 @@ test('Автообновление реестра, ручная проверка
       QUBIT_REFRESH_MS: '200',
     },
   })
-  await once(p.stdout, 'data')
+  const exited = once(p, 'exit')
+  const [message] = await Promise.race([once(p.stdout, 'data'), exited.then(() => assert.fail('Сервер не запустился'))])
+  port = Number(String(message).trim().split(':').at(-1))
   t.after(async () => {
     p.kill()
-    await once(p, 'exit')
+    await exited
     fs.rmSync(tmp, { recursive: true, force: true })
   })
   let cookie = ''
@@ -192,14 +194,16 @@ test('Нулевой максимум, переход года, включите
 
 test('Проверка суммы весов 99, 100 и 101 на сервере', async (t) => {
   const tmp = fs.mkdtempSync(join(tmpdir(), 'qubit-w-'))
-  const port = 37000 + (process.pid % 10000)
+  let port = 0
   const p = spawn(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], {
     env: { ...process.env, PORT: String(port), QUBIT_DATA: join(tmp, 'test.sqlite') },
   })
-  await once(p.stdout, 'data')
+  const exited = once(p, 'exit')
+  const [message] = await Promise.race([once(p.stdout, 'data'), exited.then(() => assert.fail('Сервер не запустился'))])
+  port = Number(String(message).trim().split(':').at(-1))
   t.after(async () => {
     p.kill()
-    await once(p, 'exit')
+    await exited
     fs.rmSync(tmp, { recursive: true, force: true })
   })
   let cookie = ''
@@ -225,14 +229,16 @@ test('Проверка суммы весов 99, 100 и 101 на сервере'
 
 test('Изменение ТОП-10 и рекомендации после публикации в учебном режиме', async (t) => {
   const tmp = fs.mkdtempSync(join(tmpdir(), 'qubit-top-'))
-  const port = 38000 + (process.pid % 10000)
+  let port = 0
   const p = spawn(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], {
     env: { ...process.env, PORT: String(port), QUBIT_DATA: join(tmp, 'test.sqlite') },
   })
-  await once(p.stdout, 'data')
+  const exited = once(p, 'exit')
+  const [message] = await Promise.race([once(p.stdout, 'data'), exited.then(() => assert.fail('Сервер не запустился'))])
+  port = Number(String(message).trim().split(':').at(-1))
   t.after(async () => {
     p.kill()
-    await once(p, 'exit')
+    await exited
     fs.rmSync(tmp, { recursive: true, force: true })
   })
   const cookies = {}

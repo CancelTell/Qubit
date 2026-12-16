@@ -31,7 +31,6 @@ test('повтор сохраняет один снимок, повторы ID �
 
 test('сбой скрывает неподтверждённое, хранит снимок после открытия и повтор восстанавливает выдачу', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'qubit-import-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, 'catalog.sqlite')
   const store = openImportedCatalog(file)
   const first = await store.sync(fixtureAdapter)
@@ -49,6 +48,7 @@ test('сбой скрывает неподтверждённое, хранит �
 
   const app = createApp(join(dir, 'demo.sqlite'))
   t.after(() => app.close())
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
   const demo = await app.inject('/api/v1/vacancies')
   assert.equal(demo.json().source, 'demo')
   assert.equal(demo.json().items.length, 3)

@@ -285,7 +285,7 @@ main {
   gap: 18px;
   padding-bottom: 10vh;
 }
-.hero svg {
+.hero > svg {
   position: absolute;
   width: 100%;
   height: 260px;
@@ -299,33 +299,40 @@ main {
 }
 .ask {
   width: min(585px, 88vw);
-  padding: 11px 14px 12px 18px;
-  border: 1px solid #ddd;
-  border-radius: 21px;
-  background: #fcfcfc;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 9px 8px 20px;
+  background: #f6f6f6;
+  border-radius: 27px;
   text-align: left;
-  transition: border-color .2s;
 }
-.ask:focus-within {
-  border-color: #777;
-}
-.ask input:focus-visible {
-  outline: none;
-}
-.ask input {
-  padding: 5px 0 12px;
-  border: 0;
+.ask textarea {
+  flex: 1;
+  min-height: 1.5em;
+  max-height: 6em;
+  line-height: 1.5;
+  font-size: calc(16px * var(--scale));
   background: none;
-  font-size: 16px;
+  padding: 0;
+  border: none !important;
+  outline: none;
+  box-shadow: none;
+  resize: none;
+  overflow-y: hidden;
+  overflow-wrap: anywhere;
 }
-.ask button {
-  font: 22px/1 Arial;
+header .actions .gear, .ask button {
   display: grid;
   place-items: center;
-  padding: 3px;
-  width: 34px;
-  height: 34px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
 }
+.gear svg, .ask button svg { width: 20px; height: 20px; }
+.ask button svg { transform: translate(-1px, -1px); }
 .hero .line {
   justify-content: center;
 }
@@ -560,7 +567,7 @@ input[type="range"] {
   .hero {
     padding: 30px 12px;
   }
-  .hero svg {
+  .hero > svg {
     opacity: 0.35;
   }
   button {
@@ -754,7 +761,7 @@ qubit-agent {
 .chatting qubit-agent {
   width: clamp(64px, 11svh, 100px);
 }
-.chatting svg {
+.chatting > svg {
   opacity: .4;
 }
 #answer {
@@ -827,7 +834,7 @@ qubit-agent {
     padding: 10px 2px;
     font-size: clamp(11px, 3.2vw, 13px);
   }
-  .chatting svg {
+  .chatting > svg {
     display: none;
   }
   .hero h1 {
@@ -847,23 +854,14 @@ qubit-agent {
 
 }
 
-html {--scale:1}
-body, input, select, textarea, .ask input {font-size:calc(15px * var(--scale))}
+html {--scale:1;color-scheme:light}
+body, input, select, textarea {font-size:calc(15px * var(--scale))}
 button, header nav button {font-size:calc(14px * var(--scale))}
 label,small {font-size:calc(13px * var(--scale))}
 body,dialog,fieldset,.stack,.split > *,main,.box,nav,.between,.actions {min-width:0;overflow-wrap:anywhere}
 button[hidden]{display:none}
-.ask:focus-within {box-shadow:0 0 0 2px #888}
-.ask .between {flex-wrap:nowrap}
 .compact :is(.row,.choice,.box){padding:9px}
 .still * {animation:none!important; transition:none!important}
-.night {color-scheme:dark}
-.night body,.night :is(dialog,header,main,.ask,.hero,.gate,.box,.row,.choice,.day,.grid,pre,select,textarea,input,.question,fieldset,button):not(.logo,.bare,.dark,.login *) {background:#191a1d!important;color:#fafafa!important;border-color:#494b51!important}
-.night :is(p,label,small,.muted,th):not(.login *) {color:#ced0d7}
-.night .login {color:#161616}
-.night .dark:not(.login *),.night .selected {background:#e8e8ec!important;color:#191a1d!important}
-.night .selected small{color:#333}
-.night :focus-visible {outline-color:#a1bbff}
 .contrast :is(button,input,select,.box,.ask,textarea) {border:1px solid currentColor!important}
 .contrast :is(p,small,label) {color:inherit!important}
 @media(max-width:1250px){header {grid-template-columns:auto 1fr} nav{grid-row:2;grid-column:1/-1;justify-content:center}}
@@ -872,16 +870,8 @@ button[hidden]{display:none}
  header .actions{gap:4px}
  nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  .chatting{min-height:320px}
- .availability{font-size:11px}
 }
 
-.offline {text-align:center; font-size:12px; color:#626262; padding-top:5px}
-.night .offline,.night .bare:not(.login *) {color:#eeeeef}
-.night button:not(.logo,.bare,.dark,.login *) {box-shadow:inset 0 0 0 1px #62646a;background:#27282d!important}
-.night .turn .question{background:#32333a!important}
-.night .ask input {border:none}
-.night .ask {box-shadow:0 0 0 1px #777}
-.night .ask:focus-within {box-shadow:0 0 0 2px #a1bbff}
 @media (max-width:600px){.hero.chatting{height:calc(100dvh - 188px)}}
 .qb-rank-excluded {
   padding: 14px 16px;

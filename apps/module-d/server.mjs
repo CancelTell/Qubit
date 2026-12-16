@@ -9,14 +9,17 @@ import { randomBytes, scryptSync } from 'node:crypto'
 import { registry, rank, parse, today, iso } from './logic.mjs'
 import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
-const port = Number(process.env.PORT || 3131),
-  host = '127.0.0.1:' + port
+const port = Number(process.env.PORT || 3131)
+let host
 const mode=process.env.QUBIT_MODE||'local'
 const hosted=mode==='production'
 if(!['test','local','production'].includes(mode))throw Error('QUBIT_MODE')
 const origin=process.env.PUBLIC_API_URL
 const adminPassword=process.env.QUBIT_ADMIN_PASSWORD
 if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||!process.env.DATABASE_URL||!adminPassword||adminPassword.length<16||adminPassword.includes('Qubit12-')||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
+const cookiePath = process.env.QUBIT_COOKIE_PATH || '/'
+if (!/^\/(?:[a-z0-9_-]+\/)*$/i.test(cookiePath)) throw Error('QUBIT_COOKIE_PATH')
+const cookieFlags = '; HttpOnly; SameSite=Strict; Path=' + cookiePath + (hosted ? '; Secure' : '')
 const storage=hosted?await (await import('./postgres.mjs')).connect():null
 const db = hosted?null: new DatabaseSync(process.env.QUBIT_DATA || (mode==='test'?':memory:':'data/qubit.sqlite'))
 db?.exec('CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body TEXT)')
@@ -73,7 +76,7 @@ if(hosted && (get().demo || get().users.some(x=>x.key===hash('Qubit12-'+x.login,
 refresh()
 await storage?.flush()
 if (!get().reg) throw Error(warning)
-if(!hosted)setInterval(refresh, Number(process.env.QUBIT_REFRESH_MS || 30000)).unref()
+setInterval(refresh, Number(process.env.QUBIT_REFRESH_MS || 30000)).unref()
 const sessions = new Map()
 const fail = (msg, code = 400) => {
   throw Object.assign(Error(msg), { code })
@@ -184,6 +187,7 @@ function api(path, user, sid, b) {
     const companies = rank(list, pub, w)
     return {
       user,
+      hosted,
       day: today(),
       jobs: [...(hosted?[]:globalThis.QubitSearch.samples),...(s.demo?[]:catalog())],
       ai: diagnostic(),
@@ -265,7 +269,7 @@ function api(path, user, sid, b) {
     }
     check(
       (!hosted||pass.length>=12&&!pass.startsWith('Qubit12-')) && roles.includes(b.role) && pass.length >= 8 && pass.length <= 128,
-      'Пароль от 8 до 128 символов. Выберите роль',
+      hosted?'Пароль от 12 до 128 символов. Учебные пароли запрещены':'Пароль от 8 до 128 символов. Выберите роль',
     )
     s.users.push(account(login, pass, b.role))
     s.requests = s.requests.filter((x) => x !== login)
@@ -362,7 +366,7 @@ setInterval(()=>{
  for(const [k,v] of confirmations)if(v.until<Date.now())confirmations.delete(k)
  authHits.clear()
 },60000).unref()
-http
+const server = http
   .createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     try {
@@ -408,11 +412,11 @@ http
           sid=token()
           sessions.set(sid,{expires:Date.now()+28800000})
           if(native)res.setHeader('X-Qubit-Session',sid)
-          else res.setHeader('Set-Cookie','qd='+sid+'; HttpOnly; SameSite=Strict; Path=/'+(hosted?'; Secure':''))
+          else res.setHeader('Set-Cookie','qd='+sid+cookieFlags)
         }
         if(!user?.role)user=null
         if(hosted&&['login','register'].includes(path)){
-          const key=req.socket.remoteAddress
+          const key=process.env.QUBIT_PROXY==='1' ? req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress
           authHits.set(key,(authHits.get(key)||0)+1)
           if(authHits.get(key)>20)fail('Повторите через минуту',429)
         }
@@ -420,12 +424,12 @@ http
         await storage?.flush()
         if ('cookie' in result) {
           if(native)res.setHeader('X-Qubit-Session',result.cookie)
-          else res.setHeader('Set-Cookie', 'qd=' + result.cookie + '; HttpOnly; SameSite=Strict; Path=/'+(hosted?'; Secure':''))
+          else res.setHeader('Set-Cookie', 'qd=' + result.cookie + cookieFlags)
           delete result.cookie
         }
         res.end(JSON.stringify(result))
       } else {
-        const file = req.url === '/' ? 'index.html' : req.url.slice(1)
+        const file = req.url.split('?')[0].slice(1) || 'index.html'
         if (
           !/^(?:turn\/)?[\w-]+\.(html|css|js|png|webp)$/.test(file) ||
           !fs.existsSync('web/' + file)
@@ -450,4 +454,7 @@ http
       res.end(JSON.stringify({error:Number.isInteger(e.code)?e.message:'Ошибка запроса',requestId}))
     }
   })
-  .listen(port, hosted&&process.env.CONTAINER==='1'?'0.0.0.0':'127.0.0.1', () => console.log('Qubit   http://' + host))
+  .listen(port, hosted&&process.env.CONTAINER==='1'?'0.0.0.0':'127.0.0.1', () => {
+    host = '127.0.0.1:' + server.address().port
+    console.log('Qubit   http://' + host)
+  })

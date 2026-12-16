@@ -1,13 +1,11 @@
 const preferences=(()=>{
  const {options,normalize,tabs,parse}=QubitSettings
- const names={theme:'Тема',scale:'Текст, %',contrast:'Повышенный контраст',compact:'Компактные карточки',still:'Уменьшить движение',pause:'Остановить Кубита',first:'Первая вкладка',start:'Начальный экран',short:'Короткие ответы',skill:'Направление',region:'Регион',hours:'Максимум часов в неделю'}
- const title=v=>({...labels,home:'Диалог',system:'Системная',dark:'Тёмная',light:'Светлая',true:'Да',false:'Нет'})[v]||v||'Любые'
+ const names={scale:'Текст, %',contrast:'Повышенный контраст',compact:'Компактные карточки',still:'Уменьшить движение',pause:'Остановить Кубита',first:'Первая вкладка',start:'Начальный экран',short:'Короткие ответы',skill:'Направление',region:'Регион',hours:'Максимум часов в неделю'}
+ const title=v=>({...labels,home:'Диалог',true:'Да',false:'Нет'})[v]||v||'Любые'
  const key=()=> 'qubit-ui/'+JSON.stringify([S.user?.login||null,S.demo])
  const read=()=>normalize(JSON.parse(localStorage.getItem(key())||'null'))
- const system=matchMedia('(prefers-color-scheme: dark)')
  function paint(p=read()){
    const root=document.documentElement
-   root.classList.toggle('night',p.theme==='dark'||p.theme==='system'&&system.matches)
    root.classList.toggle('contrast',p.contrast)
    root.classList.toggle('compact',p.compact)
    root.classList.toggle('still',p.still)
@@ -21,7 +19,6 @@ const preferences=(()=>{
      $('nav').append(b)
    }
  }
- system.onchange=()=>{if(S)paint()}
  function preview(p,undo=false,t=''){
    const old=read()
    const changes=Object.keys(names).filter(k=>old[k]!==p[k]).map(k=>names[k]+' — '+title(p[k]))

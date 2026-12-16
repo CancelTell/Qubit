@@ -61,7 +61,7 @@ async function call(path,b={},signal){
   let r,v
   try{
     if(QubitBuild.snapshot&&!QubitBuild.api)throw Error('offline')
-    r=await fetch(QubitBuild.api+'/api/'+path,{
+    r=await fetch((QubitBuild.api||'.')+'/api/'+path,{
       method:'POST',credentials:QubitBuild.api?'omit':'same-origin',redirect:'error',
       signal:signal||AbortSignal.timeout(8000),
       headers:{'Content-Type':'application/json',...(nativeSession?{Authorization:'Bearer '+nativeSession}:{})},
@@ -88,7 +88,7 @@ async function call(path,b={},signal){
 async function load(request) {
   const snapshot = await call('state')
   if (request !== undefined && request !== navigationId) return
-  if(!snapshot.jobs)snapshot.jobs=QubitSearch.samples
+  if(!snapshot.jobs)snapshot.jobs=[]
   if(S?.user && snapshot.cached){notice('Нет сети. Доступны открытые разделы и черновики.');return}
   if(S&&(S.user?.login!==snapshot.user?.login||S.demo!==snapshot.demo)){
     if(S.user&&S.user.login!==snapshot.user?.login)career.clear()
@@ -102,7 +102,7 @@ async function load(request) {
   S.events.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
 }
 const company = (id) => S.companies.find((c) => c.inn === id)
-const topEvent = (e) => e.ids.some((id) => company(id)?.pos <= 10 && company(id).score>0)
+const topEvent = (e) => e.ids.some((id) => company(id)?.pos <= 10)
 function gate(reg = false) {
   modal.close()
   navigationId++
@@ -132,7 +132,6 @@ function gate(reg = false) {
   if (S.cached) {
     $('.login h1').textContent = 'Qubit'
     $('.login').querySelectorAll('input,button:not([data-a=guest])').forEach(el => el.remove())
-    $('.login .err').textContent = 'Автономная версия · ' + S.cached
     $('.login [data-a=guest]').className = 'dark'
     $('.login [data-a=guest]').textContent = 'Начать'
   }
@@ -173,7 +172,6 @@ function show(next = tab) {
 }
 function mountShell() {
   app.innerHTML =
-    (S.cached?'<div class="offline">Автономный режим · Данные на '+esc(S.cached)+'</div>':'')+
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
     '<header><button class="logo" title="На главную" data-a="home"><img src="' +
     entry.logo +
@@ -185,7 +183,7 @@ function mountShell() {
     btn('events', 'Мероприятия') +
     btn('companies', 'Компании') +
     '</nav><div class="actions">' +
-    btn('settings','Настройки','bare')+
+    '<button type="button" class="gear" data-a="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.2 10.1 2h3.8l.5 1.2.4 1.3 1.8 1 2.5-.5 1.9 3.3-1.7 2v3.4l1.7 2-1.9 3.3-2.5-.5-1.8 1-.9 2.5h-3.8l-.9-2.5-1.8-1-2.5.5L3 15.7l1.7-2v-3.4L3 8.3 4.9 5l2.5.5 1.8-1Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>' +
     (S.user
       ? btn('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
       : S.cached ? '' : btn('login', 'Войти')) +
@@ -244,8 +242,8 @@ function home() {
     wave +
     '</svg><button class="logo companion" data-a="focusChat" aria-label="Задать вопрос Кубиту"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
     '<div id="answer" role="log" aria-label="История диалога"></div>' +
-    '<form id="ask" class="ask"><input name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required>' +
-    '<div class="between"><small class="availability">Сейчас доступен локальный поиск</small><button aria-label="Отправить" class="dark">↑</button></div></form>' +
+    '<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required></textarea>' +
+    '<button type="submit" aria-label="Отправить" class="dark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg></button></form>' +
     (['configured','verified'].includes(S.ai)?'<label class="inlineCheck"><input id="consentAI" type="checkbox">Передавать вопросы и фильтры GigaChat. Не вводите личные данные.</label>':'')+
     '<div class="line">' +
     btn('suggest', 'Найти стажировку') +
@@ -460,7 +458,7 @@ function work() {
           .join('') || '<p>Новых заявок нет</p>') +
         '</div><form class="stack box" id="create"><h2>Новый пользователь</h2>' +
         field('login', 'Логин', '', 'text', 'required') +
-        field('password', 'Пароль от 8 символов', '', 'password', 'required minlength="8"') +
+        field('password', S.hosted?'Пароль от 12 символов':'Пароль от 8 символов', '', 'password', S.hosted?'required minlength="12"':'required minlength="8"') +
         '<label>Роль<select name="role"><option value="partner">Партнёр</option><option value="moderator">Модератор</option><option value="admin">Администратор</option></select></label>' +
         submit('Создать аккаунт') +
         '</form></div>'
@@ -498,9 +496,9 @@ function work() {
         '<p>Замените data/registry.csv в папке приложения. Сервер проверяет файл каждые 30 секунд. Если структура нарушена, остаётся последняя успешная версия.</p>' +
         (S.warning ? '<div class="qb-rank-warn" role="alert">' + esc(S.warning) + '</div>' : '') +
         btn('refresh', 'Проверить сейчас', 'dark') +
-        '</div><div class="box stack"><h2>Учебная демонстрация</h2><p>Показывает вымышленные события на базе реестра. Данные событий и веса независимы. Переключение действует для всех пользователей.</p>' +
+        '</div>' + (S.hosted ? '' : '<div class="box stack"><h2>Учебная демонстрация</h2><p>Показывает вымышленные события на базе реестра. Данные событий и веса независимы. Переключение действует для всех пользователей.</p>' +
         btn('mode', S.demo ? 'Вернуться к исходному плану' : 'Включить учебный режим') +
-        '</div>'
+        '</div>')
     if (sub === 'rating')
       html +=
         '<form id="weights" class="stack box"><h2>Веса показателей</h2>' +
@@ -779,6 +777,24 @@ function renderResult(r){
     return Object.hasOwn(labels,a.target)?btn(a.target,labels[a.target]):''
   }).join('')
 }
+function fitQuestion() {
+  const box = $('#ask textarea')
+  if (!box) return
+  const limit = parseFloat(getComputedStyle(box).lineHeight) * 4
+  box.style.height = 'auto'
+  box.style.height = Math.min(box.scrollHeight, limit) + 'px'
+  box.style.overflowY = box.scrollHeight > Math.ceil(limit) ? 'auto' : 'hidden'
+}
+document.addEventListener('input', e => {
+  if (e.target.matches('#ask textarea')) fitQuestion()
+})
+window.addEventListener('resize', fitQuestion)
+document.addEventListener('keydown', e => {
+  if (e.target.matches('#ask textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    e.target.form.requestSubmit()
+  }
+})
 async function ask(q){
   navigationId++
   stopTurn()
@@ -790,7 +806,8 @@ async function ask(q){
     conversationId=crypto.randomUUID()
   }
   $('.hero').classList.add('chatting')
-  $('#ask input').value=''
+  $('#ask textarea').value=''
+  fitQuestion()
   const turn=document.createElement('article')
   turn.className='turn'
   const question='<p class="question">'+esc(q)+'</p>'
@@ -806,7 +823,7 @@ async function ask(q){
     openSection(route[1])
     return
   }
-  $('#ask input').focus({preventScroll:true})
+  $('#ask textarea').focus({preventScroll:true})
   if(S.cached){face.setAttribute('state',local.emotion);return}
   const waiting=setTimeout(()=>{if(id===agentId&&turn.isConnected)face.setAttribute('state','thinking')},350)
   let result=local
@@ -830,10 +847,9 @@ async function ask(q){
         if(r.cards.length){memory.last=r.cards;memory.type=r.cards[0].type;memory.filters=r.filters}
         turn.innerHTML=question+renderResult(r)
       }
-      $('.availability').textContent=r.mode==='ai'?'GigaChat · поиск по каталогу':'Сейчас доступен локальный поиск'
     }
   }catch{
-    if(id===agentId&&$('.availability'))$('.availability').textContent='Сейчас доступен локальный поиск'
+    // Локальный результат уже виден, даже если сеть недоступна.
   }finally{
     clearTimeout(waiting)
     if(id===agentId&&turn.isConnected){pendingTurn=null;face.setAttribute('state',result.emotion)}
@@ -915,7 +931,7 @@ document.addEventListener('click', async (e) => {
       case 'forget':preferences.forget();break
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
       case 'focusChat':
-        $('#ask input').focus()
+        $('#ask textarea').focus()
         if (!preferences.read().still && !matchMedia('(prefers-reduced-motion: reduce)').matches && !target.getAnimations().length)
           target.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1)' }],
             { duration: 260, easing: 'ease-out' })
@@ -923,7 +939,7 @@ document.addEventListener('click', async (e) => {
       case 'home':
         navigationId++
         if (tab !== 'home') show('home')
-        $('#ask input').focus({ preventScroll: true })
+        $('#ask textarea').focus({ preventScroll: true })
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           const image = $('header .logo img')
           if (image.getAnimations().length) break

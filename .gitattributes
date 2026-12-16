@@ -5,3 +5,5 @@ docs/module-g/report.md whitespace=-blank-at-eol
 module-d/report.md whitespace=-blank-at-eol
 art/qubit/**/Qubit.html linguist-generated=true -diff
 apps/api/**/*.ts text eol=lf
+apps/api/**/*.md text eol=lf
+*.sh text eol=lf

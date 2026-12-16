@@ -32,9 +32,9 @@ test('Сеансы, чужие работы, подтверждение, кон�
  await a('v1/profile',{},403)
 })
 
-test('Светлая тема при первом открытии, сохранённый выбор имеет приоритет',async ()=>{
+test('Всегда светлая тема, старые параметры не меняют палитру',async ()=>{
  await import('./web/settings.js')
  const {normalize}=globalThis.QubitSettings
  assert.equal(normalize(null).theme,'light')
- for(const theme of ['system','dark','light'])assert.equal(normalize({theme}).theme,theme)
+ for(const theme of ['system','dark','light'])assert.equal(normalize({theme}).theme,'light')
 })
