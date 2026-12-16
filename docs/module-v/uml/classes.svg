@@ -57,9 +57,9 @@
 <text x="48" y="539.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">создатьВерсию()</text>
 <rect x="318" y="410" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
 <rect x="318" y="410" width="204" height="34" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
-<text x="420" y="433.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Снимок примера</text>
-<text x="328" y="482.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">номер версии</text>
-<text x="328" y="502.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">копия материала</text>
+<text x="420" y="433.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Вложение снимка</text>
+<text x="328" y="482.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">номер снимка</text>
+<text x="328" y="502.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">ссылка на версию</text>
 <text x="328" y="522.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">дата выбора</text>
 <rect x="598" y="410" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
 <rect x="598" y="410" width="204" height="34" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>

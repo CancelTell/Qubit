@@ -90,19 +90,19 @@ console.log('З2–З3. SQL связан с примером, пожелание
 
 // До отклика можно решить задачу. Два разных номера у одного названия.
 db.exec(`
-  CREATE TABLE registry (num INTEGER, title TEXT);
+  CREATE TABLE registry (doc_no INTEGER, title TEXT);
   INSERT INTO registry VALUES
     (1,'Акт'), (2,'Акт'), (3,'Опись'), (4,'Устав'), (5,'Смета'), (6,'Заявка'),
     (7,'Счёт'), (8,'Отчёт'), (9,'Письмо'), (10,'Договор'), (1,'Акт'), (8,'Отчёт');
 `)
 assert.equal(value('SELECT count(*) FROM registry'), 12)
 assert.equal(value('SELECT count(DISTINCT title) FROM registry'), 9)
-assert.equal(value('SELECT count(DISTINCT num) FROM registry'), 10)
+assert.equal(db.prepare('SELECT DISTINCT doc_no FROM registry').all().length, 10)
 db.exec(`
   DELETE FROM registry;
   INSERT INTO registry VALUES (45,'Приказ'), (46,'Приказ'), (45,'Приказ'), (50,'Протокол');
 `)
-assert.equal(value('SELECT count(DISTINCT num) FROM registry'), 3)
+assert.equal(value('SELECT count(DISTINCT doc_no) FROM registry'), 3)
 console.log('З5. До отклика получены 10 номеров из 12 строк, на новом реестре 3 из 4.')
 
 db.exec(`

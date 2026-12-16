@@ -15,7 +15,7 @@
   <text class="count" x="703" y="54">0..*</text>
   <path d="M500 121V181"/>
   <text class="count" x="527" y="142">0..1</text>
-  <text class="count" x="527" y="174">0..*</text>
+  <text class="count" x="527" y="174">0..1</text>
   <path d="M276 240H364"/>
   <text class="count" x="297" y="232">1</text>
   <text class="count" x="343" y="232">0..*</text>

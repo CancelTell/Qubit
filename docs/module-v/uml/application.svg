@@ -59,7 +59,7 @@
 <path d="M94 600L83 605L94 610" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
 <text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="595.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Черновик и ссылка</text>
 <path d="M105 618h617l13 13v21H105Z m617 0v13h13" fill="#eef2f6" stroke="#879aa6"/>
-<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="640.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Студент сверяет текст и состав снимков перед переходом.</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="640.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Студент сверяет текст и вложения снимка перед переходом.</text>
 <path d="M83 687H758" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
 <path d="M747 682L758 687L747 692Z" fill="#172d40"/>
 <text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="677.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Открыть страницу вакансии</text>

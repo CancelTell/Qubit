@@ -1,0 +1,96 @@
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: #172f42;
+  font: 16px/1.29 Calibri, Arial, sans-serif;
+  -webkit-print-color-adjust: exact;
+}
+section {
+  position: relative;
+  width: 210mm;
+  height: 296.8mm;
+  padding: 10mm 15mm 16mm;
+  break-after: page;
+}
+section:last-child { break-after: auto }
+header, footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #346069;
+  font: bold 13px/1.25 Arial, sans-serif;
+}
+header {
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #197470;
+  text-transform: uppercase;
+  letter-spacing: 1.15px;
+}
+header span { font: bold 21px Georgia; letter-spacing: -.5px; text-transform: none; color: #17364f }
+footer {
+  position: absolute;
+  bottom: 8mm;
+  left: 15mm;
+  right: 15mm;
+  border-top: 1px solid #aec5c9;
+  padding-top: 9px;
+  font: 13px Arial;
+  color: #476074;
+  white-space: pre;
+}
+h1 { margin: 0 0 13px; font: bold 29px/1.13 Georgia; letter-spacing: -.7px; color: #16374f }
+h2, h3 { margin: 13px 0 6px; font: bold 18px/1.16 Calibri; color: #01645f }
+p, ul, ol { margin: 0 0 8px }
+ul, ol { padding-left: 22px }
+li { margin-bottom: 4px }
+strong { color: #183e55 }
+a { color: #00645e; text-decoration: underline; text-underline-offset: 2px }
+code { font: .9em Consolas; color: #005853 }
+img { display: block; width: 100%; margin: 9px auto 11px }
+table { width: 100%; border-collapse: collapse; margin: 10px 0 13px; font-size: .966em; line-height: 1.19 }
+th, td { padding: 7px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid #c6d6db }
+th { background: #193b54; color: #fff }
+tr:nth-child(even) td { background: #f0f5f6 }
+td:first-child { font-weight: bold; color: #173953 }
+.cover h1 { margin: 31px 0 4px; font-size: 80px; line-height: 1; letter-spacing: -4px }
+.cover h2 { font: 28px Georgia; margin: 12px 0 22px }
+.cover h3 { margin-top: 21px; font-size: 20px }
+.cover article { font-size: 17.5px }
+.cover p:first-of-type { border-left: 4px solid #11756d; padding-left: 15px; line-height: 1.4 }
+.cover table { margin-top: 5px }
+.cover td, .cover th { padding: 6px 9px }
+.cover a { text-decoration: none; color: #173953 }
+.cover p:last-child { margin-top: 27px; line-height: 1.35 }
+.analogs { font-size: 15.5px; line-height: 1.22 }
+.analogs table { font-size: 14px; line-height: 1.15 }
+.analogs th:first-child { width: 16% }
+.analogs th:nth-child(2) { width: 22% }
+.analogs th:nth-child(3) { width: 28% }
+.analogs td:nth-child(n+4), .analogs th:nth-child(n+4) { text-align: center }
+.analogs tr:last-child td { background: #d7edeb }
+.analogs th, .analogs td { padding: 5px }
+#p2 article > p:first-of-type, .summary table + p {
+  background: #e6f3f2;
+  padding: 11px 15px;
+  border-left: 3px solid #15746d;
+}
+#p3 { font-size: 17.5px; line-height: 1.33 }
+#p3 h3 { margin-top: 21px; font-size: 21px }
+.architecture { font-size: 15.5px; line-height: 1.24 }
+.architecture th:first-child { width: 17% }
+.architecture th:nth-child(2) { width: 40% }
+.uml img { max-height: 656px; object-fit: contain; margin: 12px auto }
+#p9 img { max-height: 605px }
+.ux { font-size: 15px; line-height: 1.2 }
+.ux h3 { margin-top: 9px }
+.ux img { margin: 5px auto 7px }
+.database { font-size: 15.5px; line-height: 1.23 }
+.database th:first-child { width: 23% }
+.database table { line-height: 1.18 }
+.summary { font-size: 16px; line-height: 1.24 }
+.summary th:first-child { width: 11% }
+.summary th:nth-child(2) { width: 29% }
+.summary th:nth-child(3) { width: 32% }
+.summary li { margin-bottom: 9px }

@@ -29,7 +29,7 @@
     <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
     <rect width="272" height="35" fill="#17364f"/>
     <text class="name" x="12" y="25">Источник · source</text>
-    <text x="10" y="59"><tspan class="key">PK</tspan> id</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id  <tspan class="key">FK</tspan> owner_id (0..1)</text>
     <text x="10" y="84">способ, разрешение</text>
     <text x="10" y="109">лимит, расписание</text>
   </g>
