@@ -29,6 +29,7 @@
   background:var(--well);
 }
 .studio-attachment img { width:38px; height:38px; object-fit:contain; background:white; border-radius:6px }
+.turn .question > small { display:block; margin-bottom:4px; color:var(--muted); line-height:1.35 }
 .turn .document-button { display:flex; align-items:center; gap:7px; color:var(--muted); justify-self:start; padding:6px; font-size:13px }
 .tool-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
 .tool-choices button, .book-add button, .studio-foot button {
@@ -66,6 +67,23 @@ header nav [data-studio] span { max-width:155px; white-space:nowrap; overflow:hi
 @media (max-width:1000px) {
   header nav:has([data-studio]) button:not(.logo) { flex:1 0 auto; min-width:55px; padding-inline:4px }
   header nav [data-studio] span { max-width:80px }
+}
+header .tab-shift { display:none }
+@media (min-width:1001px) {
+  header.paged:has(nav [data-studio]) { grid-template-columns:max-content minmax(0,1fr) max-content }
+  header.paged nav:has([data-studio]) {
+    grid-area:1/2; display:grid; grid-auto-flow:column; gap:6px;
+    grid-auto-columns:calc((100% + 6px) / var(--slots) - 6px);
+    justify-content:start; margin-inline:40px; padding-inline:0; scroll-snap-type:x mandatory;
+  }
+  header.paged nav button { min-width:0; padding-inline:6px }
+  header.paged nav button span { overflow:hidden; text-overflow:ellipsis }
+  header.paged .tab-shift {
+    display:grid; grid-area:1/2; z-index:1; justify-self:start;
+    padding:0; width:32px; height:var(--control-size); place-items:center;
+  }
+  header.paged .tab-shift.next { justify-self:end }
+  header.paged .actions { grid-row:1 }
 }
 /* The chat stays mounted while a paper is open. */
 #app:has(#studio) { height:100dvh; min-height:0 }
@@ -129,6 +147,9 @@ header nav [data-studio] span { max-width:155px; white-space:nowrap; overflow:hi
 .book [data-studio^="read:"] { padding:14px!important; flex:1!important; gap:12px; height:auto!important; min-width:0; text-align:left }
 .book span { flex:1; overflow-wrap:anywhere }
 .book small { display:block; margin-top:5px }
+.study-controls { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-left:6px }
+.study-controls small { color:var(--muted); line-height:1.35 }
+.study-controls button { flex:none; white-space:nowrap; padding:10px 14px; min-height:38px; font-size:14px }
 .study-list { padding:18px }
 .study-list :is(label,details) { padding:14px 6px; border-bottom:1px solid var(--line); font-size:16px; overflow-wrap:anywhere }
 .study-list label { display:flex; align-items:center; gap:10px }

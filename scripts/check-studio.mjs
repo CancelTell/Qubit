@@ -207,12 +207,26 @@ try {
           await click('new:' + kind)
           await page.fill('.notebook textarea', text)
           await page.click('[data-paper=done]')
+          assert.ok(
+            await page
+              .locator('[data-paper=edit]')
+              .evaluate(
+                (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+              ),
+            'Подпись кнопки изменения должна помещаться целиком',
+          )
           if (kind === 'tasks') {
             await page.click('.study-list label')
             assert.match(await page.locator('#paper small').innerText(), /1 из 1/)
           } else {
             await page.click('.study-list summary')
             await page.waitForSelector('.study-list details[open] p')
+            await snap('cards')
+            if (!mobile) {
+              await page.click('header .tab-shift.prev')
+              await page.waitForFunction(() => document.querySelector('header nav').scrollLeft < 1)
+              await page.click('header .tab-shift.next')
+            }
           }
           await click('close')
         }

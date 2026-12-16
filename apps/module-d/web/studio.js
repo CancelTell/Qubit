@@ -105,7 +105,7 @@ const studio = (() => {
     mount()
   }
   function nav() {
-    const row = $('header nav')
+    const row = document.querySelector('header nav')
     if (!row || !state) return
     row.querySelectorAll('[data-studio]').forEach((x) => x.remove())
     const pinned = state.tabs.filter((t) => t.pinned)
@@ -123,7 +123,7 @@ const studio = (() => {
         b.classList.add('dark')
         b.setAttribute('aria-current', 'page')
       }
-      const short = t.title.length > 10 ? t.title.slice(0, 8) + '…' : t.title
+      const short = t.title === 'PDF-читалка' ? 'Читалка' : t.title
       b.innerHTML =
         svg(t.kind) + '<span data-short="' + esc(short) + '">' + esc(t.title) + '</span>'
       const index = t.pinned
@@ -132,12 +132,54 @@ const studio = (() => {
           ? row.children.length
           : pinned.length + t.position
       row.insertBefore(b, row.children[index] || null)
-      if (active === t)
-        requestAnimationFrame(() => {
-          if (b.isConnected) showTab(b)
-        })
     }
+    fitTabs()
   }
+  // With many documents, page by whole tabs instead of clipping the outer labels.
+  function fitTabs() {
+    const row = document.querySelector('header nav')
+    if (!row) return
+    const header = row.parentNode
+    header.classList.remove('paged')
+    if (!row.querySelector('[data-studio]')) return
+    if (innerWidth > 1000 && row.scrollWidth > row.clientWidth + 1) {
+      if (!header.querySelector('.tab-shift')) {
+        for (const [direction, caption, delta] of [
+          ['prev', 'Предыдущие вкладки', -1],
+          ['next', 'Следующие вкладки', 1],
+        ]) {
+          const shift = document.createElement('button')
+          shift.className = 'tab-shift ' + direction
+          shift.type = 'button'
+          shift.setAttribute('aria-label', caption)
+          shift.innerHTML = svg(direction)
+          shift.onclick = () =>
+            row.scrollBy({
+              left: delta * (row.clientWidth + 6),
+              behavior:
+                preferences.read().still || matchMedia('(prefers-reduced-motion: reduce)').matches
+                  ? 'instant'
+                  : 'smooth',
+            })
+          header.append(shift)
+        }
+        row.onscroll = () => updateArrows(row)
+      }
+      header.classList.add('paged')
+      row.style.setProperty('--slots', Math.max(2, Math.floor(row.clientWidth / 132)))
+      updateArrows(row)
+    }
+    const selected = row.querySelector('[aria-current=page]')
+    if (selected) showTab(selected)
+  }
+  function updateArrows(row) {
+    const header = row.parentNode
+    if (!header.classList.contains('paged')) return
+    header.querySelector('.prev').disabled = row.scrollLeft < 1
+    header.querySelector('.next').disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1
+  }
+  window.addEventListener('resize', fitTabs)
+  document.fonts.ready.then(fitTabs)
   function showTab(b) {
     const row = b.parentNode
     if (row.scrollWidth <= row.clientWidth) return
@@ -496,7 +538,7 @@ const studio = (() => {
       if (!text() || (!tasks && !cards)) return edit()
       const items = lines()
       root.innerHTML =
-        '<div class="paper-bar"><small></small><button data-paper="edit">Изменить</button></div><div class="study-list"></div>'
+        '<div class="study-controls"><small></small><button data-paper="edit">Изменить</button></div><div class="study-list"></div>'
       const list = root.querySelector('.study-list'),
         counter = root.querySelector('small')
       root.querySelector('button').onclick = edit
