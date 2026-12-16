@@ -120,7 +120,7 @@ globalThis.QubitPath = (() => {
         submit.disabled=true
         submit.textContent='Sol подбирает…'
         try{
-          const reply=await call('v1/assistant/turn',{conversationId,requestId,message:text,allowAI:true,screen:'practice'},
+          const reply=await call('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId,message:text,allowAI:true,screen:'practice'},
             AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
           if(!form.isConnected||controller.signal.aborted||form.elements.goal.value.trim()!==text||order!==before)return
           if(reply.mode!=='ai'||reply.requestId!==requestId)throw Error('Sol')

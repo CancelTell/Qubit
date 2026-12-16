@@ -1205,3 +1205,62 @@ header .logo qubit-agent { width:100%; height:auto; }
   .example-links button { padding:9px 10px; font-size:13px }
   .role-brief { padding:13px }
 }
+
+/* Local conversations */
+.sol .chat-switch, .chat-new {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.sol .chat-switch {
+  color:var(--ink);
+  padding:7px 12px;
+  min-height:36px;
+  font-size:13px;
+  border-radius:20px;
+}
+.chat-switch span:empty {display:none}
+.chat-switch span {
+  border-inline-start:1px solid var(--line);
+  padding-inline-start:8px;
+  color:var(--muted);
+  max-width:min(24vw,180px);
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  overflow:hidden;
+}
+.chat-list {display:grid; gap:6px; grid-template-columns:minmax(0,1fr)}
+.chat-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  border-radius:17px;
+  padding:4px;
+  border:1px solid var(--line);
+}
+.chat-row:has([aria-current]) {background:var(--wash); border-color:var(--control)}
+.chat-row button.bare {display:grid; place-items:center; width:42px; height:42px; color:var(--control)}
+.chat-row button.chat-open {
+  text-align:left;
+  justify-items:stretch;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  height:auto;
+  padding:8px 10px;
+  gap:4px;
+  color:var(--ink);
+}
+.chat-open b {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:550}
+.chat-open small {color:var(--muted)}
+.chat-row button.bare:hover {text-decoration:none; background:var(--soft); color:var(--ink)}
+#studio .chat-switch span, #studio .sol-provider {display:none}
+@media (max-width:620px) {
+  .chat-switch span, .sol-provider {display:none}
+  .sol {gap:8px}
+  .sol .chat-switch {min-height:40px}
+  .chat-row button.bare:not(.chat-open) {width:44px; height:44px}
+}
+@media (max-width:420px) {
+  .chat-open[aria-current] small span {display:none}
+}

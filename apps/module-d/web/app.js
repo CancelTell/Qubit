@@ -105,9 +105,8 @@ async function load(request) {
       fileText=''
     }
     stopTurn()
-    QubitChat.clear()
+    agentId++
     memory={}
-    conversationId=crypto.randomUUID()
   }
   S = snapshot
   preferences.paint()
@@ -266,6 +265,7 @@ const coRow = (c) =>
   '</button>'
 const solAvailable=()=>!S.cached && ['configured','verified'].includes(S.ai)
 function home() {
+  QubitChat.mount(S)
   const sol=solAvailable()
   const prompt=sol?'Спросить Sol':'Поиск по каталогу'
   let wave = ''
@@ -297,38 +297,51 @@ function home() {
     '<button type="submit" aria-label="'+prompt+'" class="dark">'+
     (sol?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg>':
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form></div>' +
-    (sol?'<div class="sol">Sol · Codex CLI<button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
+    (sol?'<div class="sol">'+QubitChat.launcher()+'<span>Sol<span class="sol-provider"> · Codex CLI</span></span><button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
     '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut">Начать практику</button>' +
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии') +
     btn('suggest', 'События для студентов') +
     '</div></section>')
-  memory=sol?QubitChat.restore(S):{}
-  if(!sol)QubitChat.clear()
+  if(sol)renderDialog()
+}
+function renderDialog(){
+  memory=solAvailable()?QubitChat.context():{}
+  QubitChat.label()
   const log=$('#answer')
+  log.replaceChildren()
+  $('.hero').classList.toggle('chatting',QubitChat.history().length>0)
   for(const entry of QubitChat.history()){
     const item=document.createElement('article')
     item.className='turn'
-    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><small>Sol</small><p class="note">'+esc(entry.answer)+'</p>'
+    const cards=Array.isArray(entry.cards)?entry.cards.filter(c=>typeof c?.id==='string'&&/^[\w-]{1,90}$/.test(c.id)):[]
+    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><small>Sol</small>'+
+      renderResult({text:entry.answer,cards,actions:[]})
+    item.querySelector('small + p').className='note'
     log.append(item)
     studio.reply(item,entry.requestId)
   }
-  if(log.childElementCount){
-    $('.hero').classList.add('chatting')
-    requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight})
-  }
+  if(log.childElementCount)requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight})
 }
-function resetDialog(){
-  studio.detach()
+function switchChat(background=false){
   agentId++
   stopTurn()
+  if(!background){
+    studio.close()
+    if(tab!=='home')show('home')
+    else if(modal.open)QubitMotion.dismiss(modal)
+  }
+  studio.detach()
+  clearQuestion()
+  QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol',renderDialog)
+  $('.hero qubit-agent').setAttribute('state','listening')
+}
+function resetDialog(){
+  if(solAvailable())return QubitChat.create()
   memory={}
-  conversationId=crypto.randomUUID()
-  QubitChat.clear()
-  QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol', () => {
-    $('#answer')?.replaceChildren()
-    $('.hero')?.classList.remove('chatting')
-  })
-  $('.hero qubit-agent')?.setAttribute('state','listening')
+  $('#answer').replaceChildren()
+  $('.hero').classList.remove('chatting')
+  clearQuestion()
+  $('.hero qubit-agent').setAttribute('state','listening')
 }
 // The dialog also receives clicks on its backdrop. Ignore padding and drags
 // that start inside a form and end outside the window.
@@ -865,7 +878,7 @@ const destinations = [
   [/практик/, 'practice'], [/отклик/, 'responses'], [/календар|мероприят|событи/, 'events'],
   [/рейтинг|компани/, 'companies'],
 ]
-let memory={}, conversationId=crypto.randomUUID(), pendingTurn
+let memory={}, pendingTurn
 const labels={jobs:'Вакансии',internships:'Стажировки',portfolio:'Портфолио',practice:'Практика',responses:'Мои отклики',events:'Мероприятия',companies:'Компании',formula:'Разобрать формулу',more:'Показать ещё',contribution:'Описать личный вклад',settings:'Настройки'}
 function stopTurn(){
   if(!pendingTurn)return
@@ -931,12 +944,11 @@ document.addEventListener('keydown', e => {
   }
 })
 async function ask(q,retry){
-  QubitChat.expire()
   navigationId++
   stopTurn()
   const t=retry||studio.attached()?'':low(q)
   if(studio.reopen(t)){clearQuestion();return}
-  if(/начать заново|начнем заново/.test(t)){resetDialog();clearQuestion();return}
+  if(/начать заново|начнем заново/.test(t)){resetDialog();return}
   if (/^(составь|построй|подбери|создай|собери).*(план практики|практику|план обучения|маршрут)/.test(t) ||
       /^(хочу (научиться|освоить|изучить|потренироваться)|научи меня|дай задание по)/.test(t)) {
     clearQuestion()
@@ -955,7 +967,6 @@ async function ask(q,retry){
     $('.hero').classList.add('chatting')
     clearQuestion()
   })
-  while(log.childElementCount>6)log.firstElementChild.remove()
   const requestId=crypto.randomUUID()
   if(preferences.command(t)){
     turn.remove()
@@ -987,7 +998,7 @@ async function ask(q,retry){
   turn.innerHTML=question+'<p class="thinking">Sol подбирает ответ…</p>'
   log.scrollTop=turn.offsetTop
   try{
-    const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,...attachment,context:QubitSearch.context(memory),recent:QubitChat.recent(),
+    const r=await call('v1/assistant/turn',{conversationId:QubitChat.id(),requestId,message:q,...attachment,context:QubitChat.context(),recent:QubitChat.recent(),
       screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:true},
       AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
     if(id!==agentId||!turn.isConnected)return
@@ -1000,7 +1011,7 @@ async function ask(q,retry){
     await studio.reply(turn,requestId,r.tool)
     if(id!==agentId||!turn.isConnected)return
     QubitMotion.appear(answer,3)
-    QubitChat.save(S,memory,q,r,requestId)
+    QubitChat.save(memory,q,r,requestId)
     face.setAttribute('state',r.emotion)
     log.scrollTop=turn.offsetTop
   }catch(err){
@@ -1093,12 +1104,15 @@ document.addEventListener('click', async (e) => {
       case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
       case 'solInfo':
-        pop('Спросить Sol','<p>Если прикрепить материал, OpenAI получит снимок доски, одной страницы или выбранный текст. Исходный файл останется в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Последние шесть вопросов и ответов хранятся в этой вкладке. В настройках можно очистить диалог.</p>')
+        pop('Спросить Sol','<p>Если прикрепить материал, OpenAI получит снимок доски, одной страницы или выбранный текст. Исходный файл останется в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
         break
       case 'resetUI': preferences.preview(QubitSettings.normalize());break
       case 'undoUI': preferences.restore();break
       case 'memory':preferences.personal();break
-      case 'resetDialog':resetDialog();modal.close();show('home');notice(solAvailable()?'Диалог очищен':'Поиск сброшен');break
+      case 'chats':QubitChat.manager();break
+      case 'newChat':QubitChat.create();break
+      case 'chatopen':case 'chatrename':case 'chatdelete':await QubitChat.action(a,k);break
+      case 'resetDialog':resetDialog();modal.close();show('home');notice('Поиск сброшен');break
       case 'forget':preferences.forget();break
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
       case 'focusChat':

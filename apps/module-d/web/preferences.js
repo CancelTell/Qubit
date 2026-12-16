@@ -79,7 +79,7 @@ const preferences=(()=>{
    const checks=(key,name)=>'<fieldset><legend>'+name+'</legend>'+tabs.map(t=>'<label class="inlineCheck"><input type="checkbox" name="'+key+'" value="'+t+'" '+(p[key].includes(t)?'checked':'')+'>'+labels[t]+'</label>').join('')+'</fieldset>'
    pop('Настройки','<div class="line"><button type="button" data-studio="arrange">Мои вкладки</button>'+[...tabs,'responses'].map(t=>btn(t,labels[t])).join('')+'</div>'+
     '<form class="stack" id="personal"><div class="split">'+selects+checks('favorites','Избранное')+checks('hidden','Скрыть из меню')+'</div>'+submit('Предпросмотр')+'</form>'+
-    '<div class="line">'+btn('resetUI','Сбросить')+btn('undoUI','Верни как было')+btn('memory','Моя память')+btn('resetDialog',solAvailable()?'Очистить диалог':'Сбросить поиск')+'</div>'+
+    '<div class="line">'+btn('resetUI','Сбросить')+btn('undoUI','Верни как было')+btn('memory','Моя память')+btn('chats','Мои чаты')+(solAvailable()?'':btn('resetDialog','Сбросить поиск'))+'</div>'+
     (S.user?'<div class="line">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в свой профиль')+btn('cloud','Мой профиль')+'</div>':''))
    $('#personal').onsubmit=e=>{
      e.preventDefault();e.stopPropagation()
@@ -119,7 +119,7 @@ const preferences=(()=>{
    }
  }
  function personal(){
-   const data=JSON.stringify({settings:read(),memory,dialog:QubitChat.history(),career:career.read()},null,2)
+   const data=JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read()},null,2)
    pop('На устройстве','<pre>'+esc(data)+'</pre><button id="exportUI">Скачать JSON</button>'+btn('forget','Удалить с устройства'))
    $('#exportUI').onclick=()=>{
      const a=document.createElement('a')
@@ -128,12 +128,13 @@ const preferences=(()=>{
    }
  }
  function forget(){
-   pop('Удалить с устройства?','<p>Также будут удалены ваши вкладки, файлы и заметки в этом браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,dialog:QubitChat.history(),career:career.read()},null,2))+'</pre><button id="erase">Подтвердить удаление</button>')
+   pop('Удалить с устройства?','<p>Также будут удалены все ваши чаты, вкладки, файлы и заметки в этом браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read()},null,2))+'</pre><button id="erase">Подтвердить удаление</button>')
    $('#erase').onclick=async()=>{
      try{await studio.forget()}catch{return notice('Не удалось удалить материалы')}
      career.clear()
      localStorage.removeItem(key());localStorage.removeItem(key()+'/undo')
-     resetDialog()
+     QubitChat.forget()
+     switchChat()
      paint();show('home')
    }
  }
