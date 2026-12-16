@@ -45,10 +45,11 @@ const entry = (() => {
    void main(){
     vec3 N=normalize(normal);
     float diffuse=dot(N,normalize(vec3(-.72,.92,1.)));
-    float value=.81+.164*diffuse+.015*local.y;
-    value+=.056*pow(max(0.,dot(N,normalize(vec3(-.36,.42,1.)))),12.);
-    value+=.085*pow(1.-abs(N.z),3.);
-    value=mix(value,.977,smoothstep(.72,1.,N.y)*.5);
+    // A broad fill light softens the transition from the face to the bevel.
+    float value=.864+.096*diffuse+.022*local.y-.012*local.x;
+    value+=.018*pow(max(0.,dot(N,normalize(vec3(-.36,.42,1.)))),5.);
+    value+=.048*pow(max(0.,1.-abs(N.z)),2.);
+    value=mix(value,.977,smoothstep(.35,1.,N.y)*.32);
     if(local.z<-.9999 || local.x<-.9999){
       vec2 uv=vec2(local.z<-.9999 ? -local.x-.46 : local.z+.46,local.y+.065);
       float r=length(uv/vec2(.197,.249));
@@ -118,7 +119,7 @@ const entry = (() => {
         const n = axes[i].map((a) => a * sign),
           a = axes[(i + 1) % 3],
           b = axes[(i + 2) % 3]
-        const light = Math.round(210 + 28 * (-0.72 * n[0] + 0.92 * n[1] + n[2]))
+        const light = Math.round(220 + 18 * (-0.72 * n[0] + 0.92 * n[1] + n[2]))
         ctx.fillStyle = ctx.strokeStyle = 'rgb(' + [light, light, light] + ')'
         ctx.lineJoin = 'round'
         ctx.lineWidth = 2 * radius
@@ -262,7 +263,7 @@ const entry = (() => {
     }
     if (!reduced) {
       const nodes = document.querySelectorAll(
-        'header nav button,header .actions,.hero h1,.hero form,.hero .line,.hero svg,main.home>div',
+        'header nav button,header .actions,.hero h1,.hero form,.hero .line,.hero svg,.hero qubit-agent',
       )
       const sequence = [...nodes].sort(
         (a, b) => Number(a.tagName === 'svg') - Number(b.tagName === 'svg'),

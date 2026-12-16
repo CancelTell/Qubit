@@ -38,7 +38,6 @@ const short = (c) =>
   c.name
     .replace(/общество с ограниченной ответственностью/gi, 'ООО')
     .replace(/акционерное общество/gi, 'АО')
-const pause = (n) => new Promise((r) => setTimeout(r, n))
 let S,
   tab = 'home',
   form = {},
@@ -49,6 +48,7 @@ let S,
   sub = 'users',
   fileText = '',
   timer,
+  navigationId = 0,
   agentId = 0
 function notice(t) {
   clearTimeout(timer)
@@ -65,14 +65,19 @@ async function call(path, b = {}) {
   if (!r.ok) throw Error(v.error)
   return v
 }
-async function load() {
-  S = await call('state')
+async function load(request) {
+  const snapshot = await call('state')
+  if (request !== undefined && request !== navigationId) return
+  S = snapshot
   if (S.demo) for (const event of S.events) event.title = event.title.replaceAll(' · ', ', ')
   S.events.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
 }
 const company = (id) => S.companies.find((c) => c.inn === id)
 const topEvent = (e) => e.ids.some((id) => company(id)?.pos <= 10)
 function gate(reg = false) {
+  navigationId++
+  agentId++
+  QubitAssistant.cancel()
   mode = reg ? 'register' : 'login'
   app.innerHTML =
     '<div class="gate"><form class="login" id="' +
@@ -97,28 +102,52 @@ function gate(reg = false) {
 const welcome = entry.play
 function show(next = tab) {
   modal.close()
+  navigationId++
   agentId++
+  QubitAssistant.cancel()
+  const changed = tab !== next
   tab = next
-  const nav = (id, t) => btn(id, t, tab === id ? 'dark' : '')
+  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo])
+  if (!$('header') || app.dataset.identity !== identity) {
+    app.dataset.identity = identity
+    mountShell()
+  }
+  for (const button of $('header').querySelectorAll('[data-a]')) {
+    if (button.dataset.a !== 'home') button.classList.toggle('dark', button.dataset.a === tab)
+    if (button.dataset.a === tab) button.setAttribute('aria-current', 'page')
+    else button.removeAttribute('aria-current')
+  }
+  $('.hero').hidden = tab !== 'home'
+  const face = $('.hero qubit-agent')
+  if (face.getAttribute('state') === 'thinking') face.setAttribute('state', 'listening')
+  $('#body').replaceChildren()
+  if (career.tabs.includes(tab)) career.render(tab)
+  else if (tab !== 'home') ({ events, companies, work })[tab]()
+  if (changed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const panel = tab === 'home' ? $('.hero') : $('#body')
+    panel.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 190, easing: 'cubic-bezier(.23,1,.32,1)' })
+  }
+  scrollTo(0, 0)
+}
+function mountShell() {
   app.innerHTML =
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
     '<header><button class="logo" title="На главную" data-a="home"><img src="' +
     entry.logo +
     '" alt="Кубит, на главную"></button><nav>' +
-    nav('jobs', 'Вакансии') +
-    nav('internships', 'Стажировки') +
-    nav('portfolio', 'Портфолио') +
-    nav('practice', 'Практика') +
-    nav('events', 'Мероприятия') +
-    nav('companies', 'Компании') +
+    btn('jobs', 'Вакансии') +
+    btn('internships', 'Стажировки') +
+    btn('portfolio', 'Портфолио') +
+    btn('practice', 'Практика') +
+    btn('events', 'Мероприятия') +
+    btn('companies', 'Компании') +
     '</nav><div class="actions">' +
     (S.user
-      ? nav('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
+      ? btn('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
       : btn('login', 'Войти')) +
     '</div></header><div id="body"></div>'
-  if (career.tabs.includes(tab)) career.render(tab)
-  else ({ home, events, companies, work })[tab]()
-  scrollTo(0, 0)
+  home()
 }
 const eventRow = (e) =>
   '<button class="row" data-a="event:' +
@@ -146,10 +175,6 @@ const coRow = (c) =>
   ' мероприятий</small></span>' +
   c.score.toFixed(1) +
   '</button>'
-const askForm = (value = '', id = 'ask') =>
-  '<form id="' + id + '" class="ask"><input name="q" spellcheck="false" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" value="' +
-  esc(value) +
-  '" required><div class="between"><small>Омская область</small><button aria-label="Найти" class="dark">↑</button></div></form>'
 function home() {
   let wave = ''
   for (let j = 0; j < 39; j++)
@@ -171,31 +196,18 @@ function home() {
       ' 1480 ' +
       (196 - j * 3.1) +
       '"/>'
-  $('#body').innerHTML =
-    '<div class="hero"><svg viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="#cacaca" stroke-width=".75">' +
+  $('#body').insertAdjacentHTML('beforebegin',
+    '<section class="hero" aria-label="Кубит"><svg aria-hidden="true" viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="#cacaca" stroke-width=".75">' +
     wave +
-    '</svg><h1>С чего начнём?</h1>' +
-    askForm() +
+    '</svg><button class="logo companion" data-a="focusChat" aria-label="Задать вопрос Кубиту"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
+    '<div id="answer" role="log" aria-label="История диалога"></div>' +
+    '<form id="ask" class="ask"><input name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required>' +
+    '<div class="between"><small>Омская область</small><button aria-label="Отправить" class="dark">↑</button></div></form>' +
     '<div class="line">' +
-    btn('events', 'Ближайшие события') +
-    btn('companies', 'Лучшие компании') +
-    btn('intern', 'Найти стажировку') +
-    '</div></div><main class="home"><div><div class="between"><h2>Ближайшие события</h2>' +
-    btn('events', 'Все ↗', 'bare') +
-    '</div>' +
-    S.events
-      .filter((e) => e.end >= S.day)
-      .slice(0, 3)
-      .map(eventRow)
-      .join('') +
-    '</div><div><div class="between"><h2>Компании региона</h2>' +
-    btn('companies', 'Рейтинг ↗', 'bare') +
-    '</div>' +
-    S.companies.slice(0, 3).map(coRow).join('') +
-    (S.companies[0].score
-      ? ''
-      : '<small>Пока нет учтённых мероприятий. При равенстве баллов порядок определяется по ИНН.</small>') +
-    '</div></main>'
+    btn('suggest', 'Найти стажировку') +
+    btn('suggest', 'События для студентов') +
+    btn('suggest', 'Как считают рейтинг?') +
+    '</div></section>')
 }
 modal.addEventListener('close', () => {
   if (!modal.open) QubitAssistant.cancel()
@@ -564,37 +576,70 @@ function template() {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
-async function ask(q) {
+function openSection(section) {
+  if (section === 'events') {
+    form = {}
+    month = null
+  }
+  if (section === 'companies') query = ''
+  show(section)
+}
+const destinations = [
+  [/ваканс/, 'jobs'], [/стажиров/, 'internships'], [/портфоли/, 'portfolio'],
+  [/практик/, 'practice'], [/отклик/, 'responses'], [/календар|мероприят|событи/, 'events'],
+  [/рейтинг|компани/, 'companies'],
+]
+function ask(q) {
+  navigationId++
   const id = ++agentId
-  pop(
-    'Кубит',
-    '<div class="reaction"><qubit-agent state="thinking"></qubit-agent>' +
-      '<p role="status">Ищу совпадения…</p></div>' +
-      askForm(q, 'followup') +
-      '<div class="line suggestions">' +
-      btn('hint:0', 'События для школьников') +
-      btn('hint:1', 'Компании для студентов') +
-      btn('hint:2', 'Как считают рейтинг?') +
-      '</div><div id="answer"></div>',
-  )
-  const ans = $('#answer')
-  const face = modal.querySelector('qubit-agent')
-  const active = () => id === agentId && modal.open && ans.isConnected
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  modal.scrollTop = 0
-  $('#followup input').focus({ preventScroll: true })
-  $('#followup input').select()
+  const log = $('#answer')
+  const face = $('.hero qubit-agent')
+  $('.hero').classList.add('chatting')
+  $('#ask input').value = ''
+  const turn = document.createElement('article')
+  turn.className = 'turn'
+  turn.innerHTML = '<p class="question">' + esc(q) + '</p>'
+  log.append(turn)
+  const t = low(q)
+  // Carry only the local search category into a short follow-up.
+  const followup = /^(а |только |есть )?(удаленно|в офисе|гибрид|sql|javascript|python)[?.! ]*$/.test(t)
+  if (!followup) log.dataset.topic = t.match(/стажиров|ваканс/)?.[0] || ''
+  const route = /^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)
+    && destinations.find(([pattern]) => pattern.test(t))
+  if (route) {
+    const label = route[1] === 'responses' ? 'Мои отклики' : $('nav [data-a=' + route[1] + ']').textContent
+    turn.insertAdjacentHTML('beforeend', btn(route[1], label + ' ↗'))
+    log.scrollTop = log.scrollHeight
+    if (route[1] === 'events') grid = t.includes('календар')
+    openSection(route[1])
+    return
+  }
+  $('#ask input').focus({ preventScroll: true })
+  const { message, result, state } = answer(followup && log.dataset.topic ? log.dataset.topic + ' ' + t : t)
+  turn.insertAdjacentHTML('beforeend', '<p>' + message + '</p>' + result)
+  log.scrollTop = turn.offsetTop
+  scrollTo(0, 0)
+  const waiting = setTimeout(() => {
+    if (id === agentId && turn.isConnected) face.setAttribute('state', 'thinking')
+  }, 350)
   QubitAssistant.explain(q).then(text => {
-    if (!active() || !text) return
-    const note = document.createElement('p')
-    note.className = 'note'
-    note.textContent = text
-    ans.prepend(note)
+    clearTimeout(waiting)
+    if (id !== agentId || !turn.isConnected) return
+    if (text) {
+      const note = turn.querySelector('p + p')
+      note.textContent = text
+      note.className = 'note'
+    }
+    face.setAttribute('state', text ? 'focused' : state)
   })
-  if (!reduced) await pause(280)
-  if (!active()) return
-  let t = low(q),
-    aud = /школь|школ|класс/.test(t)
+}
+function answer(t) {
+  if (/^(привет|здравствуй(те)?|что (ты )?умеешь|помощь)[!?. ]*$/.test(t))
+    return { message: 'Могу найти стажировку, подобрать события или открыть раздел. Попробуй «Открой портфолио».', state: 'surprised', result: '' }
+  if (/^спасибо[!?. ]*$/.test(t)) return { message: 'Рад помочь!', state: 'happy', result: '' }
+  const positions = career.assist(t)
+  if (positions) return positions
+  const aud = /школь|школ|класс/.test(t)
       ? /школь|школ|кл\.|общеобразоват/
       : /студ|стажер/.test(t)
         ? /студ|поо|вуз/
@@ -631,7 +676,7 @@ async function ask(q) {
       .map(([c]) => coRow(c))
       .join('')
   } else {
-    if (!topic && aud.source === '.' && !future && !/мероприят|событи|месяц/.test(t))
+    if (!topic && aud.source === '.' && !future && !/календар|мероприят|событи|месяц/.test(t))
       found = found.filter((e) => has([e.title, e.org, e.desc], t))
     result = found.slice(0, 5).map(eventRow).join('')
     if (!result)
@@ -641,21 +686,15 @@ async function ask(q) {
         .map(coRow)
         .join('')
   }
-  result = career.assist(t) || result
-  const formula = result.includes('formula')
-  modal.querySelector('.reaction p').textContent = !result
-    ? 'Совпадений нет. Попробуем другой запрос?'
-    : formula ? 'Покажу, как складывается балл.' : 'Вот что удалось найти.'
-  ans.insertAdjacentHTML('beforeend', result || btn('events', 'Открыть весь календарь'))
-  const react = () => {
-    if (!active()) return
-    face.setAttribute('state', !result ? 'unsure' : formula ? 'focused' : 'happy')
-    if (!reduced) setTimeout(() => {
-      if (active()) face.setAttribute('state', 'listening')
-    }, 4000)
+  if (!result) return {
+    message: 'Ничего не нашёл. Укажи навык, например SQL, или напиши «Открой вакансии».',
+    state: 'unsure', result: '',
   }
-  if (reduced) react()
-  else setTimeout(react, 1800)
+  if (result.includes('data-a="formula"')) return {
+    message: 'Балл зависит от числа событий, их длительности и охвата. Веса показателей можно посмотреть в формуле.',
+    state: 'focused', result,
+  }
+  return { message: 'Вот что нашлось по запросу.', state: 'happy', result }
 }
 async function update(action, data = {}, note = 'Сохранено') {
   await call(action, data)
@@ -688,8 +727,7 @@ document.addEventListener('submit', async (e) => {
         notice('Заявка передана администратору')
         break
       case 'ask':
-      case 'followup':
-        if (b.q.trim()) await ask(b.q.trim())
+        if (b.q.trim()) ask(b.q.trim())
         break
       case 'filter':
         if (b.from && b.to && b.from > b.to) throw Error('Проверьте границы периода')
@@ -727,14 +765,19 @@ document.addEventListener('click', async (e) => {
   const [a, k] = target.dataset.a.split(':')
   try {
     switch (a) {
+      case 'focusChat':
+        $('#ask input').focus()
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !target.getAnimations().length)
+          target.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1)' }],
+            { duration: 260, easing: 'ease-out' })
+        break
       case 'home':
-        if (tab !== 'home') {
-          await load()
-          show('home')
-        }
+        navigationId++
+        if (tab !== 'home') show('home')
+        $('#ask input').focus({ preventScroll: true })
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          const image = $('.logo img')
-          image.getAnimations().forEach(animation => animation.cancel())
+          const image = $('header .logo img')
+          if (image.getAnimations().length) break
           image.animate(
             ['none', 'rotate(-3deg) scale(1.015)', 'rotate(2deg)', 'rotate(-0.7deg)', 'none']
               .map(transform => ({ transform, easing: 'ease-in-out' })),
@@ -744,7 +787,6 @@ document.addEventListener('click', async (e) => {
         break
       case 'close':
         modal.close()
-        agentId++
         break
       case 'register':
       case 'login':
@@ -774,13 +816,9 @@ document.addEventListener('click', async (e) => {
       case 'companies':
       case 'work':
         notice('')
-        await load()
-        if (a === 'events') {
-          form = {}
-          month = null
-        }
-        if (a === 'companies') query = ''
-        show(a)
+        const request = ++navigationId
+        await load(request)
+        if (request === navigationId) openSection(a)
         break
       case 'event': {
         const x = S.events.find((v) => v.id === +k)
@@ -934,11 +972,8 @@ document.addEventListener('click', async (e) => {
       case 'import':
         await update('import', { text: fileText }, 'Отправлено на модерацию')
         break
-      case 'intern':
-        show('internships')
-        break
-      case 'hint':
-        await ask(['События для школьников', 'Компании для студентов', 'Как считают рейтинг?'][+k])
+      case 'suggest':
+        ask(target.textContent)
         break
     }
   } catch (err) {

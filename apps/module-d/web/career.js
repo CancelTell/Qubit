@@ -75,8 +75,6 @@ const career = (() => {
   const all = () => [...read().manual, ...catalog]
   const get = (id) => all().find((j) => j.id === id)
   const example = (skill) => read().works.find((w) => low(w.skill) === low(skill))
-  const local =
-    '<small>Учебная сессия. Данные хранятся в этой вкладке до её закрытия. Используйте вымышленные примеры.</small>'
   const fieldText = (name, label, value = '', required = true) =>
     '<label>' +
     label +
@@ -104,7 +102,6 @@ const career = (() => {
       actions +
       '</div></div>' +
       body +
-      local +
       '</main>'
   }
   const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format)
@@ -117,7 +114,7 @@ const career = (() => {
     wrap(
       section === 'jobs' ? 'Вакансии' : 'Стажировки',
       btn('manual', 'Ввести требования вручную') + btn('responses', 'Мои отклики'),
-      '<div class="line"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
+      '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
         esc(search) +
         '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small class="criteria"><span>Омск</span><span>Без опыта</span></small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
     )
@@ -449,18 +446,30 @@ const career = (() => {
     else ({ practice, portfolio, responses })[tab]()
   }
   function assist(q) {
-    if (/портфоли/.test(q)) return btn('portfolio', 'Открыть портфолио')
-    if (/отклик/.test(q)) return btn('responses', 'Мои отклики')
-    if (/практик|проверить навык/.test(q)) return btn('practice', 'Открыть практику')
-    if (!/стажиров|ваканси/.test(q) || /мероприяти|событи|компани/.test(q)) return ''
+    const guide = (message, action, label) => ({ message, state: 'focused', result: btn(action, label) })
+    if (/портфоли/.test(q))
+      return guide('Добавь проект и опиши, какую часть работы ты сделал самостоятельно.', 'portfolio', 'Открыть портфолио')
+    if (/отклик/.test(q))
+      return guide('Здесь можно проверить черновики и отметить, какие отклики ты отправил.', 'responses', 'Мои отклики')
+    if (/практик|проверить навык/.test(q))
+      return guide('Выбери навык и попробуй решить задачу.', 'practice', 'Открыть практику')
+    if (!/стажиров|ваканс/.test(q) || /мероприяти|событи|компани/.test(q)) return null
     const category = q.includes('стажиров') ? 'internships' : 'jobs'
-    const word = q.match(/sql|javascript|тестир|аналитик|веб/)?.[0]
+    const word = q.match(/sql|javascript|python|тестир|аналитик|веб/)?.[0]
+    const workMode = q.match(/удален|гибрид|офис/)?.[0]
     const rows = all().filter(
-      (j) => j.section === category && (!word || has([j.skill, j.title, j.nice], word)),
+      (j) => j.section === category && (!word || has([j.skill, j.title, j.nice], word))
+        && (!workMode || has(j.format, workMode)),
     )
-    return rows.length
-      ? '<small>Карьерный раздел, учебные примеры и ваши записи</small>' + rows.map(link).join('')
-      : btn(category, 'Посмотреть все позиции')
+    if (!rows.length) return {
+      message: 'В подборке нет таких позиций. Посмотрим другие варианты?',
+      state: 'unsure', result: btn(category, 'Посмотреть все позиции'),
+    }
+    return {
+      message: category === 'internships' ? 'Подходящие стажировки' : 'Подходящие вакансии',
+      state: 'happy',
+      result: '<small>Учебные примеры и ваши записи</small>' + rows.map(link).join(''),
+    }
   }
   document.addEventListener('click', async (e) => {
     const target = e.target.closest('[data-a]')
