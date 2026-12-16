@@ -283,13 +283,29 @@ document.addEventListener('change',e=>{
     $('.hero qubit-agent').setAttribute('state','listening')
   }
 })
+// The dialog also receives clicks on its backdrop. Ignore padding and drags
+// that start inside a form and end outside the window.
+function onBackdrop(event) {
+  if (event.target !== modal) return false
+  const {left, right, top, bottom} = modal.getBoundingClientRect()
+  return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom
+}
+let pressedBackdrop = false
+modal.addEventListener('pointerdown', event => {
+  pressedBackdrop = event.isPrimary && event.button === 0 && onBackdrop(event)
+})
+modal.addEventListener('click', event => {
+  if (pressedBackdrop && onBackdrop(event)) modal.close()
+  pressedBackdrop = false
+})
+
 function pop(title, html) {
   modal.innerHTML =
-    '<div class="stack"><div class="between"><h2>' +
+    '<div class="stack"><div class="dialog-head"><h2>' +
     esc(title) +
-    '</h2>' +
-    btn('close', 'Закрыть', 'bare') +
-    '</div>' +
+    '</h2><button type="button" class="dialog-close" data-a="close" aria-label="Закрыть">' +
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
+    '</button></div>' +
     html +
     '<div class="err" role="alert"></div></div>'
   if (!modal.open) modal.showModal()
