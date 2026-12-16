@@ -51,3 +51,14 @@ test('SQL на других ключах и пустых данных',async()=>
  assert.equal(verify('SELECT DISTINCT doc_id FROM archive'),false)
  assert.equal(verify('DROP TABLE archive'),false)
 })
+
+test('Публичный помощник возвращает текст без вызова инструментов',async()=>{
+ const api=createProvider({AI_PROVIDER:'gigachat',AI_ENABLED:'true',AI_MODEL:'fixture',GIGACHAT_SCOPE:'GIGACHAT_API_PERS',GIGACHAT_AUTH_KEY:'fixture'},async (url,req)=>{
+   if(url.includes('oauth'))return Response.json({access_token:'t',expires_at:Date.now()+1000000})
+   const body=JSON.parse(req.body)
+   assert.equal(body.functions,undefined)
+   assert.equal(body.messages[1].content,'Как начать?')
+   return Response.json({choices:[{message:{content:' Начни с SQL. '}}]})
+ })
+ assert.equal(await api.answer('Как начать?','SQL'),'Начни с SQL.')
+})

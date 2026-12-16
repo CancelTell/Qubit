@@ -263,7 +263,7 @@ const entry = (() => {
     }
     if (!reduced) {
       const nodes = document.querySelectorAll(
-        'header nav button,header .actions,.hero h1,.hero form,.hero .line,.hero svg,.hero qubit-agent',
+        'header nav button,header .actions,.hero h1,.hero form,.hero .line,.hero > svg,.hero qubit-agent',
       )
       const sequence = [...nodes].sort(
         (a, b) => Number(a.tagName === 'svg') - Number(b.tagName === 'svg'),
