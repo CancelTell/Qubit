@@ -1,32 +1,42 @@
-// Tests the private assistant on the configured production site only.
+// Two fresh visitors, no owner credentials. Each successful run uses two Sol turns.
 import assert from 'node:assert/strict'
-const password=process.env.QUBIT_ADMIN_PASSWORD
-if(!password)throw Error('Для проверки нужен QUBIT_ADMIN_PASSWORD в окружении')
-let cookie=''
-async function post(path,body={}) {
-  const response=await fetch('https://dimamoora.ru/cubit/api/'+path,{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(55000),
-    headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
-  })
-  const value=response.headers.get('set-cookie')
-  if(value)cookie=value.split(';')[0]
-  return response
+
+function visitor(){
+  let cookie=''
+  return async (path,body={})=>{
+    const response=await fetch('https://dimamoora.ru/cubit/api/'+path,{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(55000),
+      headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
+    })
+    const value=response.headers.get('set-cookie')
+    if(value)cookie=value.split(';')[0]
+    return response
+  }
 }
-const query=()=>post('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId:crypto.randomUUID(),message:'Объясни в одном предложении, что такое SQL.',allowAI:true})
-const guest=await post('state')
-assert.equal((await guest.json()).ai,'disabled')
-assert.equal((await query()).status,403)
-assert.equal((await post('login',{login:'admin',password})).status,200)
+const a=visitor(),b=visitor()
+const turn=(post,message,screen='home')=>post('v1/assistant/turn',{
+  conversationId:'presentation',requestId:'same',message,screen,allowAI:true
+})
+for(const post of [a,b]){
+  const guest=await (await post('state')).json()
+  assert.ok(['configured','verified'].includes(guest.ai))
+  assert.ok(!guest.user && !guest.users && !guest.log)
+  assert.equal((await post('v1/profile')).status,403)
+}
 try{
-  const result=await (await query()).json()
+  const [answer,practice]=await Promise.all([
+    turn(a,'Объясни в одном предложении, что такое SQL.'),
+    turn(b,'Сначала хочу изучить тестирование, затем SQL.','practice')
+  ])
+  assert.equal(answer.status,200)
+  assert.equal(practice.status,200)
+  const result=await answer.json(),plan=await practice.json()
   assert.equal(result.mode,'ai')
   assert.match(result.text,/SQL|данны|запрос/i)
-  assert.doesNotMatch(JSON.stringify(result),/cookie|auth\.json|bearer|session_id|@openai/i)
-  const plan=await (await post('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId:crypto.randomUUID(),
-    message:'Сначала хочу изучить тестирование, затем SQL.',screen:'practice',allowAI:true})).json()
+  assert.ok(!/cookie|auth\.json|bearer|session_id|@openai/i.test(JSON.stringify([result,plan])))
   assert.equal(plan.mode,'ai')
   assert.deepEqual(plan.topics,['qa','sql'])
-  console.log('Гостю отказано. Получены ответ и план практики от Sol через API Qubit.')
+  console.log('Два гостевых сеанса одновременно получили ответ и план от Sol. Профиль закрыт.')
 }finally{
-  assert.equal((await post('logout')).status,200)
+  await Promise.all([a('logout'),b('logout')])
 }

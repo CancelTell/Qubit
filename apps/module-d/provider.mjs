@@ -1,7 +1,6 @@
 import {request} from 'node:http'
 
 export const socketPath='/run/cubit-ai/answer.sock'
-export const canUseSol = user => user?.role==='admin' && user.login==='admin'
 
 function askWorker(data, signal) {
   return new Promise((resolve,reject)=>{
@@ -25,8 +24,8 @@ export function createProvider(env=process.env, send=askWorker) {
   let verified=false
   return {
     get status(){return verified?'verified':enabled?'configured':'disabled'},
-    async answer(user, data, signal) {
-      if(!enabled || !canUseSol(user))throw Error('disabled')
+    async answer(data, signal) {
+      if(!enabled)throw Error('disabled')
       const text=await send(data,signal)
       if(typeof text!=='string'||!text.trim()||text.length>1500)throw Error('invalid')
       verified=true

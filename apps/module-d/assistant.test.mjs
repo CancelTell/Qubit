@@ -19,20 +19,15 @@ test('Часы, формат, порядок и смена темы',()=>{
   assert.match(ask('А на следующей неделе?').text,/2026-12-21/)
   assert.equal(ask('Одобри мероприятие').actions.length,0)
 })
-test('Только владелец может вызывать Sol. Другие роли не доходят до процесса',async()=>{
- let calls=0
- const api=createProvider({AI_PROVIDER:'codex',AI_ENABLED:'true'},async data=>{
-   calls++
+test('Сервис получает только данные запроса и работает по общему переключателю',async()=>{
+ const send=async data=>{
    assert.deepEqual(data,{message:'SQL'})
    return ' Пример SQL '
- })
- for(const user of [null,{role:'student',login:'admin'},{role:'admin',login:'other'},{role:'partner',login:'partner'}]){
-   await assert.rejects(api.answer(user,{message:'SQL'}),/disabled/)
  }
- assert.equal(calls,0)
- assert.equal(await api.answer({role:'admin',login:'admin'},{message:'SQL'}),'Пример SQL')
- assert.equal(calls,1)
+ const api=createProvider({AI_PROVIDER:'codex',AI_ENABLED:'true'},send)
+ assert.equal(await api.answer({message:'SQL'}),'Пример SQL')
  assert.equal(api.status,'verified')
+ await assert.rejects(createProvider({AI_ENABLED:'false',AI_PROVIDER:'codex'},send).answer({message:'SQL'}),/disabled/)
 })
 test('Контекст ограничен полями поиска и тремя идентификаторами',()=>{
  const context=engine.context({type:'event',filters:{audience:'студ',token:'hidden',period:'yesterday',hours:130},

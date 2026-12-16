@@ -128,7 +128,10 @@ globalThis.QubitPath = (() => {
           suggest(list,list.length?'Sol предлагает начать с блока «'+blocks[list[0]].title+'». Можно изменить выбор.':
             'Sol не нашёл подходящих блоков. Уточните цель или выберите навык вручную.')
         }catch(err){
-          if(form.isConnected&&!controller.signal.aborted)notice(solError(err))
+          if(form.isConnected&&!controller.signal.aborted){
+            face.setAttribute('state','unsure')
+            notice(solError(err))
+          }
         }finally{
           if(pendingTurn?.requestId===requestId)pendingTurn=null
           if(face.getAttribute('state')==='thinking')face.setAttribute('state','listening')
@@ -136,7 +139,10 @@ globalThis.QubitPath = (() => {
           submit.textContent='Подобрать с Sol'
         }
       }
-      form.elements.goal.oninput=e=>e.target.setCustomValidity('')
+      form.elements.goal.oninput=e=>{
+        e.target.setCustomValidity('')
+        if(!pendingTurn)form.querySelector('qubit-agent').setAttribute('state',e.target.value.trim()?'focused':'listening')
+      }
       $('[data-a=starter]').onclick=()=>{
         form.elements.goal.value=''
         form.elements.goal.setCustomValidity('')

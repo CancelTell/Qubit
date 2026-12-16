@@ -12,6 +12,11 @@ fs.mkdirSync('dist/proof',{recursive:true})
 try{
 for(const width of [1440,320]){
  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'})
+ // Exercise catalog-only builds independently of the visitor role.
+ await page.route('**/api/state',async route=>{
+   const response=await route.fetch()
+   await route.fulfill({response,json:{...await response.json(),ai:'disabled'}})
+ })
  const errors=[]
  page.setDefaultTimeout(7500)
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
@@ -123,16 +128,28 @@ for(const width of [1440,320]){
  console.log('Chrome',width,'OK')
  await page.close()
 }
-// Signed-in flow: no synthesized answer while waiting, after a cancel, or on an error.
-const page=await browser.newPage({reducedMotion:'reduce'})
+// The same interface calls Sol for guests and signed-in accounts.
+for(const role of ['guest','admin']){
+const width=role==='guest'?375:1440
+const page=await browser.newPage({viewport:{width,height:812},reducedMotion:'reduce'})
 page.setDefaultTimeout(7500)
 const errors=[]
 page.on('pageerror',err=>errors.push(err.message))
 await page.goto(base)
-await page.fill('#login [name=login]','admin')
-await page.fill('#login [name=password]','Qubit12-admin')
-await page.click('#login .dark')
+if(role==='guest')await page.click('[data-a=guest]')
+else{
+ await page.fill('#login [name=login]',role)
+ await page.fill('#login [name=password]','Qubit12-'+role)
+ await page.click('#login .dark')
+}
 await page.waitForSelector('#ask textarea[placeholder="Спросить Sol"]')
+assert.equal(await page.locator('#consentAI').count(),0)
+assert.equal(await page.locator('[data-a=work]').count(),role==='guest'?0:1)
+assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+await page.screenshot({path:'dist/proof/sol-'+role+'.png'})
+const cube=page.locator('.hero qubit-agent')
+await page.fill('#ask textarea','SQL')
+await page.waitForSelector('.hero qubit-agent[data-playing=focused]')
 let release
 const pause=new Promise(r=>{release=r})
 const requests=[]
@@ -152,6 +169,7 @@ const submit=async q=>{
 }
 await submit('События для школьников')
 await page.waitForSelector('.thinking')
+await page.waitForSelector('.hero qubit-agent[data-playing=thinking]')
 assert.equal(await page.locator('#answer .row').count(),0)
 const cancel=page.waitForRequest('**/v1/assistant/cancel')
 await submit('Как считают рейтинг?')
@@ -164,6 +182,8 @@ await submit('Ошибка')
 await page.waitForSelector('[data-a=retrySol]')
 assert.match(await page.locator('.turn:last-child').innerText(),/Sol не ответил/)
 assert.equal(requests.at(-1).recent.length,1)
+await page.waitForSelector('.hero qubit-agent[data-playing=unsure]')
+assert.equal(await cube.getAttribute('state'),'unsure')
 await submit('Составь план практики по веб-разработке и данным')
 await page.waitForSelector('[data-a="block:1"][aria-pressed=true]')
 assert.equal(await page.innerText('[data-a="block:0"] i'),'2')
@@ -171,5 +191,9 @@ assert.ok(requests.every(x=>x.allowAI===true))
 assert.equal(requests.at(-1).screen,'practice')
 assert.equal(requests.at(-1).recent,undefined)
 assert.deepEqual(errors,[])
-console.log('Sol · отмена, ошибка без подмены, контекст и план проверены')
+assert.equal(await page.locator('#goalForm button[type=submit]').innerText(),'Подобрать с Sol')
+assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+console.log(role,'· Sol, отмена, ошибка без подмены, контекст и план проверены')
+await page.close()
+}
 }finally{await browser.close();server.kill()}

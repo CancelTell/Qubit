@@ -20,6 +20,7 @@
         </style>`
     }
     connectedCallback() {
+      if(document.documentElement.hasAttribute('data-qubit-paused'))this.setAttribute('paused','')
       this.motion.addEventListener('change', this.render)
       this.render()
     }

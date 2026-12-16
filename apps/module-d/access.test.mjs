@@ -11,7 +11,7 @@ test('Права, импорт, повтор, отклонение и сохра
   const port = 35000 + (process.pid % 20000)
   const run = async () => {
     const p = spawn(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], {
-      env: { ...process.env, PORT: port, QUBIT_DATA: join(tmp, 'test.sqlite') },
+      env: { ...process.env, PORT: port, AI_PROVIDER:'codex', AI_ENABLED:'true', QUBIT_DATA: join(tmp, 'test.sqlite') },
     })
     await once(p.stdout, 'data')
     return p
@@ -37,9 +37,15 @@ test('Права, импорт, повтор, отклонение и сохра
   const s = await req('guest', 'state')
   assert.equal(s.events.length, 17)
   assert.equal(s.users, undefined)
+  assert.equal(s.ai,'configured')
+  assert.equal(s.reg,undefined)
+  await req('guest','v1/profile',{},403)
   for (const role of ['admin', 'partner', 'moderator'])
     await req(role, 'login', { login: role, password: 'Qubit12-' + role })
-  for (const role of ['admin', 'moderator', 'guest']) await req(role, 'import', {}, 403)
+  await req('admin','create',{login:'student',password:'Qubit12-student',role:'student'})
+  await req('student','login',{login:'student',password:'Qubit12-student'})
+  for (const role of ['admin','partner','moderator','student']) assert.equal((await req(role,'state')).ai,s.ai)
+  for (const role of ['admin', 'moderator', 'guest','student']) await req(role, 'import', {}, 403)
   await req('partner', 'edit', {}, 403)
   await req('guest', 'weights', {}, 403)
   await req('admin', 'weights', { values: [1] }, 400)

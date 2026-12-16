@@ -6,7 +6,7 @@ import fs from 'node:fs'
 fs.mkdirSync('dist', { recursive: true })
 const port = 3555
 const server = spawn(process.execPath, ['apps/module-d/server.mjs'], {
-  env: { ...process.env, PORT: port, QUBIT_MODE: 'test', QUBIT_DATA: ':memory:' },
+  env: { ...process.env, PORT: port, QUBIT_MODE: 'test', AI_ENABLED: 'false', QUBIT_DATA: ':memory:' },
 })
 await once(server.stdout, 'data')
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -231,6 +231,18 @@ try {
   await page.locator('#options .choice').last().click()
   assert.ok(await page.locator('#position h2').evaluate(h=>h.getBoundingClientRect().bottom<=innerHeight))
   await click('home')
+  await page.evaluate(()=>{
+    const key='qubit-ui/'+JSON.stringify([null,false])
+    localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),pause:true}))
+  })
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await click('practice')
+  await page.waitForSelector('.practice')
+  await click('changePlan')
+  await page.waitForSelector('#goalForm qubit-agent[paused]')
+  await page.waitForFunction(()=>document.querySelector('#goalForm qubit-agent').shadowRoot.querySelector('img')?.currentSrc.endsWith('.png'))
+  await click('home')
+  await page.emulateMedia({reducedMotion:'reduce'})
   await ask('Составь план практики по тестированию и JavaScript')
   await page.waitForSelector('#practiceBuilder')
   assert.equal(await page.innerText('[data-a="block:2"] i'),'1')

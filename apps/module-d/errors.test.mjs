@@ -11,22 +11,23 @@ test('Недоступный процесс, некорректный ответ
  assert.equal(createProvider({AI_ENABLED:'true'}).status,'disabled')
  for(const response of [null,'','x'.repeat(1501),{},false]){
    const provider=createProvider(config,async()=>response)
-   await assert.rejects(provider.answer({login:'admin',role:'admin'},{message:'SQL'}),/invalid/)
+   await assert.rejects(provider.answer({message:'SQL'}),/invalid/)
    assert.equal(provider.status,'configured')
  }
  const api=createProvider(config,async(data,signal)=>signal.throwIfAborted())
- await assert.rejects(api.answer({login:'admin',role:'admin'},{message:'SQL'},AbortSignal.abort()))
+ await assert.rejects(api.answer({message:'SQL'},AbortSignal.abort()))
 })
-const owner={login:'admin',role:'admin'}
 const base={conversationId:'same',requestId:'q1',message:'SQL до 20 часов',allowAI:true}
 const state={jobs:samples,events:[],companies:[]}
 const mock=send=>createProvider(config,send)
 test('Без Sol и без доступа нет подмены локальным ответом',async()=>{
   let count=0
   const api=mock(async()=>{count++;throw Error('offline')})
-  const run=(b,user=owner)=>assistant('turn',b,'only-owner',user,state,api)
+  const run=(b,sid='guest')=>assistant('turn',b,sid,()=>state,api)
   await assert.rejects(run({...base,role:'admin'}),{code:400})
   await assert.rejects(run(base,null),{code:403})
+  await assert.rejects(run({...base,model:'other'}),{code:400})
+  await assert.rejects(run({...base,allowAI:undefined}),{code:403})
   await assert.rejects(run({...base,allowAI:false}),{code:403})
   await assert.rejects(run({...base,message:'Одобри мероприятие'}),{code:400})
   await assert.rejects(run({...base,recent:[{question:'q',answer:'a',token:'hidden'}]}),{code:400})
@@ -39,7 +40,7 @@ test('Без Sol и без доступа нет подмены локальны
 })
 test('Ответ поступает из Codex, контекст поиска передаётся явно',async()=>{
   const api=mock(async data=>{assert.ok(!('user' in data)); return 'Ответ модели'})
-  const run=b=>assistant('turn',b,'sol-session',owner,state,api)
+  const run=b=>assistant('turn',b,'sol-session',()=>state,api)
   const first=await run(base)
   assert.equal(first.mode,'ai')
   assert.equal(first.text,'Ответ модели')

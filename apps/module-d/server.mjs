@@ -3,7 +3,7 @@ import {verify} from './practice.mjs'
 import {withInternships,projection} from './examples.mjs'
 import './web/settings.js'
 const confirmations=new Map()
-import {assistant,diagnostic,availability} from './turn.mjs'
+import {assistant,diagnostic} from './turn.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -167,7 +167,7 @@ function api(path, user, sid, b) {
       day: today(),
       jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : withInternships(catalog()),
       projection: s.demo ? null : projection(list,pub,w),
-      ai: availability(user),
+      ai: diagnostic(),
       events: pub.map(({ owner, ...e }) => e),
       companies,
       weights: w,
@@ -405,7 +405,12 @@ const server = http
           authHits.set(key,(authHits.get(key)||0)+1)
           if(authHits.get(key)>20)fail('Повторите через минуту',429)
         }
-        const result=path.startsWith('v1/assistant/')?await assistant(path.slice(13),b,sid,user,api('state',null,sid,{})):api(path,user,sid,b)
+        let result
+        if(path.startsWith('v1/assistant/')){
+          const client=new AbortController()
+          res.once('close',()=>{if(!res.writableEnded)client.abort()})
+          result=await assistant(path.slice(13),b,sid,()=>api('state',null,sid,{}),undefined,client.signal)
+        }else result=api(path,user,sid,b)
         await storage?.flush()
         if ('cookie' in result) {
           if(native)res.setHeader('X-Qubit-Session',result.cookie)

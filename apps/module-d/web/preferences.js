@@ -31,6 +31,7 @@ const preferences=(()=>{
    root.classList.toggle('largeText',p.scale>110)
    root.classList.toggle('still',p.still)
    root.style.setProperty('--scale',p.scale/100)
+   root.toggleAttribute('data-qubit-paused',p.pause||p.still)
    document.querySelectorAll('qubit-agent').forEach(el=>el.toggleAttribute('paused',p.pause||p.still))
    if(!$('nav'))return
    const nav=$('nav')
