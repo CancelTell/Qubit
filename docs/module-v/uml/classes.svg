@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 802" style="display:block;width:100%;font-family:Arial,sans-serif">
+<title>Классы и кратности связей в целевой модели Qubit</title>
+<rect x="0" y="0" width="860" height="802" fill="white" stroke="none" stroke-width="1.6"/>
+<rect x="38" y="6" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="38" y="6" width="204" height="34" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="140" y="29.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Источник</text>
+<text x="48" y="63.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">код</text>
+<text x="48" y="83.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">способ доступа</text>
+<text x="48" y="103.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">лимит запросов</text>
+<path d="M38 114h204" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="48" y="135.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">проверитьДоступ()</text>
+<rect x="318" y="6" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="318" y="6" width="204" height="34" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text x="420" y="29.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Вакансия</text>
+<text x="328" y="63.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">внешний код, URL</text>
+<text x="328" y="83.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">статус, дата сверки</text>
+<text x="328" y="103.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">город, роль, график</text>
+<path d="M318 114h204" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="328" y="135.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">обновить()</text>
+<rect x="598" y="6" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="598" y="6" width="204" height="34" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="700" y="29.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Требование</text>
+<text x="608" y="63.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">исходный текст</text>
+<text x="608" y="83.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">вид, обязательность</text>
+<text x="608" y="103.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">значение</text>
+<path d="M598 114h204" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="608" y="135.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">сопоставить()</text>
+<rect x="38" y="208" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="38" y="208" width="204" height="34" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text x="140" y="231.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Студент</text>
+<text x="48" y="265.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">код владельца</text>
+<text x="48" y="285.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">направление</text>
+<text x="48" y="305.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">код участника [0..1]</text>
+<path d="M38 316h204" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="48" y="337.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">выбратьПример()</text>
+<rect x="318" y="208" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="318" y="208" width="204" height="34" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="420" y="231.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Отклик</text>
+<text x="328" y="265.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">текст черновика</text>
+<text x="328" y="285.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">время начала</text>
+<text x="328" y="305.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">учебный признак</text>
+<path d="M318 316h204" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="328" y="337.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">подтвердить()</text>
+<rect x="598" y="208" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="598" y="208" width="204" height="34" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text x="700" y="231.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Событие</text>
+<text x="608" y="280.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">код события</text>
+<text x="608" y="300.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">вид, дата</text>
+<text x="608" y="320.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">источник сведений</text>
+<rect x="38" y="410" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="38" y="410" width="204" height="34" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="140" y="433.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Пример</text>
+<text x="48" y="467.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">навык</text>
+<text x="48" y="487.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">задача проекта</text>
+<text x="48" y="507.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">дата создания</text>
+<path d="M38 518h204" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="48" y="539.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">создатьВерсию()</text>
+<rect x="318" y="410" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="318" y="410" width="204" height="34" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text x="420" y="433.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Снимок примера</text>
+<text x="328" y="482.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">номер версии</text>
+<text x="328" y="502.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">копия материала</text>
+<text x="328" y="522.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">дата выбора</text>
+<rect x="598" y="410" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="598" y="410" width="204" height="34" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="700" y="433.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Задание</text>
+<text x="608" y="482.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">вид, условие</text>
+<text x="608" y="502.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">набор данных</text>
+<text x="608" y="522.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">основание выбора</text>
+<rect x="38" y="612" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="38" y="612" width="204" height="34" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text x="140" y="635.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Версия примера</text>
+<text x="48" y="669.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">номер, личный вклад</text>
+<text x="48" y="689.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">результат, проверка</text>
+<text x="48" y="709.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">доступ</text>
+<path d="M38 720h204" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="48" y="741.78" font-size="17" font-weight="400" text-anchor="start" fill="#145c64">отозватьДоступ()</text>
+<rect x="318" y="612" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="318" y="612" width="204" height="34" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="420" y="635.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Попытка</text>
+<text x="328" y="684.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">код работы</text>
+<text x="328" y="704.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">решение, пояснение</text>
+<text x="328" y="724.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">дата сдачи</text>
+<rect x="598" y="612" width="204" height="140" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<rect x="598" y="612" width="204" height="34" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text x="700" y="635.12" font-size="18" font-weight="700" text-anchor="middle" fill="#172d40">Оценка</text>
+<text x="608" y="684.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">балл, дата</text>
+<text x="608" y="704.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">версия шкалы</text>
+<text x="608" y="724.78" font-size="17" font-weight="400" text-anchor="start" fill="#172d40">комментарий</text>
+<path d="M242 76h76" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="259" y="67.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="300" y="67.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M522 76h76" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="539" y="67.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="580" y="67.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M242 278h76" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="259" y="269.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="300" y="269.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M522 278h76" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="539" y="269.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="580" y="269.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M522 682h76" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="539" y="673.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="580" y="673.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..1</text>
+<path d="M420 146v62" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="441" y="166.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="441" y="198.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M140 348v62" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="161" y="368.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="161" y="400.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M420 348v62" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="441" y="368.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="441" y="400.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M140 550v62" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="161" y="570.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="161" y="602.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1..*</text>
+<path d="M318 480H280V568H206V612" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="296" y="470.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<text x="221" y="601.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<path d="M598 480H558V568H466V612" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="578" y="470.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="489" y="601.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M802 76H849V480H802" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="824" y="65.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..1</text>
+<text x="824" y="502.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+<path d="M38 278H10V792H420V752" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="24" y="265.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">1</text>
+<text x="444" y="775.44" font-size="16" font-weight="700" text-anchor="middle" fill="#145c64">0..*</text>
+</svg>

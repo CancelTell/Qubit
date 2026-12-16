@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 754" style="display:block;width:100%;font-family:Arial,sans-serif">
+<title>Прецеденты Qubit и внешние участники З1–З6</title>
+<rect x="0" y="0" width="840" height="754" fill="white" stroke="none" stroke-width="1.6"/>
+<rect x="127" y="5" width="586" height="742" fill="#f9fbfc" stroke="#172d40" stroke-width="1.6"/>
+<text x="420" y="37.14" font-size="21" font-weight="700" text-anchor="middle" fill="#172d40">Qubit</text>
+<circle cx="49" cy="370" r="11" stroke="#172d40" stroke-width="2" fill="white"/>
+<path d="M49 381v28l-17 20m17 -20l17 20M27 390h44" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="42" y="453.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Студент</text>
+<path d="M71 390L148 91" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="277" cy="91" rx="129" ry="41" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="277" y="86.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З1  Ввести требования</text>
+<text x="277" y="106.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">вручную</text>
+<path d="M71 390L148 191" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="277" cy="191" rx="129" ry="41" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="277" y="186.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З2  Описать вклад</text>
+<text x="277" y="206.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">и управлять доступом</text>
+<path d="M71 390L148 291" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="277" cy="291" rx="129" ry="41" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="277" y="286.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З3  Сопоставить пример</text>
+<text x="277" y="306.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">с требованиями</text>
+<path d="M71 390L148 391" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="277" cy="391" rx="129" ry="41" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="277" y="386.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З4  Проверить черновик</text>
+<text x="277" y="406.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">и открыть вакансию</text>
+<path d="M71 390L148 491" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="277" cy="491" rx="129" ry="41" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="277" y="486.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З4  Подтвердить</text>
+<text x="277" y="506.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">отправку отклика</text>
+<path d="M71 390L148 591" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="277" cy="591" rx="129" ry="41" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="277" y="586.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З5  Выбрать практику</text>
+<text x="277" y="606.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">или сдать новую задачу</text>
+<path d="M71 390L148 691" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="277" cy="691" rx="129" ry="41" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text x="277" y="686.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З6  Отметить ответ</text>
+<text x="277" y="706.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">или фактический выход</text>
+<rect x="726" y="58" width="110" height="66" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="781" y="86.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">«actor»</text>
+<text x="781" y="106.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Источник</text>
+<path d="M726 91L692 91" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="563" cy="91" rx="129" ry="41" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="563" y="86.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З1  Обновить каталог</text>
+<text x="563" y="106.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">по расписанию</text>
+<circle cx="778" cy="180" r="11" stroke="#172d40" stroke-width="2" fill="white"/>
+<path d="M778 191v28l-17 20m17 -20l17 20M756 200h44" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="778" y="263.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Разработчик</text>
+<path d="M756 200L692 191" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="563" cy="191" rx="129" ry="41" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="563" y="186.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З1  Настроить импорт</text>
+<text x="563" y="206.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">вакансий</text>
+<circle cx="778" cy="343" r="11" stroke="#172d40" stroke-width="2" fill="white"/>
+<path d="M778 354v28l-17 20m17 -20l17 20M756 363h44" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="778" y="426.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Методист</text>
+<path d="M756 363L692 291" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="563" cy="291" rx="129" ry="41" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="563" y="286.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З2  Проверить полноту</text>
+<text x="563" y="306.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">карточек вклада</text>
+<path d="M756 363L692 391" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="563" cy="391" rx="129" ry="41" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="563" y="396.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З5  Оценить подсказку</text>
+<path d="M756 363L692 491" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="563" cy="491" rx="129" ry="41" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="563" y="486.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З5  Проверить решение</text>
+<text x="563" y="506.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">на новых данных</text>
+<circle cx="778" cy="574" r="11" stroke="#172d40" stroke-width="2" fill="white"/>
+<path d="M778 585v28l-17 20m17 -20l17 20M756 594h44" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="778" y="657.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Аналитик</text>
+<path d="M756 594L692 591" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="563" cy="591" rx="129" ry="41" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="563" y="586.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З3  Сверить разметку</text>
+<text x="563" y="606.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">с объявлением</text>
+<path d="M756 594L692 691" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<ellipse cx="563" cy="691" rx="129" ry="41" fill="white" stroke="#172d40" stroke-width="1.6"/>
+<text x="563" y="686.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">З6  Сравнить группы</text>
+<text x="563" y="706.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">по кодам участников</text>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 894" style="display:block;width:100%;font-family:Arial,sans-serif">
+<title>От импорта вакансии до подтверждения отправки</title>
+<rect x="0" y="0" width="840" height="894" fill="white" stroke="none" stroke-width="1.6"/>
+<rect x="5" y="4" width="156" height="56" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="83" y="37.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Студент</text>
+<path d="M83 60V889" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<rect x="230" y="4" width="156" height="56" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="308" y="27.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Qubit</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="308" y="47.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Подбор и отклик</text>
+<path d="M308 60V889" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<rect x="455" y="4" width="156" height="56" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="533" y="27.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Qubit</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="533" y="47.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Каталог</text>
+<path d="M533 60V889" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<rect x="680" y="4" width="156" height="56" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="758" y="27.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Площадка</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="758" y="47.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">вакансий</text>
+<path d="M758 60V889" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<path d="M533 96H758" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M747 91L758 96L747 101Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="645.5" y="86.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Запросить изменения</text>
+<rect x="13" y="110" width="814" height="311" fill="none" stroke="#145c64" stroke-width="1.6"/>
+<path d="M13 110h61v18l-10 10H13Z" stroke="#145c64" fill="#e6f3f2" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="42" y="129.78" font-size="17" font-weight="700" text-anchor="middle" fill="#145c64">alt</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="131.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[импорт успешен]</text>
+<path d="M13 319H827" stroke="#145c64" stroke-width="1.7" fill="none" stroke-dasharray="8 5"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="340.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[сбой импорта]</text>
+<path d="M758 161H533" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M544 156L533 161L544 166" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="645.5" y="151.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Объявление и ключ</text>
+<path d="M105 172h617l13 13v21H105Z m617 0v13h13" fill="#eef2f6" stroke="#879aa6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="194.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Каталог обновляет вакансию по паре «источник, внешний код».</text>
+<path d="M83 242H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 237L308 242L297 247Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="232.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Выбрать стажировку</text>
+<path d="M308 271H533" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M522 266L533 271L522 276Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="261.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Получить требования</text>
+<path d="M533 305H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M319 300L308 305L319 310" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="295.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Текст, условия, дата</text>
+<path d="M105 348h617l13 13v21H105Z m617 0v13h13" fill="#eef2f6" stroke="#879aa6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="370.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Каталог скрывает неподтверждённые записи до новой сверки.</text>
+<path d="M83 411H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 406L308 411L297 416Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="401.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Ввести требования</text>
+<path d="M83 478H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 473L308 478L297 483Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="448.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Сопоставить с версией</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="468.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">SQL-запроса</text>
+<path d="M308 532H83" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M94 527L83 532L94 537" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="502.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">SQL — есть пример</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="522.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Docker — нет примера</text>
+<path d="M83 567H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 562L308 567L297 572Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="557.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Выбрать материалы</text>
+<path d="M308 605H83" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M94 600L83 605L94 610" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="595.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Черновик и ссылка</text>
+<path d="M105 618h617l13 13v21H105Z m617 0v13h13" fill="#eef2f6" stroke="#879aa6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="640.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Студент сверяет текст и состав снимков перед переходом.</text>
+<path d="M83 687H758" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M747 682L758 687L747 692Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="677.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Открыть страницу вакансии</text>
+<rect x="13" y="703" width="814" height="179" fill="none" stroke="#145c64" stroke-width="1.6"/>
+<path d="M13 703h61v18l-10 10H13Z" stroke="#145c64" fill="#e6f3f2" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="42" y="722.78" font-size="17" font-weight="700" text-anchor="middle" fill="#145c64">alt</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="724.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[студент отправляет отклик и подтверждает его]</text>
+<path d="M13 807H827" stroke="#145c64" stroke-width="1.7" fill="none" stroke-dasharray="8 5"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="828.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[подтверждения нет]</text>
+<path d="M83 763H758" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M747 758L758 763L747 768Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="753.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Отправить отклик на площадке</text>
+<path d="M83 795H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 790L308 795L297 800Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="785.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Подтвердить отправку</text>
+<path d="M105 836h617l13 13v21H105Z m617 0v13h13" fill="#eef2f6" stroke="#879aa6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="858.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Qubit не фиксирует отправку. Практика доступна.</text>
+</svg>

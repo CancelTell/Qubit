@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 831" style="display:block;width:100%;font-family:Arial,sans-serif">
+<title>Тренировка, отдельная проверка и учёт исходов</title>
+<rect x="0" y="0" width="840" height="831" fill="white" stroke="none" stroke-width="1.6"/>
+<rect x="5" y="4" width="156" height="56" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="83" y="37.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Студент</text>
+<path d="M83 60V826" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<rect x="230" y="4" width="156" height="56" fill="#e6f3f2" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="308" y="37.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Qubit</text>
+<path d="M308 60V826" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<rect x="455" y="4" width="156" height="56" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="533" y="37.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Методист</text>
+<path d="M533 60V826" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<rect x="680" y="4" width="156" height="56" fill="#eef2f6" stroke="#172d40" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="758" y="37.78" font-size="17" font-weight="700" text-anchor="middle" fill="#172d40">Аналитик</text>
+<path d="M758 60V826" stroke="#778694" stroke-width="1.7" fill="none" stroke-dasharray="7 5"/>
+<path d="M83 97H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 92L308 97L297 102Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="87.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Запросить тренировку</text>
+<rect x="13" y="110" width="814" height="166" fill="none" stroke="#145c64" stroke-width="1.6"/>
+<path d="M13 110h61v18l-10 10H13Z" stroke="#145c64" fill="#e6f3f2" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="42" y="129.78" font-size="17" font-weight="700" text-anchor="middle" fill="#145c64">alt</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="131.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[студент приложил отзыв]</text>
+<path d="M13 192H827" stroke="#145c64" stroke-width="1.7" fill="none" stroke-dasharray="8 5"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="213.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[отзыва нет]</text>
+<path d="M308 180H83" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M94 175L83 180L94 185" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="170.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Задание по отзыву</text>
+<path d="M308 264H83" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M94 259L83 264L94 269" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="254.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Задание по вакансии</text>
+<path d="M105 291h617l13 13v21H105Z m617 0v13h13" fill="#eef2f6" stroke="#879aa6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="313.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Для контроля обе группы получают одинаковую задачу по направлению.</text>
+<path d="M83 360H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 355L308 360L297 365Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="350.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Запросить задачу</text>
+<path d="M308 397H83" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M94 392L83 397L94 402" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="387.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Новый реестр</text>
+<rect x="13" y="413" width="814" height="164" fill="none" stroke="#145c64" stroke-width="1.6"/>
+<path d="M13 413h61v18l-10 10H13Z" stroke="#145c64" fill="#e6f3f2" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="42" y="432.78" font-size="17" font-weight="700" text-anchor="middle" fill="#145c64">opt</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="434.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[студент сдаёт работу]</text>
+<path d="M83 476H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 471L308 476L297 481Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="466.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Сдать работу</text>
+<path d="M308 532H533" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M522 527L533 532L522 537Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="502.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Показать решение</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="522.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">без имени и группы</text>
+<path d="M533 566H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M319 561L308 566L319 571Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420.5" y="556.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Балл и версия шкалы</text>
+<rect x="13" y="593" width="814" height="101" fill="none" stroke="#145c64" stroke-width="1.6"/>
+<path d="M13 593h61v18l-10 10H13Z" stroke="#145c64" fill="#e6f3f2" stroke-width="1.6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="42" y="612.78" font-size="17" font-weight="700" text-anchor="middle" fill="#145c64">loop</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="97" y="614.78" font-size="17" font-weight="700" text-anchor="start" fill="#145c64">[для каждого известного исхода отклика]</text>
+<path d="M83 673H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M297 668L308 673L297 678Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="643.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Указать вид события</text>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="195.5" y="663.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">и дату</text>
+<path d="M758 738H308" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M319 733L308 738L319 743Z" fill="#172d40"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="533" y="728.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Запросить сравнение групп за период</text>
+<path d="M308 781H758" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="7 4"/>
+<path d="M747 776L758 781L747 786" stroke="#172d40" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="533" y="771.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Приглашения, выходы, оценки по кодам</text>
+<path d="M105 792h617l13 13v21H105Z m617 0v13h13" fill="#eef2f6" stroke="#879aa6"/>
+<text style="paint-order:stroke;stroke:white;stroke-width:3" x="420" y="814.78" font-size="17" font-weight="400" text-anchor="middle" fill="#172d40">Аналитик считает уникальных участников отдельно для К3, К6 и К8.</text>
+</svg>
