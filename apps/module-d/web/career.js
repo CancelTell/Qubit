@@ -42,8 +42,7 @@ const career = (() => {
   const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format)
   let current,
     search = '',
-    format = '',
-    topic = 0
+    format = ''
   let priorSection
   function positions(section) {
     if (section !== priorSection) {search = '';format = '';priorSection = section}
@@ -142,7 +141,9 @@ const career = (() => {
     draw()
   }
   function portfolio() {
-    const works = read().works
+    const data=read(), works=data.works
+    const activeId=data.plan?.steps[data.plan.index]?.attempt
+    const nextWork=path.nextTopic(data)!==undefined && data.attempts.find(a=>a.id===activeId)?.workId
     wrap(
       'Портфолио',
       btn('responses', 'Мои отклики') + btn('addWork', 'Добавить работу', 'dark'),
@@ -167,11 +168,11 @@ const career = (() => {
                 (w.code ? '<pre>' + esc(w.code) + '</pre>' : '') +
                 '<div class="line">' +
                 btn('previewWork:' + w.id, 'Предпросмотр') +
-                btn(
-                  'train:' + (all().find((j) => low(j.skill) === low(w.skill))?.id || 'sql'),
+                (w.id===nextWork ? btn('continuePlan','Следующий блок','dark') : btn(
+                  'practiceSkill:' + w.id,
                   'Перейти к практике',
                   'dark',
-                ) +
+                )) +
                 '</div>' +
                 all()
                   .filter((j) => low(j.skill) === low(w.skill))
@@ -180,8 +181,8 @@ const career = (() => {
                 '</article>',
             )
             .join('')
-        : '<article class="box stack"><h2>Что в проекте сделали вы?</h2><p>Опишите свою часть работы и способ проверить результат. Например, приложите SQL-запрос, который находит дубли в реестре.</p><div>' +
-            btn('addWork', 'Описать свой проект') +
+        : '<article class="box stack"><h2>Что в проекте сделали вы?</h2><p>Опишите свою часть работы и способ проверить результат. Например, приложите SQL-запрос, который находит дубли в реестре.</p><div class="line">' +
+            btn('addWork', 'Описать свой проект') + btn('practice','Начать с практики','bare') +
             '</div></article>',
     )
   }
@@ -315,72 +316,8 @@ const career = (() => {
             btn('internships', 'К стажировкам'),
     )
   }
-  const exercises = [
-    [
-      'SQL',
-      'Где настоящий дубль?',
-      '1   А-102    Договор\n2   А-105    Договор\n3   А-102    Договор\n4   А-108    Заявка\n5   А-109    Акт\n6   А-110    Счёт\n7   А-111    Приказ\n8   А-112    Письмо\n9   А-113    Отчёт\n10  А-114    Протокол\n11  А-115    Описание\n12  А-108    Заявка',
-      'Номер уникален в пределах реестра. Какие пары строк повторяются?',
-      ['Строки 1 и 2', '1 и 3, 4 и 12', 'Все договоры'],
-      1,
-      'Сравните номера документов.',
-      'А-102 и А-108 повторяются. Остаётся 10 уникальных номеров. Название не определяет документ.',
-      'Номера уникальны только внутри филиала. В Омске два акта Б-07, в Таре Б-07 и Б-09. Таблица archive(branch, doc_id). Выберите оба столбца через DISTINCT или GROUP BY без дублей и объясните ключ.',
-    ],
-    [
-      'JavaScript',
-      'Как избежать повторной отправки?',
-      'Пользователь дважды нажимает «Отправить».',
-      'Как защитить форму, пока запрос в пути?',
-      ['Отключить кнопку на время запроса', 'Очистить поля', 'Изменить подпись'],
-      0,
-      'Состояние кнопки зависит от запроса.',
-      'Верните кнопку в доступное состояние после завершения запроса.',
-      'Объясните, как обрабатывать повторное нажатие Enter и ошибку сети, сохраняя поля формы.',
-    ],
-    [
-      'Тестирование',
-      'Где граница периода?',
-      'Событие длится с 28 сентября по 3 октября.',
-      'Какие даты должны показывать событие?',
-      ['Только 28 сентября', 'Только 3 октября', 'Обе границы и дни между ними'],
-      2,
-      'Проверьте первый и последний дни.',
-      'Для диапазона с включёнными концами обе даты подходят.',
-      'Составьте граничные проверки для события с 31 декабря по 2 января.',
-    ],
-  ]
-  function practice() {
-    const [name, title, code, q, opts] = exercises[topic]
-    const attempts = read().attempts.filter((x) => x.topic === topic)
-    wrap(
-      'Практика',
-      exercises.map((x, i) => btn('topic:' + i, x[0], topic === i ? 'dark' : '')).join(''),
-      '<div class="split"><div class="stack"><h2>' +
-        title +
-        '</h2><pre>' +
-        code +
-        '</pre><small>Тренировка с Кубитом, ' +
-        name +
-        '</small></div><div class="box stack"><h3>' +
-        q +
-        '</h3>' +
-        opts.map((t, i) => btn('answer:' + i, t)).join('') +
-        btn('hintTask', 'Взять подсказку', 'bare') +
-        '<div id="feedback" aria-live="polite"></div></div></div>' +
-        btn('independent', 'Самостоятельная работа') +
-        attempts
-          .map(
-            (v) =>
-              '<details><summary>Решение сохранено, '+(v.checked===undefined?'нужна ручная проверка':v.checked?'SQL проверен на трёх наборах. Объяснение ждёт проверки':'проверка не пройдена. Нужны оба столбца без повторов')+'</summary><pre>' +
-              esc(v.solution) +
-              '</pre><p>' +
-              esc(v.reason) +
-              '</p></details>',
-          )
-          .join(''),
-    )
-  }
+  const path = QubitPath.create({key,read,save,wrap,fieldText,send})
+  const practice = path.render
   function render(tab) {
     if (tab === 'jobs' || tab === 'internships') positions(tab)
     else ({ practice, portfolio, responses })[tab]()
@@ -401,10 +338,8 @@ const career = (() => {
         'sent',
         'outcome',
         'train',
-        'topic',
-        'hintTask',
-        'answer',
-        'independent',
+        'practiceSkill',
+        'continuePlan',
         'copy',
         'download',
       ].includes(action)
@@ -413,8 +348,7 @@ const career = (() => {
     const data = read(),
       w = data.works.find((x) => x.id === k),
       j = get(k),
-      d = data.drafts[k],
-      x = exercises[topic]
+      d = data.drafts[k]
     switch (action) {
       case 'position':
         if(!j){notice('Объявление больше недоступно');break}
@@ -504,45 +438,12 @@ const career = (() => {
         )
         break
       }
-      case 'train': {
-        const found = exercises.findIndex((x) => low(x[0]) === low(j?.skill))
-        if (found < 0) {
-          notice('По этому навыку пока нет тренировки. Выберите доступную тему.')
-          show('practice')
-          break
-        }
-        topic = found
-        show('practice')
+      case 'train':
+        await QubitMotion.swap(()=>path.fromSkill(j?.skill))
         break
-      }
-      case 'topic':
-        topic = +k
-        await QubitMotion.swap(practice)
-        break
-      case 'answer':
-      case 'hintTask': {
-        const hint = action === 'hintTask',
-          right = +k === x[5]
-        $('#feedback').innerHTML =
-          '<div class="line"><qubit-agent state="' +
-          (hint ? 'focused' : right ? 'happy' : 'surprised') +
-          '"></qubit-agent><span>' +
-          (hint ? x[6] : right ? 'Верно. ' + x[7] : 'Попробуйте ещё раз.') +
-          '</span></div>'
-        break
-      }
-      case 'independent':
-        pop(
-          'Самостоятельная работа',
-          '<form id="control" class="stack"><p>' +
-            x[8] +
-            '</p>' +
-            fieldText('solution', 'Решение') +
-            fieldText('reason', 'Объяснение') +
-            '<small>Без подсказок. Решение сохраняется только в этой вкладке для показа методисту.</small>' +
-            send('Сохранить решение') +
-            '</form>',
-        )
+      case 'continuePlan': await path.advance();break
+      case 'practiceSkill':
+        if (w) await QubitMotion.swap(()=>path.fromSkill(w.skill))
         break
       case 'copy':
         try {
@@ -578,7 +479,7 @@ const career = (() => {
     'submit',
     async (e) => {
       const id = e.target.getAttribute('id')
-      if (!['example', 'draft', 'confirmSent', 'outcome', 'manual', 'control'].includes(id)) return
+      if (!['example', 'draft', 'confirmSent', 'outcome', 'manual'].includes(id)) return
       e.preventDefault()
       e.stopImmediatePropagation()
       const b = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()]))
@@ -601,14 +502,7 @@ const career = (() => {
         search = ''
         format = ''
         data.manual.unshift({ ...b, id: current, section: tab, format: 'Не указан' })
-      } else if (id === 'control') {
-        const owner=key(), task=topic
-        let checked
-        if(task===0)try{checked=(await call('v1/sql',{solution:b.solution})).passed}catch{}
-        if(owner!==key()||!e.target.isConnected)return
-        data.attempts.unshift({ ...b,topic:task,checked })
-      }
-      else {
+      } else {
         next = 'responses'
         if (id === 'draft') {
           const j = get(b.job)
@@ -630,5 +524,5 @@ const career = (() => {
     },
     true,
   )
-  return { tabs, render, all, get, row, workForm, read, clear(){sessionStorage.removeItem(key()); current=search=format='';topic=0} }
+  return { tabs, render, all, get, row, workForm, read, path,clear(){sessionStorage.removeItem(key()); current=search=format=''} }
 })()

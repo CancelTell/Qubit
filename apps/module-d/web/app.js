@@ -138,7 +138,7 @@ function gate(reg = false) {
     '<div class="err" role="alert"></div>' +
     submit(reg ? 'Отправить заявку' : 'Войти') +
     btn(reg ? 'login' : 'register', reg ? 'Уже есть аккаунт? Войти' : 'Регистрация', 'bare') +
-    btn('guest', 'Продолжить без входа', 'bare') +
+    btn('guest', 'Попробовать без входа', 'bare') +
     '</form></div>'
   entry.mount()
   QubitMotion.appear($('.login'))
@@ -169,6 +169,7 @@ function show(next = tab) {
     else button.removeAttribute('aria-current')
   }
   $('.hero').hidden = tab !== 'home'
+  if (tab==='home') $('#practiceShortcut').textContent=career.read().plan?'Продолжить практику':'Начать практику'
   const face = $('.hero qubit-agent')
   if (face.getAttribute('state') === 'thinking') face.setAttribute('state', 'listening')
   face.toggleAttribute('inactive',tab!=='home')
@@ -181,16 +182,25 @@ function show(next = tab) {
     scrollTo(0, 0)
   }
 }
+const sections = {
+  jobs: ['Вакансии', 'M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M3 11q9 5 18 0 M12 12v3'],
+  internships: ['Стажировки', 'm2 9 10-5 10 5-10 5Z M6 11v5q6 5 12 0v-5 M22 9v7'],
+  portfolio: ['Портфолио', 'M3 7a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M3 11h18'],
+  practice: ['Практика', 'm7 7-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16'],
+  events: ['События', 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z M8 3v4 M16 3v4 M3 10h18 M8 15h3'],
+  companies: ['Компании', 'M3 21h18 M5 21V4h10v17 M15 10h5v11 M8 8h1 M11 8h1 M8 12h1 M11 12h1 M9 21v-4h2v4'],
+}
+function sectionButton(key) {
+  const [shortName,icon]=sections[key]
+  return '<button type="button" data-a="'+key+'" title="'+labels[key]+'" aria-label="'+labels[key]+'">'+
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon+'"/></svg>'+
+    '<span data-short="'+shortName+'">'+labels[key]+'</span></button>'
+}
 function mountShell() {
   app.innerHTML =
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
-    '<header><button class="logo" title="На главную" aria-label="Кубит, на главную" data-a="home"><qubit-agent state="listening" aria-hidden="true"></qubit-agent></button><nav>' +
-    btn('jobs', 'Вакансии') +
-    btn('internships', 'Стажировки') +
-    btn('portfolio', 'Портфолио') +
-    btn('practice', 'Практика') +
-    btn('events', 'Мероприятия') +
-    btn('companies', 'Компании') +
+    '<header><button class="logo" title="На главную" aria-label="Кубит, на главную" data-a="home"><qubit-agent state="listening" aria-hidden="true"></qubit-agent></button><nav aria-label="Разделы">' +
+    Object.keys(sections).map(sectionButton).join('') +
     '</nav><div class="actions">' +
     '<button type="button" class="gear theme-toggle" data-a="theme" aria-label="Тёмная тема" aria-pressed="false">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
@@ -258,10 +268,9 @@ function home() {
     '<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required></textarea>' +
     '<button type="submit" aria-label="Отправить" class="dark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg></button></form>' +
     (['configured','verified'].includes(S.ai)?'<div class="sol"><label class="inlineCheck"><input id="consentAI" type="checkbox">Спросить Sol</label><button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
-    '<div class="line">' +
+    '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut">Начать практику</button>' +
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии') +
     btn('suggest', 'События для студентов') +
-    btn('suggest', 'Как считают рейтинг?') +
     '</div></section>')
   memory=QubitChat.restore(S)
   const log=$('#answer')
@@ -899,6 +908,12 @@ async function ask(q){
   stopTurn()
   const t=low(q)
   if(/начать заново|начнем заново/.test(t)){resetDialog();clearQuestion();return}
+  if (/^(составь|построй|подбери|создай|собери).*(план практики|практику|план обучения|маршрут)/.test(t) ||
+      /^(хочу (научиться|освоить|изучить|потренироваться)|научи меня|дай задание по)/.test(t)) {
+    clearQuestion()
+    await QubitMotion.swap(()=>career.path.fromGoal(q))
+    return
+  }
   const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
   const turn=document.createElement('article')
   turn.className='turn'

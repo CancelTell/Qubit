@@ -39,7 +39,10 @@ const preferences=(()=>{
      const b=nav.querySelector('[data-a='+t+']')
      b.hidden=p.hidden.includes(t)
      const text=(p.favorites.includes(t)?'★ ':'')+labels[t]
-     if(b.textContent!==text)b.textContent=text
+     const caption=b.querySelector('span')
+     if(caption.textContent!==labels[t])caption.textContent=labels[t]
+     b.setAttribute('aria-label',text)
+     b.classList.toggle('favorite',p.favorites.includes(t))
      if(nav.children[i]!==b)nav.insertBefore(b,nav.children[i])
    })
  }

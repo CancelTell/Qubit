@@ -203,15 +203,6 @@ body:has(.hero.chatting:not([hidden])) #toast:not(:empty) { top:14px; bottom:aut
 .thinking { animation:pulse-text 1.4s ease-in-out infinite }
 #weight-preview > * { animation:refresh .16s ease-out }
 #options > .choice:first-child, #options > p { animation:refresh .2s ease-out }
-@media (max-width: 600px) {
-  header .actions { min-width:0 }
-  header .actions button:not(.gear) { overflow-wrap:anywhere }
-  header .actions .gear { flex-basis:36px; width:36px; height:36px }
-}
-@media (max-width: 380px) {
-  header .actions { gap:3px }
-  header .actions button:not(.gear) { padding-inline:5px }
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop, details::details-content, ::view-transition-new(root) {
     animation:none!important; transition:none!important;
