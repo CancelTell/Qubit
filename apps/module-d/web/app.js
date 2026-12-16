@@ -142,6 +142,8 @@ function ratingSwitch(){
     (learningView?'<p class="sample-note">Вымышленные команды и встречи для тренировки. Они не влияют на рейтинг. Откройте карточку, чтобы перейти к заданию или стажировке.</p>':illustrativeNote())
 }
 function gate(reg = false) {
+  ChatInputs.cancel()
+  studio.detach()
   studio.close()
   modal.close()
   navigationId++
@@ -177,7 +179,7 @@ function gate(reg = false) {
 }
 const welcome = entry.play
 function show(next = tab) {
-  if(next!=='home')studio.close()
+  if(next!=='home'){ChatInputs.cancel();studio.close()}
   modal.close()
   navigationId++
   agentId++
@@ -232,6 +234,8 @@ function sectionButton(key) {
 }
 function mountShell() {
   studio.close()
+  ChatInputs.cancel()
+  studio.detach()
   studio.mount()
   app.innerHTML =
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
@@ -306,6 +310,7 @@ function home() {
     '</svg><button class="logo companion" data-a="focusChat" aria-label="'+prompt+'"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
     '<div id="answer" role="log" aria-label="'+(sol?'История диалога':'Результаты поиска')+'"></div>' +
     '<div class="composer">'+studio.launcher()+'<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="'+prompt+'" placeholder="'+prompt+'" required></textarea>' +
+    (sol?ChatInputs.mic():'')+
     '<button type="submit" aria-label="'+prompt+'" class="dark">'+
     (sol?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg>':
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form></div>' +
@@ -335,6 +340,7 @@ function renderDialog(){
   if(log.childElementCount)requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight})
 }
 function switchChat(background=false){
+  ChatInputs.cancel()
   agentId++
   stopTurn()
   if(!background){
@@ -380,6 +386,7 @@ modal.addEventListener('cancel', event => {
   QubitMotion.dismiss(modal)
 })
 function pop(title, html) {
+  ChatInputs.stopRecording()
   const previous = QubitMotion.beforeOpen(modal)
   modal.innerHTML =
     '<div class="stack"><div class="dialog-head"><h2 id="dialog-title">' +
@@ -956,6 +963,7 @@ document.addEventListener('keydown', e => {
   }
 })
 async function ask(q,retry){
+  if(ChatInputs.busy())return
   navigationId++
   stopTurn()
   const t=retry||studio.attached()?'':low(q)
@@ -1075,7 +1083,8 @@ document.addEventListener('submit', async (e) => {
         notice('Заявка передана администратору')
         break
       case 'ask':
-        if (b.q.trim()) ask(b.q.trim())
+        if (b.q.trim() || studio.attached())
+          ask(b.q.trim() || 'Определи, что это за материал. Распознай его содержание и кратко выдели главное.')
         break
       case 'filter':
         if (b.from && b.to && b.from > b.to) throw Error('Проверьте границы периода')
@@ -1116,7 +1125,7 @@ document.addEventListener('click', async (e) => {
       case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
       case 'solInfo':
-        pop('Спросить Sol','<p>Если прикрепить материал, OpenAI получит снимок доски, одной страницы или выбранный текст. Исходный файл останется в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
+        pop('Спросить Sol','<p>При отправке OpenAI получит снимок, текст документа или выбранный фрагмент. Аудио распознаётся на устройстве. Проверьте расшифровку перед отправкой. Исходные файлы и запись остаются в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
         break
       case 'resetUI': preferences.preview(QubitSettings.normalize());break
       case 'undoUI': preferences.restore();break

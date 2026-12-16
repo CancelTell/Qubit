@@ -1,6 +1,9 @@
 // Shared 24-unit line drawings. The button or its visible text supplies the accessible name.
 globalThis.QubitIcons = (() => {
   const paths = {
+    mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',
+    clip: 'M20 11 11 20a5.7 5.7 0 0 1-8-8l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8L14 7',
+    stop: 'M6 6h12v12H6z',
     draw: 'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1Z M14 6l4 4 M4 16l4 4',
     pdf: 'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
     note: 'M5 3h14v13l-5 5H5Z M14 21v-5h5 M8 8h8 M8 12h5',

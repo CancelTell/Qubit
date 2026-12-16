@@ -43,7 +43,7 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
   if(/парол|секрет|измени роль|одобри|опубликуй/i.test(b.message))reject()
   if(b.screen==='practice' && (b.message.length>300 || b.recent || b.context))reject()
   if(b.image!==undefined&&(b.screen!=='home'||!snapshot(b.image)))reject()
-  if(b.excerpt!==undefined&&(b.screen!=='home'||b.image||typeof b.excerpt!=='string'||!b.excerpt.trim()||b.excerpt.length>3000))reject()
+  if(b.excerpt!==undefined&&(b.screen!=='home'||b.image||typeof b.excerpt!=='string'||!b.excerpt.trim()||b.excerpt.length>24000))reject()
   if(JSON.stringify({...b,image:undefined,excerpt:undefined}).length>8192)reject(413)
   const recent=b.recent??[]
   if(!Array.isArray(recent)||recent.length>3||recent.some(p=>

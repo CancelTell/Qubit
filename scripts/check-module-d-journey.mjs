@@ -171,7 +171,7 @@ try {
   assert.equal(await page.locator('[data-a=ask]').count(), 0)
   await page.fill('#ask textarea', 'Стажировка SQL')
   assert.equal(await page.locator('#ask textarea').evaluate(el => getComputedStyle(el).outlineStyle), 'none')
-  await page.click('#ask button')
+  await page.click('#ask button[type=submit]')
   await page.waitForSelector('#answer [data-a="position:sql"]')
   assert.equal(await page.locator('dialog[open], .home').count(), 0)
   const face = await page.waitForSelector('.hero qubit-agent[state=happy]')

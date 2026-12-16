@@ -280,9 +280,10 @@ const studio = (() => {
     return true
   }
   function tools() {
+    if (ChatInputs.busy()) return notice('Завершите или отмените текущее действие.')
     const tools = {
       draw: 'Рисовать',
-      file: 'Открыть файл',
+      file: 'Файл во вкладке',
       pdf: 'PDF-читалка',
       note: 'Заметка',
       tasks: 'Чек-лист',
@@ -290,17 +291,18 @@ const studio = (() => {
     }
     pop(
       'Инструменты Кубита',
+      (solAvailable() ? ChatInputs.tools() : '') +
       '<div class="tool-choices">' +
         Object.entries(tools)
           .map(
             ([k, label]) => '<button data-studio="new:' + k + '">' + svg(k) + label + '</button>',
           )
           .join('') +
-        '</div><p>PDF и изображения до 100 МБ, TXT и MD до 1 млн символов. Материалы останутся в этом браузере.' +
+        '</div><p>Файл до 100 МБ, текст до 1 млн символов. Во вкладках материалы хранятся в этом браузере.' +
         (!S.user ? ' Другие гости этого устройства тоже их увидят.' : '') +
         '</p>' +
         (solAvailable()
-          ? '<p>Можно попросить Кубита, например «Создай карточки для повторения SQL».</p>'
+          ? '<p>Голос на русском · до 90 секунд и 16 МБ. При первом запуске браузер загрузит около 50 МБ для распознавания на устройстве. <a href="voice-license.txt" target="_blank" rel="noopener">Vosk</a></p>'
           : '') +
         '<button data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>',
     )
@@ -386,6 +388,7 @@ const studio = (() => {
   function detach() {
     attachment = null
     $('.studio-attachment')?.remove()
+    if ($('#ask textarea')) $('#ask textarea').required = true
   }
   function take() {
     const value = attachment?.payload
@@ -394,22 +397,26 @@ const studio = (() => {
   }
   function attach() {
     if (!capture) return
-    const payload = capture.read()
+    setAttachment(capture.read(),capture.label)
+  }
+  function setAttachment(payload,label,inspect) {
     detach()
     attachment = { payload }
+    $('#ask textarea').required = false
     $('.composer').insertAdjacentHTML(
       'afterbegin',
       '<div class="studio-attachment">' +
         (payload.image
           ? '<img alt="" src="data:image/png;base64,' + payload.image + '">'
           : svg('note')) +
-        '<span>' +
-        esc(capture.label) +
-        ' · для Sol</span>' +
+        (inspect ? '<button class="bare inspect-file" title="Посмотреть вложение">' + esc(label) + '</button>' :
+          '<span>' + esc(label) + ' · для Sol</span>') +
         button('detach', 'Убрать вложение', 'close') +
         '</div>',
     )
+    if (inspect) $('.inspect-file').onclick = inspect
     panel('chat')
+    QubitMotion.appear($('.studio-attachment'))
     $('#ask textarea').focus({ preventScroll: true })
   }
   function ready(read, label) {
@@ -566,7 +573,7 @@ const studio = (() => {
       const box = root.querySelector('textarea')
       const excerpt = box?.value.substring(box.selectionStart, box.selectionEnd).trim() || text()
       if (!excerpt) throw Error('Сначала добавьте текст')
-      if (excerpt.length > 3000) throw Error('Выделите фрагмент до 3 000 символов')
+      if (excerpt.length > ChatDocuments.limit) throw Error('Выделите фрагмент до 24 000 символов')
       return { excerpt }
     }, 'Текст')
   }
@@ -594,7 +601,7 @@ const studio = (() => {
           ? 'Только снимок страницы'
           : t.kind === 'draw'
             ? 'Только снимок доски'
-            : 'Текст или выделение до 3 000 знаков'
+            : 'Текст или выделение до 24 000 знаков'
     } catch (err) {
       if (root.isConnected) root.textContent = err.message || 'Не удалось открыть материал'
     }
@@ -763,6 +770,7 @@ const studio = (() => {
     reply,
     reopen,
     take,
+    setAttachment,
     detach,
     forget,
     attached: () => !!attachment,

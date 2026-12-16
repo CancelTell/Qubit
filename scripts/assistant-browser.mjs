@@ -63,7 +63,7 @@ for(const width of [1440,320]){
  await page.setViewportSize({width,height:900})
  assert.equal(await page.locator('.offline,.availability').count(),0)
  assert.equal(await page.locator('#ask').evaluate(el=>getComputedStyle(el).boxShadow),'none')
- assert.equal(await page.locator('#ask button svg, [data-a=settings] svg').count(),2)
+ assert.equal(await page.locator('#ask button[type=submit] svg, [data-a=settings] svg').count(),2)
  assert.equal(await page.locator('header nav button svg:visible').count(),6)
  assert.equal(await page.locator('.start-actions button:visible svg[aria-hidden=true]:visible').count(),width===320?2:3)
  assert.equal(await page.locator('.start-actions').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)

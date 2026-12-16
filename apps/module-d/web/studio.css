@@ -238,3 +238,70 @@ header .tab-shift { display:none }
   #studio .paper-bar { gap:3px }
   #studio .paper-bar button { width:31px; min-width:31px }
 }
+
+/* The extra actions stay in the composer, including in the narrow studio pane. */
+#ask .voice-button {color:var(--control); box-shadow:none; background:none}
+#ask .voice-button:hover, #ask .voice-button:focus-visible {color:var(--ink); background:var(--tint)}
+#ask .voice-button svg {transform:none; width:21px; height:21px}
+#ask:has(.voice-button) {gap:4px}
+#ask:has(.voice-button) textarea {margin-right:4px}
+#ask[aria-busy] .voice-button {display:none}
+.file-choice, .fragment-nav, .input-progress, .input-progress button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+.file-choice {min-height:48px}
+.file-choice + small {line-height:1.55; color:var(--muted)}
+.file-preview {
+  width:100%;
+  max-height:50dvh;
+  min-width:0;
+  overflow:auto;
+  object-fit:contain;
+  margin:0;
+  font:inherit;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  border-radius:16px;
+  padding:12px;
+  background:var(--well);
+}
+.fragment-nav span {min-width:80px;text-align:center}
+.studio-attachment, .input-progress {max-width:100%; min-width:0; text-align:left}
+.studio-attachment .inspect-file {
+  min-width:0;
+  text-align:left;
+  font-size:13px;
+  padding:4px;
+  overflow-wrap:anywhere;
+}
+.studio-attachment .inspect-file:hover {text-decoration:underline}
+.studio-attachment > svg {flex:none}
+.input-progress {
+  grid-column:1 / -1;
+  background:var(--well);
+  padding:4px 6px 4px 13px;
+  border-radius:18px;
+  font-size:13px;
+}
+.input-progress span {flex:1; font-variant-numeric:tabular-nums}
+.input-progress button {min-height:36px;min-width:36px;padding:4px 10px; font-size:13px}
+.input-progress button[hidden] {display:none}
+.recording span::before {
+  display:inline-block;
+  content:"";
+  margin-right:6px;
+  border-radius:50%;
+  height:8px;
+  width:8px;
+  background:#d54646;
+}
+.composer.dragging .ask {outline:2px dashed var(--ring);outline-offset:3px}
+@media (max-width:520px) {
+  #ask .voice-button {width:34px; flex-basis:34px}
+  .input-progress {padding-left:9px; gap:4px}
+  .input-progress button {padding:4px 6px; gap:4px}
+  .tool-choices button {font-size:13px; padding:8px; gap:6px}
+}

@@ -422,6 +422,17 @@ const server = http
         res.end(JSON.stringify(result))
       } else {
         const file = req.url.split('?')[0].slice(1) || 'index.html'
+        // Production serves these optional, versioned static assets directly via nginx.
+        if(!hosted && ['voice-008.js','voice-ru-022.tar.gz','voice-license.txt'].includes(file)){
+          const path='../../dist/voice/'+file
+          if(!fs.existsSync(path))fail('Не установлены файлы распознавания',404)
+          res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.txt')?'text/plain':'application/gzip')
+          res.setHeader('Content-Length',fs.statSync(path).size)
+          const stream=fs.createReadStream(path)
+          res.once('close',()=>stream.destroy())
+          stream.on('error',()=>res.destroy()).pipe(res)
+          return
+        }
         const pdfFile=['pdf-view.js','pdf-worker.js'].includes(file)&&!fs.existsSync('web/'+file)
         const asset=pdfFile?'../../node_modules/pdfjs-dist/build/'+(file==='pdf-view.js'?'pdf.min.mjs':'pdf.worker.min.mjs'):'web/'+file
         if (

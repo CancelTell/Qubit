@@ -178,9 +178,8 @@ const Paper = (() => {
     }
   }
 
-  async function pdf({ root, book, file, save, button, ready }) {
+  async function openPDF(file) {
     const pdfjs = await import('./pdf-view.js')
-    if (!root.isConnected) return
     pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf-worker.js', document.baseURI).href
     const load = pdfjs.getDocument({
       data: await file.arrayBuffer(),
@@ -201,6 +200,10 @@ const Paper = (() => {
           : 'Не удалось прочитать PDF. Проверьте файл.',
       )
     }
+    return { doc, load }
+  }
+  async function pdf({ root, book, file, save, button, ready }) {
+    const { doc, load } = await openPDF(file)
     if (!root.isConnected) {
       await load.destroy()
       return
@@ -293,5 +296,5 @@ const Paper = (() => {
       load.destroy().catch(() => {})
     }
   }
-  return { draw, pdf }
+  return { draw, pdf, snapshot, openPDF }
 })()

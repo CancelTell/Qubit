@@ -58,11 +58,11 @@ test('Один вопрос получает один снимок или тек
     { image: 'file:page' },
     { image: png, excerpt: 'text' },
     { image: png, screen: 'practice' },
-    { excerpt: 'x'.repeat(3001) },
+    { excerpt: 'x'.repeat(24001) },
     { image: 'a'.repeat(1800001) },
   ])
     await assert.rejects(send(patch, assert.fail), { code: 400 })
-  for (const patch of [{ image: png }, { excerpt: 'Абзац' }]) {
+  for (const patch of [{ image: png }, { excerpt: 'Абзац '.repeat(4000) }]) {
     const result = await send(
       { ...patch, requestId: patch.image ? 'visual' : 'text' },
       async (data) => {
@@ -75,6 +75,25 @@ test('Один вопрос получает один снимок или тек
     assert.equal(result.text, 'Ответ')
     assert.ok(!result.image && !result.excerpt && !result.tool)
   }
+})
+
+test('Длинный документ попадает в разбор без потери последней строки', async (t) => {
+  const excerpt = 'Содержание документа.\n'.repeat(980) + 'Последняя строка'
+  let seen
+  const server = createWorker((prompt, res, done) => {
+    seen = prompt
+    res.end('ok')
+    done()
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const response = await fetch('http://127.0.0.1:' + server.address().port + '/answer', {
+    method: 'POST',
+    body: JSON.stringify({ message: 'Что за документ?', excerpt, screen: 'review' }),
+  })
+  assert.equal(response.status, 200)
+  assert.ok(seen.includes('Последняя строка'))
 })
 
 test('Снимок передаётся процессу отдельно от текста запроса', async (t) => {
