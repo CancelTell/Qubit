@@ -25,6 +25,30 @@ try {
     const field = name=>page.getByRole('combobox',{name,exact:true})
     const option = name=>page.getByRole('option',{name,exact:true})
     const click = action=>activate(page.locator('[data-a="'+action+'"]').first())
+    const touch=compat ? await page.context().newCDPSession(page) : null
+    const scrollAt=async(x,y)=>{
+      if(touch){
+        const send=(type,dy)=>touch.send('Input.dispatchTouchEvent',{
+          type,touchPoints:type==='touchEnd'?[]:[{x,y:y-dy}],
+        })
+        await send('touchStart',0)
+        for(const dy of [20,45,70,90]) await send('touchMove',dy)
+        await page.waitForTimeout(90)
+        await send('touchEnd',90)
+      }else{
+        await page.mouse.move(x,y)
+        await page.mouse.wheel(0,180)
+      }
+      await page.waitForTimeout(160)
+    }
+    const positions=()=>page.evaluate(()=>[
+      scrollY,document.querySelector('dialog').scrollTop,document.querySelector('#options')?.scrollTop,
+    ])
+    const frozen=async(x,y,label)=>{
+      const before=await positions()
+      await scrollAt(x,y)
+      assert.deepEqual(await positions(),before,label)
+    }
     await page.goto('http://127.0.0.1:3559/')
     await click('guest')
     await click('internships')
@@ -32,12 +56,28 @@ try {
     const active=option('Любой формат')
     await active.waitFor({state:'visible'})
     assert.equal(await active.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(25, 25, 25)')
+    if(!compat){
+      const list=await page.locator('#options').boundingBox()
+      await frozen(list.x+25,list.y+100,'Список стажировок под меню формата')
+    }
     await activate(option('Гибрид'))
     assert.equal(await page.inputValue('#format'),'Гибрид')
     assert.ok(await page.locator('#options .choice').count()>0)
     for (const text of await page.locator('#options .choice').allInnerTexts()) assert.match(text,/Гибрид/)
     await click('settings')
+    const settings=page.locator('dialog[open]')
+    const area=await settings.boundingBox()
+    await activate(field('Тема'))
+    await option('Светлая').waitFor({state:'visible'})
+    await frozen(area.x+area.width*.75,area.y+area.height*.8,'Настройки под меню темы')
+    await activate(option('Светлая'))
+    if(compat){
+      await scrollAt(160,420)
+      assert.ok(await settings.evaluate(el=>el.scrollTop>0),'Внутри длинного окна можно листать')
+      await settings.evaluate(el=>el.scrollTop=0)
+    }
     if (!compat) {
+      await page.mouse.move(2,2)
       const dialog = page.getByRole('dialog')
       const metrics = await dialog.evaluate(el => ({
         buttons: getComputedStyle(el,'::-webkit-scrollbar-button').display,
@@ -127,8 +167,16 @@ try {
     const dismiss=()=>dialog.waitFor({state:'hidden'})
     await activate(filterButton)
     assert.equal(await dialog.locator('select').count(),3)
+    const filters=await dialog.boundingBox()
+    assert.ok(await dialog.evaluate(el=>el.scrollHeight<=el.clientHeight+1))
+    await frozen(filters.x+filters.width/2,filters.y+filters.height/2,'Короткое окно фильтров')
+    await frozen(4,300,'Подложка фильтров')
     assert.equal(await dialog.locator('#personal,.menu-prefs').count(),0)
-    await activate(field('Направление'))
+    const skill=field('Направление')
+    const bounds=await skill.boundingBox()
+    await activate(skill)
+    await option('SQL').waitFor({state:'attached'})
+    assert.deepEqual(await skill.boundingBox(),bounds,'Меню открывается без сдвига полей')
     await activate(option('SQL'))
     await activate(close)
     await dismiss()
@@ -167,6 +215,9 @@ try {
     await click('events')
     const calendar = page.locator('#filter .calendar-open').first()
     await activate(calendar)
+    const popup=await page.locator('#date-popup').boundingBox()
+    // On touchscreens a tap a few pixels beside the popup can still target it.
+    await frozen(4,popup.y+popup.height+30,'Страница мероприятий под календарём')
     await activate(page.locator('#date-popup [data-step="1"]'))
     const day = page.locator('#date-popup [tabindex="0"]')
     const date = await day.getAttribute('data-value')

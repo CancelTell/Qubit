@@ -170,9 +170,22 @@ nav button, .tabs button { transition: color .18s, background-color .2s, transfo
   .date-grid button.day {min-height:28px}
 }
 
-/* Keep the header and the 3D stage in one coordinate system during hand-off. */
+/* Only the top layer scrolls. A picker can sit on the page or inside a dialog.
+   Keep :open inside :is() so older engines still match the fallback menu. */
 html.keep-gutter:has(dialog[open]) { scrollbar-gutter:stable }
-html:has(.flight), html:has(dialog[open]) { overflow:hidden; overscroll-behavior:none }
+html:has(:is(.flight, dialog[open], .qb-menu, .date-popup, select:open)) {
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+/* Reserve the same width before and after the parent scrollbar disappears. */
+dialog:has(select, .calendar-open), #options { scrollbar-gutter:stable }
+dialog:has(:is(.qb-menu, .date-popup, select:open)),
+body:has(:is(dialog[open], .qb-menu, .date-popup, select:open)) #options {
+  overflow:hidden;
+}
+dialog::backdrop { touch-action:pinch-zoom }
+
+/* Keep the header and the 3D stage in one coordinate system during hand-off. */
 .flight { touch-action:none }
 .flight canvas { left:50%; top:50% }
 .night .gate canvas { filter:invert(.88) }

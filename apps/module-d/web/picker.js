@@ -120,7 +120,8 @@
     if (current && !current.button.contains(e.target) && !menu.contains(e.target)) close()
   }
   menu.onmousedown = e => e.preventDefault()
-  document.addEventListener('pointerdown', outside, true)
+  // A swipe starts with pointerdown too. Unlock the parent only on a real tap.
+  document.addEventListener('click', outside, true)
   document.addEventListener('cancel', e => {
     if (current) { e.preventDefault(); close() }
   }, true)
@@ -254,7 +255,7 @@
   const outside=e=>{
     if (opener && !picker.contains(e.target) && !opener.contains(e.target)) close()
   }
-  document.addEventListener('pointerdown',outside,true)
+  document.addEventListener('click',outside,true)
   document.addEventListener('focusin',outside,true)
   document.addEventListener('scroll',outside,true)
   document.addEventListener('close',()=>close(),true)
