@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 344" style="display:block;width:100%;margin:0 auto 6px;font-family:Arial,sans-serif" role="img">
+<title>03. Сопоставление</title>
+<desc>Для обязательного SQL есть пример. Docker желателен. Можно сразу тренироваться.</desc>
+<rect x="1" y="1" width="798" height="342" rx="8" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<rect x="2" y="2" width="796" height="50" rx="6" fill="#F2F5F7" stroke="none" stroke-width="1.5"/>
+<rect x="17" y="10" width="39" height="32" rx="5" fill="#152C3A" stroke="none" stroke-width="1.5"/>
+<text x="36.5" y="32" font-size="18" font-weight="700" text-anchor="middle" fill="#FFFFFF">03</text>
+<text x="70" y="34" font-size="23" font-weight="700" text-anchor="start" fill="#152C3A">Сопоставление</text>
+<text x="388" y="33" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Вакансии</text>
+<path d="M341 50h94" stroke="#00625F" stroke-width="3" fill="none"/>
+<text x="505" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Портфолио</text>
+<text x="622" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Практика</text>
+<text x="730" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Отклики</text>
+<path d="M2 280H798" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="20" y="83" font-size="21" font-weight="700" text-anchor="start" fill="#152C3A">Стажёр по базам данных</text>
+<text x="780" y="82" font-size="17" font-weight="400" text-anchor="end" fill="#435867">Учебный архив  /  Омск</text>
+<text x="20" y="112" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Из вакансии</text>
+<text x="155" y="112" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">«SQL обязателен, Docker будет плюсом».</text>
+<rect x="20" y="127" width="760" height="34" rx="5" fill="#F2F5F7" stroke="none" stroke-width="1.5"/>
+<text x="34" y="150" font-size="17" font-weight="700" text-anchor="start" fill="#435867">Навык</text>
+<text x="193" y="150" font-size="17" font-weight="700" text-anchor="start" fill="#435867">Условие</text>
+<text x="413" y="150" font-size="17" font-weight="700" text-anchor="start" fill="#435867">Мои примеры</text>
+<text x="34" y="187" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">SQL</text>
+<text x="193" y="187" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Обязательно</text>
+<text x="413" y="187" font-size="17" font-weight="700" text-anchor="start" fill="#00625F">Электронный архив · версия 1</text>
+<path d="M20 200H780" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="34" y="226" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Docker</text>
+<text x="193" y="226" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Желательно</text>
+<text x="413" y="226" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Примера нет</text>
+<text x="20" y="263" font-size="17" font-weight="400" text-anchor="start" fill="#435867">Можно откликнуться без Docker. Владение SQL ещё не проверено.</text>
+<rect x="20" y="292" width="189" height="40" rx="5" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
+<text x="114.5" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Изменить вклад</text>
+<rect x="224" y="292" width="186" height="40" rx="5" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
+<text x="317" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Практика по SQL</text>
+<rect x="525" y="292" width="255" height="40" rx="5" fill="#00625F" stroke="#00625F" stroke-width="1.5"/>
+<text x="652.5" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#FFFFFF">Подготовить отклик</text>
+</svg>

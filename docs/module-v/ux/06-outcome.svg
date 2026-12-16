@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 344" style="display:block;width:100%;margin:0 auto 6px;font-family:Arial,sans-serif" role="img">
+<title>06. История отклика</title>
+<desc>Студент подтвердил отправку. Ответа пока нет. Можно записать событие или перейти к практике.</desc>
+<rect x="1" y="1" width="798" height="342" rx="8" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<rect x="2" y="2" width="796" height="50" rx="6" fill="#F2F5F7" stroke="none" stroke-width="1.5"/>
+<rect x="17" y="10" width="39" height="32" rx="5" fill="#152C3A" stroke="none" stroke-width="1.5"/>
+<text x="36.5" y="32" font-size="18" font-weight="700" text-anchor="middle" fill="#FFFFFF">06</text>
+<text x="70" y="34" font-size="23" font-weight="700" text-anchor="start" fill="#152C3A">История отклика</text>
+<text x="388" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Вакансии</text>
+<text x="505" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Портфолио</text>
+<text x="622" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Практика</text>
+<text x="730" y="33" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Отклики</text>
+<path d="M683 50h94" stroke="#00625F" stroke-width="3" fill="none"/>
+<path d="M2 280H798" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="20" y="84" font-size="21" font-weight="700" text-anchor="start" fill="#152C3A">Стажёр по базам данных</text>
+<text x="20" y="111" font-size="17" font-weight="400" text-anchor="start" fill="#435867">Учебный архив  /  версия 1</text>
+<path d="M31 143V234" stroke="#758792" stroke-width="2" fill="none"/>
+<rect x="24" y="136" width="14" height="14" rx="7" fill="#00625F" stroke="#00625F" stroke-width="1.5"/>
+<text x="54" y="149" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Сайт вакансии открыт</text>
+<rect x="24" y="181" width="14" height="14" rx="7" fill="#00625F" stroke="#00625F" stroke-width="1.5"/>
+<text x="54" y="194" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Я подтвердил отправку</text>
+<rect x="24" y="226" width="14" height="14" rx="7" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
+<text x="54" y="239" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Ответа пока нет</text>
+<text x="54" y="263" font-size="17" font-weight="400" text-anchor="start" fill="#435867">Исход неизвестен</text>
+<path d="M358 71V263" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="382" y="84" font-size="20" font-weight="700" text-anchor="start" fill="#152C3A">Добавить событие</text>
+<rect x="382" y="102" width="18" height="18" rx="9" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="410" y="117" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Приглашение</text>
+<rect x="583" y="102" width="18" height="18" rx="9" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="611" y="117" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Отказ</text>
+<rect x="382" y="137" width="18" height="18" rx="9" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="410" y="152" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Выход на стажировку</text>
+<rect x="382" y="172" width="18" height="18" rx="9" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="410" y="187" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Выход на работу</text>
+<text x="382" y="238" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Дата события</text>
+<rect x="530" y="213" width="250" height="37" rx="5" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="542" y="238" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">дд.мм.гггг</text>
+<rect x="20" y="292" width="267" height="40" rx="5" fill="#00625F" stroke="#00625F" stroke-width="1.5"/>
+<text x="153.5" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#FFFFFF">Перейти к практике</text>
+<rect x="532" y="292" width="248" height="40" rx="5" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
+<text x="656" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Сохранить событие</text>
+</svg>
