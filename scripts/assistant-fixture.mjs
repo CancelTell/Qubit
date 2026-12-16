@@ -6,7 +6,7 @@ export async function fixtureTurns(page){
   const session=crypto.randomUUID()
   const provider={status:'configured',answer:async job=>job.screen==='practice'
     ?JSON.stringify({topics:job.message.includes('JavaScript')?['qa','js']:[]})
-    :job.summary}
+    :job.cards.length?JSON.stringify({text:job.summary,showCards:true}):job.summary}
   await page.route('**/v1/assistant/turn',async route=>{
     const data=route.request().postDataJSON()
     const state=await page.evaluate(()=>({day:S.day,companies:S.companies,jobs:S.jobs,events:S.events,learning:S.learning}))

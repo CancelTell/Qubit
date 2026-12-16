@@ -39,7 +39,7 @@ test('Без Sol и без доступа нет подмены локальны
   assert.equal(lookup('секрет'),null)
 })
 test('Ответ поступает из Codex, контекст поиска передаётся явно',async()=>{
-  const api=mock(async data=>{assert.ok(!('user' in data)); return 'Ответ модели'})
+  const api=mock(async data=>{assert.ok(!('user' in data)); return data.cards.length ? JSON.stringify({text:'Ответ модели',showCards:true}) : 'Ответ модели'})
   const run=b=>assistant('turn',b,'sol-session',()=>state,api)
   const first=await run(base)
   assert.equal(first.mode,'ai')
@@ -47,4 +47,19 @@ test('Ответ поступает из Codex, контекст поиска п
   const next={...base,requestId:'q2',message:'Второй вариант'}
   assert.equal((await run(next)).cards.length,0)
   assert.equal((await run({...next,requestId:'q3',context:first.context})).cards[0].id,'remote-sql')
+})
+
+test('Карточки возвращаются только по решению модели, объяснение не меняет подборку',async()=>{
+  const existing={type:'event',filters:{},last:[{type:'event',id:'7'}],offset:0}
+  const run=(requestId,decision)=>assistant('turn',{...base,requestId,message:'Что такое SQL?',context:existing},
+    'learning',()=>state,mock(async data=>{
+      assert.ok(data.cards.length>0)
+      return JSON.stringify(decision)
+    }))
+  const result=await run('concept',{text:'SQL — язык запросов.',showCards:false})
+  assert.equal(result.text,'SQL — язык запросов.')
+  assert.deepEqual(result.cards,[])
+  assert.deepEqual(result.actions,[])
+  assert.deepEqual(result.context,existing)
+  await assert.rejects(run('invalid',{text:'Ответ',showCards:'false'}),{code:503})
 })

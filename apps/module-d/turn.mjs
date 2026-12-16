@@ -77,8 +77,19 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
     const help=/регистрац|импорт|csv|неопредел[её]н|как описать вклад/i.test(b.message)&&lookup(b.message)
     const result=help||find(b.message,memory,{...state,prefs})
     const filters=memory.filters||{}
-    const text=await provider.answer({message:b.message,recent,short:prefs.short,
+    let text=await provider.answer({message:b.message,recent,short:prefs.short,
       day:state.day,summary:result.text,filters,cards:facts(result.cards,state)},signal)
+    if(result.cards.length){
+      const choice=JSON.parse(text)
+      if(typeof choice?.showCards!=='boolean'||typeof choice.text!=='string'||!choice.text.trim())throw Error('invalid selection')
+      text=choice.text.trim()
+      if(!choice.showCards){
+        // A learning question can contain a skill name. Keep the last intentional search intact.
+        const context=QubitSearch.context(b.context)
+        return {requestId:b.requestId,mode:'ai',text,context,filters:context.filters||{},
+          cards:[],actions:[],emotion:'focused',requiresConfirmation:false}
+      }
+    }
     return {...result,requestId:b.requestId,mode:'ai',text,context:QubitSearch.context(memory),filters,
       emotion:result.emotion==='unsure'?'focused':result.emotion}
   }catch{
