@@ -88,6 +88,40 @@ try{
   }
   await change('header [data-a=theme]','reveal-theme')
   await change('header nav [data-a=jobs]')
+  for(const [width,height] of [[1366,800],[740,360],[320,568],[390,814]]){
+    await p.setViewportSize({width,height})
+    await click('[data-a=manual]')
+    await ready()
+    await p.fill('#manual textarea','Требования к позиции\n'.repeat(28))
+    const result=await dialog.evaluate(async el=>{
+      const heading=el.querySelector('#dialog-title')
+      const close=el.querySelector('.dialog-close')
+      const top=node=>node.getBoundingClientRect().top
+      el.scrollTop=0
+      const start=[top(heading),top(close),top(el.querySelector('form'))]
+      el.scrollTop=el.scrollHeight
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      const box=close.getBoundingClientRect()
+      return {
+        title:top(heading)-start[0],close:top(close)-start[1],scrolled:start[2]-top(el.querySelector('form')),
+        reachable:close.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),
+        space:el.getBoundingClientRect().bottom-el.querySelector('.dialog-head').getBoundingClientRect().bottom,
+      }
+    })
+    assert.ok(result.scrolled>50&&result.space>100,'Form must scroll at '+width)
+    assert.ok(Math.abs(result.title)<1&&Math.abs(result.close)<1&&result.reachable,
+      'Dialog header moved at '+width+' '+JSON.stringify(result))
+    const gap=await dialog.evaluate(el=>{
+      const first=el.querySelector('input')
+      first.scrollIntoView({block:'start'})
+      return first.getBoundingClientRect().top-el.querySelector('.dialog-head').getBoundingClientRect().bottom
+    })
+    assert.ok(gap>=0,'Header covers a field at '+width)
+    await dialog.evaluate(el=>el.scrollTop=el.scrollHeight)
+    await click('dialog .dialog-close')
+    await dialog.waitFor({state:'hidden'})
+    console.log('Fixed header OK',width,height)
+  }
   await click('#options .choice')
   await ready()
   await p.touchscreen.tap(2,2)

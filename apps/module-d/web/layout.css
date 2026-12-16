@@ -532,7 +532,7 @@ dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
   .jobFilters .job-filter-button {min-width:48px}
 }
 @media (max-height:660px) {
-  dialog:has(#job-filters) {padding-block:16px}
+  dialog:has(#job-filters) {--dialog-block:16px; --head-gap:11px}
   dialog:has(#job-filters) .stack {gap:11px}
   #job-filters :is(p,small) {font-size:13px}
 }
@@ -611,7 +611,6 @@ dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
 dialog:has(#position) {
   --inset:clamp(16px,4vw,30px);
   width:min(710px,94vw);
-  padding:var(--inset);
   scroll-padding-bottom:104px;
 }
 #position {container:position / inline-size}

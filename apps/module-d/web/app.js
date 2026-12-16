@@ -384,6 +384,14 @@ modal.addEventListener('cancel', event => {
   event.preventDefault()
   QubitMotion.dismiss(modal)
 })
+// Keep focus and scrollIntoView targets below the header as its title wraps.
+const dialogHeader = new ResizeObserver(([{target}]) => {
+  if (!target.offsetHeight) return
+  modal.style.setProperty('--head-height',target.offsetHeight+'px')
+  const title = target.querySelector('h2')
+  if (title.scrollHeight > title.clientHeight + 1) title.title = title.textContent
+  else title.removeAttribute('title')
+})
 function pop(title, html) {
   ChatInputs.stopRecording()
   const previous = QubitMotion.beforeOpen(modal)
@@ -396,6 +404,8 @@ function pop(title, html) {
     html +
     '<div class="err" role="alert"></div></div>'
   if (!modal.open) modal.showModal()
+  dialogHeader.disconnect()
+  dialogHeader.observe(modal.querySelector('.dialog-head'))
   if (!nativeTextSizing) modal.querySelectorAll('textarea').forEach(fitTextarea)
   modal.scrollTop = 0
   QubitMotion.opened(modal,previous)

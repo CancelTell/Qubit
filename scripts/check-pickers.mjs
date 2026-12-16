@@ -67,6 +67,8 @@ try {
     await click('settings')
     const settings=page.locator('dialog[open]')
     const area=await settings.boundingBox()
+    const header=settings.locator('.dialog-head')
+    const initialTop=(await header.boundingBox()).y
     await activate(field('Тема'))
     await option('Светлая').waitFor({state:'visible'})
     await frozen(area.x+area.width*.75,area.y+area.height*.8,'Настройки под меню темы')
@@ -74,6 +76,7 @@ try {
     if(compat){
       await scrollAt(160,420)
       assert.ok(await settings.evaluate(el=>el.scrollTop>0),'Внутри длинного окна можно листать')
+      assert.ok(Math.abs((await header.boundingBox()).y-initialTop)<1,'Заголовок при свайпе')
       await settings.evaluate(el=>el.scrollTop=0)
     }
     if (!compat) {
@@ -93,6 +96,7 @@ try {
       assert.equal(await dialog.evaluate(el=>el.clientWidth),metrics.width)
       await page.mouse.wheel(0,120)
       await page.waitForFunction(()=>document.querySelector('dialog').scrollTop > 0)
+      assert.ok(Math.abs((await header.boundingBox()).y-initialTop)<1,'Заголовок при прокрутке колесом')
     }
     await activate(field('Начальный экран'))
     await page.keyboard.press('End')
