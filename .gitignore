@@ -20,3 +20,6 @@ coverage/
 /module-d/Битрикс24.md
 !/module-d/12-PO.zip
 !/module-d/Qubit-Developers.zip
+
+/apps/module-d/data/catalog.json
+/apps/module-d/data/catalog.tmp

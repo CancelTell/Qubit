@@ -846,3 +846,40 @@ qubit-agent {
   }
 
 }
+
+html {--scale:1}
+body, input, select, textarea, .ask input {font-size:calc(15px * var(--scale))}
+button, header nav button {font-size:calc(14px * var(--scale))}
+label,small {font-size:calc(13px * var(--scale))}
+body,dialog,fieldset,.stack,.split > *,main,.box,nav,.between,.actions {min-width:0;overflow-wrap:anywhere}
+button[hidden]{display:none}
+.ask:focus-within {box-shadow:0 0 0 2px #888}
+.ask .between {flex-wrap:nowrap}
+.compact :is(.row,.choice,.box){padding:9px}
+.still * {animation:none!important; transition:none!important}
+.night {color-scheme:dark}
+.night body,.night :is(dialog,header,main,.ask,.hero,.gate,.box,.row,.choice,.day,.grid,pre,select,textarea,input,.question,fieldset,button):not(.logo,.bare,.dark,.login *) {background:#191a1d!important;color:#fafafa!important;border-color:#494b51!important}
+.night :is(p,label,small,.muted,th):not(.login *) {color:#ced0d7}
+.night .login {color:#161616}
+.night .dark:not(.login *),.night .selected {background:#e8e8ec!important;color:#191a1d!important}
+.night .selected small{color:#333}
+.night :focus-visible {outline-color:#a1bbff}
+.contrast :is(button,input,select,.box,.ask,textarea) {border:1px solid currentColor!important}
+.contrast :is(p,small,label) {color:inherit!important}
+@media(max-width:1250px){header {grid-template-columns:auto 1fr} nav{grid-row:2;grid-column:1/-1;justify-content:center}}
+@media(max-width:600px){
+ header nav button,header .actions button{font-size:calc(11px * var(--scale));padding:9px 3px}
+ header .actions{gap:4px}
+ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .chatting{min-height:320px}
+ .availability{font-size:11px}
+}
+
+.offline {text-align:center; font-size:12px; color:#626262; padding-top:5px}
+.night .offline,.night .bare:not(.login *) {color:#eeeeef}
+.night button:not(.logo,.bare,.dark,.login *) {box-shadow:inset 0 0 0 1px #62646a;background:#27282d!important}
+.night .turn .question{background:#32333a!important}
+.night .ask input {border:none}
+.night .ask {box-shadow:0 0 0 1px #777}
+.night .ask:focus-within {box-shadow:0 0 0 2px #a1bbff}
+@media (max-width:600px){.hero.chatting{height:calc(100dvh - 188px)}}

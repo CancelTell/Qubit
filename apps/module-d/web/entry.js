@@ -182,7 +182,7 @@ const entry = (() => {
     busy = true
     notice('')
     app.inert = true
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = preferences.read().still || preferences.read().pause || matchMedia('(prefers-reduced-motion: reduce)').matches
     const panel = $('.login'),
       stage = $('.gate'),
       rect = panel.getBoundingClientRect()
@@ -207,7 +207,7 @@ const entry = (() => {
           const fly = reduced ? 0 : ease((t - 3000) / 780)
           const lift = Math.sin(drift * Math.PI)
           if (t >= 3000 && !target) {
-            show('home')
+            show(preferences.read().start)
             app.style.visibility = 'hidden'
             target = $('.logo').getBoundingClientRect()
           }

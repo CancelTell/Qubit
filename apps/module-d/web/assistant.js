@@ -25,6 +25,7 @@ window.QubitAssistant = (() => {
     }
   }
   return Object.freeze({
+    get connected(){return !!provider},
     connect(fn) {
       cancel()
       provider = typeof fn === 'function' ? fn : undefined
