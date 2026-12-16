@@ -31,7 +31,7 @@ createServer({requestTimeout:10000},async(req,res)=>{
  if(req.url!=='/answer'||req.headers.origin!=='https://canceltell.github.io')return send(403)
  res.setHeader('Access-Control-Allow-Origin',req.headers.origin)
  res.setHeader('Access-Control-Allow-Methods','POST')
- res.setHeader('Access-Control-Allow-Headers','Content-Type')
+ res.setHeader('Access-Control-Allow-Headers','Content-Type, X-Pinggy-No-Screen')
  if(req.method==='OPTIONS')return send(204)
  if(req.method!=='POST'||String(req.headers['content-type']).split(';')[0].trim()!=='text/plain')return send(400)
  if(count>=12||total>=300)return send(429)

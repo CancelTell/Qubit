@@ -1,5 +1,5 @@
 // Кэшируется только перечисленная оболочка. API никогда не попадает в Cache Storage.
-const version='qubit-ui-v6-'+self.registration.scope
+const version='qubit-ui-v7-'+self.registration.scope
 const shell=['/','/index.html','/ui.css','/fonts.css','/entry.js','/app.js','/assistant.js','/bridge.js','/search.js','/career.js','/settings.js','/preferences.js','/qubit.js','/connection.js',
  ...['happy','focused','thinking','unsure','listening','surprised'].flatMap(k=>['/'+k+'.png','/'+k+'.webp'])].map(path=>new URL(path.slice(1),self.registration.scope).href)
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())))
