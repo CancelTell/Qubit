@@ -58,31 +58,31 @@ input[type=checkbox] {
 }
 input[type=checkbox]::before {
   content: "";
-  width: 5px;
-  height: 9px;
-  border: solid var(--inverse);
-  border-width: 0 1.8px 1.8px 0;
-  transform: translateY(-1px) rotate(45deg) scale(0);
+  width: 16px;
+  height: 16px;
+  background: var(--inverse);
+  mask: var(--icon-check) center / contain no-repeat;
+  transform: scale(0);
   transition: transform .18s var(--ease-out);
 }
 input[type=checkbox]:checked { background:var(--ink); border-color:var(--ink) }
-input[type=checkbox]:checked::before { transform: translateY(-1px) rotate(45deg) }
+input[type=checkbox]:checked::before { transform: scale(1) }
 input[type=checkbox]:active { transform:scale(.94) }
 summary { cursor: pointer; list-style: none; width: fit-content }
 summary::-webkit-details-marker { display:none }
 summary::before {
   content: "";
   display: inline-block;
-  vertical-align: .13em;
-  margin: 0 10px 0 3px;
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 1.5px 1.5px 0 0;
-  transform: rotate(45deg);
+  vertical-align: middle;
+  margin-right: 4px;
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: var(--icon-down) center / contain no-repeat;
+  transform: rotate(-90deg);
   transition: transform .23s var(--ease-out);
 }
-details[open] > summary::before { transform: rotate(135deg) }
+details[open] > summary::before { transform: rotate(0) }
 @supports (interpolate-size: allow-keywords) {
   details::details-content {
     interpolate-size: allow-keywords;
@@ -100,7 +100,7 @@ nav button, .tabs button { transition: color .18s, background-color .2s, transfo
 @media (hover:hover) {
   button:not(.bare,.logo,.row,.choice,.day,.qb-select):hover:not(:active) { transform:translateY(-1px) }
   .gear[data-a=settings] svg { transition:transform .4s var(--ease-out) }
-  .gear[data-a=settings]:hover svg { transform:rotate(32deg) }
+  .gear[data-a=settings]:hover svg { transform:rotate(45deg) }
 }
 .theme-toggle :is(.moon,.sun) { transform-origin: center; transition: transform .35s var(--ease-out), opacity .2s }
 .theme-toggle .sun, .night .theme-toggle .moon { opacity:0; transform:rotate(-60deg) scale(.5) }

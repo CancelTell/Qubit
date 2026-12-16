@@ -1,4 +1,9 @@
 /* A decorative icon shares the caption's color, focus target and hover state. */
+:where(.qb-icon) {
+  flex:none;
+  aspect-ratio:1;
+  vertical-align:middle;
+}
 :where(button:has(> .action-icon)) {
   display:inline-flex;
   align-items:center;
@@ -6,10 +11,8 @@
   gap:.45em;
 }
 .action-icon, .row-arrow, .link-arrow {
-  flex:none;
   width:clamp(16px,1.22em,21px);
   height:clamp(16px,1.22em,21px);
-  vertical-align:middle;
 }
 .link-arrow {margin-inline-start:.2em; width:1em; height:1em}
 .row-arrow {width:17px; height:17px; color:var(--control)}
@@ -57,9 +60,12 @@ header .actions .gear {
   width:var(--control-size);
   height:var(--control-size);
 }
-header .actions .gear svg { width:calc(var(--control-size) * .5); height:calc(var(--control-size) * .5) }
+header .actions .gear svg {
+  --glyph-size:clamp(20px,calc(var(--control-size) * .5),26px);
+  width:var(--glyph-size);
+  height:var(--glyph-size);
+}
 header .actions .bare { padding-inline:5px }
-header nav svg { flex:none }
 @media (min-width:1001px) {
   header nav button { gap:.44em }
   header nav svg {width:1.2em; height:1.2em}
@@ -137,7 +143,7 @@ header .actions { grid-column:3 }
     border-radius:13px;
   }
   header nav button[hidden] { display:none!important }
-  header nav svg { display:block; flex:none }
+  header nav svg { display:block }
   header nav button span { font-size:0 }
   header nav button span::after {
     content:attr(data-short);
@@ -411,7 +417,7 @@ header .actions { grid-column:3 }
   color:var(--ink);
 }
 .menu-row {min-height:50px; border-top:1px solid var(--line)}
-.menu-row > span svg {flex:none; color:var(--control)}
+.menu-row > span svg {color:var(--control)}
 .menu-row label {
   position:relative;
   display:grid;
@@ -512,7 +518,6 @@ header .actions { grid-column:3 }
 #job-filters :is(p,small) {color:var(--muted); line-height:1.45}
 dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
 .jobFilters .job-filter-button {height:48px}
-.job-filter-button svg {flex:none}
 .filter-count {
   display:grid;
   place-items:center;

@@ -139,6 +139,12 @@ try {
       await click('close')
       await click('tools')
       await snap('tools')
+      const choices = page.locator('.tool-choices button')
+      assert.equal(await choices.count(), 6)
+      assert.ok(await choices.evaluateAll(buttons => buttons.every(button => {
+        const box = button.querySelector('svg')?.getBBox()
+        return box?.width > 0 && box.height > 0
+      })))
       await click('new:draw')
       const board = page.locator('.drawing canvas')
       await page.locator('.paint').nth(1).click()

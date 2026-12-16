@@ -75,7 +75,7 @@ globalThis.QubitPath = (() => {
         document.querySelectorAll('.block[data-a]').forEach((el,i)=>{
           const index=order.indexOf(i)
           el.setAttribute('aria-pressed',String(index!==-1))
-          el.querySelector('i').textContent=index===-1?'+':String(index+1)
+          el.querySelector('i').innerHTML=index===-1?QubitIcons.svg('plus',18):String(index+1)
         })
         $('[data-a=beginPlan]').disabled=!order.length
         $('[data-a=clearBlocks]').hidden=!order.length

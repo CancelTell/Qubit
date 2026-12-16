@@ -21,6 +21,14 @@ for(const width of [1440,320]){
  const click=a=>page.locator('[data-a="'+a+'"]').first().click()
  const snap=async n=>{
    await page.evaluate(()=>Promise.allSettled(document.getAnimations().map(a=>a.finished)))
+   const distorted=await page.locator('button svg:visible, a svg:visible, .menu-row svg:visible').evaluateAll(nodes=>
+     nodes.filter(svg=>{
+       const {width,height}=svg.getBoundingClientRect()
+       return Math.abs(width-height)>.5 || svg.getAttribute('stroke')!=='currentColor' ||
+         svg.getAttribute('stroke-width')!=='1.75' || svg.getAttribute('stroke-linecap')!=='round' ||
+         svg.getAttribute('stroke-linejoin')!=='round' || svg.getAttribute('aria-hidden')!=='true'
+     }).map(svg=>svg.parentElement.outerHTML.slice(0,100)))
+   assert.deepEqual(distorted,[],n+' · пропорции и стиль иконок')
    await page.screenshot({path:'dist/proof/'+n+'-'+width+'.png',fullPage:true})
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),n+' '+width)
  }
@@ -42,6 +50,11 @@ for(const width of [1440,320]){
  await page.waitForSelector('#ask textarea')
  const input=page.locator('#ask textarea')
  const theme = page.locator('header [data-a=theme]')
+ assert.ok(await page.locator('[data-a=settings] svg').evaluate(svg=>{
+   const {x,y,width,height}=svg.getBBox()
+   return Math.abs(width-height)<.05 && Math.abs(2*x+width-24)<.05 && Math.abs(2*y+height-24)<.05
+ }), 'Шестерёнка должна быть симметричной относительно центра')
+
  assert.ok(await theme.evaluate(el=>el.nextElementSibling.dataset.a==='settings'))
  await click('theme')
  assert.equal(await theme.getAttribute('aria-pressed'),'true')

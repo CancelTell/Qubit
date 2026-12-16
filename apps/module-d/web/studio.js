@@ -445,7 +445,7 @@ const studio = (() => {
       '</div>' +
       '<div id="paper"></div><div class="studio-foot"><small>В этом браузере</small>' +
       '<button disabled data-studio="attach" title="Прикрепить к следующему вопросу">' +
-          svg('file') +
+          svg('clip') +
           'К вопросу</button>' +
       '</div>'
     QubitMotion.appear(pane, 5)

@@ -238,16 +238,14 @@ select, .qb-menu { --menu-shadow: 0 10px 32px #00000014, 0 2px 6px #00000008 }
   }
   select::picker-icon {
     content: "";
-    width: 8px;
-    height: 8px;
+    width: 18px;
+    height: 18px;
     flex: none;
-    border: solid currentColor;
-    border-width: 0 1.6px 1.6px 0;
-    margin: -4px 4px 0 0;
-    transform: rotate(45deg);
+    background: currentColor;
+    mask: var(--icon-down) center / contain no-repeat;
     transition: transform .18s;
   }
-  select:open::picker-icon { transform: translateY(4px) rotate(225deg) }
+  select:open::picker-icon { transform: rotate(180deg) }
   select::picker(select) {
     margin-block: 6px;
     width: anchor-size(width);
@@ -315,16 +313,14 @@ button.qb-select[aria-expanded=true] { border-color:var(--ring) }
 button.qb-select.bare::after { display:none }
 label .qb-select { margin-top: 5px }
 .qb-select i {
-  width: 8px;
-  height: 8px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  border: solid currentColor;
-  border-width: 0 1.6px 1.6px 0;
-  margin: -4px 4px 0 0;
-  transform: rotate(45deg);
+  background: currentColor;
+  mask: var(--icon-down) center / contain no-repeat;
   transition: transform .18s;
 }
-.qb-select[aria-expanded=true] i { transform: translateY(4px) rotate(225deg) }
+.qb-select[aria-expanded=true] i { transform: rotate(180deg) }
 .qb-menu {
   position: fixed;
   inset: auto;
@@ -365,12 +361,10 @@ select option:checked, .qb-menu [role=option][aria-selected=true] { background: 
 select option:checked::after, .qb-menu [aria-selected=true]::after {
   content: "";
   flex: none;
-  width: 6px;
-  height: 11px;
-  margin: -3px 4px 0 0;
-  border: solid currentColor;
-  border-width: 0 1.7px 1.7px 0;
-  transform: rotate(45deg);
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: var(--icon-check) center / contain no-repeat;
 }
 @media (pointer:coarse) {
   select option, .qb-menu [role=option] { min-height: 46px }
@@ -576,7 +570,6 @@ header .actions .gear, .ask button {
   padding: 0;
   border-radius: 50%;
 }
-.gear svg { width: 20px; height: 20px; }
 .hero .line {
   justify-content: center;
 }

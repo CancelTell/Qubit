@@ -23,8 +23,7 @@ const field = (key, label, value = '', type = 'text', extra = '') => {
   return '<div class="date-field">' + input +
     '<button type="button" class="bare calendar-open" aria-label="Выбрать дату · ' + label +
     '" aria-haspopup="dialog" aria-expanded="false">' +
-    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
-    '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7.5 3v4m9-4v4M3 10h18"/></svg></button></div>'
+    QubitIcons.svg('events',18)+'</button></div>'
 }
 const fmt = (d) => d.split('-').reverse().join('.'),
   dates = (e) => fmt(e.start) + (e.end === e.start ? '' : ' – ' + fmt(e.end))
@@ -239,10 +238,9 @@ function mountShell() {
     Object.keys(sections).map(sectionButton).join('') +
     '</nav><div class="actions">' +
     '<button type="button" class="gear theme-toggle" data-a="theme" aria-label="Тёмная тема" aria-pressed="false">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
-    '<path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a8.9 8.9 0 1 0 10.9 10.9Z"/>' +
-    '<g class="sun"><circle cx="12" cy="12" r="4.25"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></g></svg></button>' +
-    '<button type="button" class="gear" data-a="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.2 10.1 2h3.8l.5 1.2.4 1.3 1.8 1 2.5-.5 1.9 3.3-1.7 2v3.4l1.7 2-1.9 3.3-2.5-.5-1.8 1-.9 2.5h-3.8l-.9-2.5-1.8-1-2.5.5L3 15.7l1.7-2v-3.4L3 8.3 4.9 5l2.5.5 1.8-1Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>' +
+    QubitIcons.svg('theme')+'</button>' +
+    '<button type="button" class="gear" data-a="settings" title="Настройки" aria-label="Настройки">'+
+    QubitIcons.svg('settings')+'</button>' +
     (S.user
       ? (S.user.role==='student' ? btn('portfolio','Мои работы') : btn('work', roles[S.user.role])) + btn('exit', 'Выйти', 'bare')
       : S.cached ? '' : btn('login', 'Войти')) +
@@ -378,7 +376,7 @@ function pop(title, html) {
     '<div class="stack"><div class="dialog-head"><h2 id="dialog-title">' +
     esc(title) +
     '</h2><button type="button" class="dialog-close" data-a="close" aria-label="Закрыть">' +
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
+    QubitIcons.svg('close') +
     '</button></div>' +
     html +
     '<div class="err" role="alert"></div></div>'

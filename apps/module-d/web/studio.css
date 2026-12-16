@@ -36,7 +36,6 @@
   display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px;
 }
 .tool-choices button { justify-content:flex-start }
-:is(.tool-choices,.book,.studio-pane) svg { flex:none }
 .tab-order { display:grid; gap:6px }
 .order-static { padding:8px 12px; color:var(--muted) }
 .order-row, .book, .studio-head, .studio-foot, .paper-bar {
@@ -278,7 +277,6 @@ header .tab-shift { display:none }
   overflow-wrap:anywhere;
 }
 .studio-attachment .inspect-file:hover {text-decoration:underline}
-.studio-attachment > svg {flex:none}
 .input-progress {
   grid-column:1 / -1;
   background:var(--well);
