@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="csv-diagram" width="960" height="320" viewBox="0 0 960 320" role="img" aria-labelledby="csv-title csv-description">
+  <title id="csv-title">Проверка и отправка CSV</title>
+  <desc id="csv-description">Файл декодируется и проверяется целиком. Исправный файл открывает предпросмотр. Нажатие «Отправить» сохраняет заявки. Ошибка показывает проблемную строку без записи в базу.</desc>
+  <defs>
+    <marker id="csv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#777e88"/></marker>
+  </defs>
+  <style>
+    .csv-diagram text { font-family: system-ui, sans-serif; fill: #20242a }
+    .csv-diagram .title { font-size: 32px; font-weight: 700 }
+    .csv-diagram .label { font-size: 20px; font-weight: 650 }
+    .csv-diagram .note { font-size: 16px; fill: #454950 }
+    .csv-diagram .line { stroke: #777e88; stroke-width: 2; fill: none; marker-end: url(#csv-arrow) }
+    .csv-diagram .cell { fill: #f2f3f5; stroke: #d3d5d9 }
+  </style>
+  <rect width="960" height="320" fill="#fff"/>
+  <text x="34" y="53" class="title">От CSV до очереди</text>
+  <path class="line" d="M230 135H259"/><path class="line" d="M459 135H488"/>
+  <path class="line" d="M687 135H716"/><path class="line" d="M361 176V216"/>
+  <g transform="translate(34 94)">
+    <rect class="cell" width="196" height="82" rx="12"/>
+    <text x="16" y="31" class="label">Выбор файла</text><text x="16" y="58" class="note">UTF-8 / Windows-1251</text>
+  </g>
+  <g transform="translate(263 94)">
+    <rect class="cell" width="196" height="82" rx="12"/>
+    <text x="16" y="31" class="label">Проверка</text><text x="16" y="58" class="note">Строки, поля, дубли</text>
+  </g>
+  <g transform="translate(492 94)">
+    <rect class="cell" width="195" height="82" rx="12"/>
+    <text x="16" y="31" class="label">Предпросмотр</text><text x="16" y="58" class="note">Сверка партнёром</text>
+  </g>
+  <g transform="translate(720 94)">
+    <rect width="206" height="82" rx="12" fill="#24282e"/>
+    <text x="16" y="31" class="label" style="fill:#fff">Отправить</text><text x="16" y="58" class="note" style="fill:#e2e4e9">На рассмотрении</text>
+  </g>
+  <g transform="translate(263 220)">
+    <rect width="424" height="65" rx="12" fill="#fff" stroke="#9198a2"/>
+    <text x="16" y="27" class="label">Ошибка в файле</text><text x="16" y="51" class="note">Строка, поле и подсказка. Сохранено 0 записей.</text>
+  </g>
+</svg>

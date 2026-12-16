@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="372" viewBox="0 0 960 372" role="img" aria-labelledby="title description">
+  <title id="title">Рейтинг компании в учебном режиме 16 декабря 2026 года</title>
+  <desc id="description">До загрузки и в очереди у компании 50 баллов и 11-е место. После публикации лаборатории данных у компании 100 баллов и первое место. Участие вымышлено.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; font-size: 19px; fill: #20242a }
+    .title { font-size: 31px; font-weight: 700 }
+    .note { font-size: 16px; fill: #454950 }
+    .value { font-weight: 650 }
+  </style>
+  <rect width="960" height="372" fill="#fff"/>
+  <text class="title" x="34" y="51">После одобрения компания вошла в ТОП-10</text>
+  <text class="note" x="34" y="83">Учебный режим  ·  16 декабря 2026 года  ·  ИНН 5501225565  ·  Участие компании вымышлено</text>
+  <text class="note" x="34" y="133">Состояние заявки</text>
+  <text class="note" x="260" y="133">Баллы из 100</text>
+  <text class="note" x="747" y="133">Место</text>
+  <text class="note" x="843" y="133">Событий</text>
+  <path d="M34 146H926 M34 307H926" stroke="#d3d5d9"/>
+  <path d="M260 175H650 M260 226H650 M260 277H650" stroke="#eef0f3" stroke-width="22"/>
+  <path d="M260 175H455 M260 226H455" stroke="#767e89" stroke-width="22"/>
+  <path d="M260 277H650" stroke="#24282e" stroke-width="22"/>
+  <text x="34" y="181">До загрузки</text>
+  <text x="34" y="232">На рассмотрении</text>
+  <text x="34" y="283" class="value">Опубликовано</text>
+  <g text-anchor="end" class="value">
+    <text x="704" y="181">50</text><text x="787" y="181">11</text><text x="892" y="181">1</text>
+    <text x="704" y="232">50</text><text x="787" y="232">11</text><text x="892" y="232">1</text>
+    <text x="704" y="283">100</text><text x="787" y="283">1</text><text x="892" y="283">2</text>
+  </g>
+  <text class="note" x="34" y="343">«Лаборатория данных» прошла с 10 по 16 декабря. После публикации рейтинг учёл все семь дней.</text>
+</svg>
