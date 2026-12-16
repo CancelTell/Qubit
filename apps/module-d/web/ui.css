@@ -576,8 +576,7 @@ header .actions .gear, .ask button {
   padding: 0;
   border-radius: 50%;
 }
-.gear svg, .ask button svg { width: 20px; height: 20px; }
-.ask button svg { transform: translate(-1px, -1px); }
+.gear svg { width: 20px; height: 20px; }
 .hero .line {
   justify-content: center;
 }

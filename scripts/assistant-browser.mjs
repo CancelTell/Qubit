@@ -63,6 +63,12 @@ for(const width of [1440,320]){
  assert.equal(await page.locator('.offline,.availability').count(),0)
  assert.equal(await page.locator('#ask').evaluate(el=>getComputedStyle(el).boxShadow),'none')
  assert.equal(await page.locator('#ask button[type=submit] svg, [data-a=settings] svg').count(),2)
+ const submit=page.getByRole('button',{name:'Спросить Кубит',exact:true}).and(page.locator('#ask [type=submit]'))
+ assert.ok(await submit.evaluate(button=>{
+   const svg=button.querySelector('svg'),icon=svg.getBoundingClientRect(),box=button.getBoundingClientRect()
+   return svg.getAttribute('fill')==='none' && svg.getAttribute('stroke-linecap')==='round' &&
+     Math.abs(icon.left+icon.right-box.left-box.right)<1 && Math.abs(icon.top+icon.bottom-box.top-box.bottom)<1
+ }), 'Контурная иконка отправки по центру кнопки')
  assert.equal(await page.locator('header nav button svg:visible').count(),6)
  assert.equal(await page.locator('.start-actions button:visible svg[aria-hidden=true]:visible').count(),width===320?2:3)
  assert.equal(await page.locator('.start-actions').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)

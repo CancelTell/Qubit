@@ -306,7 +306,7 @@ function home() {
     '<div class="composer">'+studio.launcher()+'<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="'+prompt+'" placeholder="'+prompt+'" required></textarea>' +
     ChatInputs.mic()+
     '<button type="submit" aria-label="'+prompt+'" class="dark">'+
-    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg></button></form></div>' +
+    QubitIcons.svg('send',24)+'</button></form></div>' +
     '<div class="chat-tools">'+QubitChat.launcher()+preferences.filterButton()+
     '<button class="bare" data-a="aiInfo">Что получит OpenAI?</button></div>'+
     '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut"></button>' +
