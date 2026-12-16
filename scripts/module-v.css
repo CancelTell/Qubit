@@ -64,21 +64,22 @@ td:first-child { font-weight: bold; color: #173953 }
 .cover a { text-decoration: none; color: #173953 }
 .cover p:last-child { margin-top: 27px; line-height: 1.35 }
 .analogs { font-size: 15.5px; line-height: 1.22 }
-.analogs table { font-size: 14px; line-height: 1.15 }
+.analogs table { font-size: 14px; line-height: 1.1 }
 .analogs th:first-child { width: 16% }
 .analogs th:nth-child(2) { width: 22% }
 .analogs th:nth-child(3) { width: 28% }
 .analogs td:nth-child(n+4), .analogs th:nth-child(n+4) { text-align: center }
 .analogs tr:last-child td { background: #d7edeb }
-.analogs th, .analogs td { padding: 5px }
+.analogs th, .analogs td { padding: 3px 5px }
 #p2 article > p:first-of-type, .summary table + p {
   background: #e6f3f2;
   padding: 11px 15px;
   border-left: 3px solid #15746d;
 }
-#p3 { font-size: 17.5px; line-height: 1.33 }
+#p3 { font-size: 17px; line-height: 1.27 }
 #p3 h3 { margin-top: 21px; font-size: 21px }
-.architecture { font-size: 15.5px; line-height: 1.24 }
+.architecture { font-size: 15px; line-height: 1.2 }
+.architecture th, .architecture td { padding-block: 5px }
 .architecture th:first-child { width: 17% }
 .architecture th:nth-child(2) { width: 40% }
 .uml img { max-height: 656px; object-fit: contain; margin: 12px auto }
@@ -86,10 +87,10 @@ td:first-child { font-weight: bold; color: #173953 }
 .ux { font-size: 15px; line-height: 1.2 }
 .ux h3 { margin-top: 9px }
 .ux img { margin: 5px auto 7px }
-.database { font-size: 15.5px; line-height: 1.23 }
+.database { font-size: 15px; line-height: 1.2 }
 .database th:first-child { width: 23% }
 .database table { line-height: 1.18 }
-.summary { font-size: 16px; line-height: 1.24 }
+.summary { font-size: 15.5px; line-height: 1.21 }
 .summary th:first-child { width: 11% }
 .summary th:nth-child(2) { width: 29% }
 .summary th:nth-child(3) { width: 32% }
