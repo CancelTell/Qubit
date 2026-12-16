@@ -5,6 +5,7 @@
     "report": "node scripts/report.mjs",
     "test": "npm run test:docs && npm run test:api",
     "report:b": "node scripts/module-b.mjs",
+    "report:v": "node docs/module-v/analogs/check.mjs && node docs/module-v/database/check.mjs && node scripts/module-v.mjs",
     "dev": "node --env-file-if-exists=.env --watch apps/api/src/server.ts",
     "start": "node --env-file-if-exists=.env dist/api/src/server.js",
     "build": "tsc",

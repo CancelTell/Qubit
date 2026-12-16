@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" role="img">
+  <title>З2 и З4. Связь отклика с конкретными версиями</title>
+  <style>
+    text { font: 20px Arial, sans-serif; fill: #14283b }
+    .name { font-size: 19px; font-weight: bold; fill: white }
+    .key { font-weight: bold; fill: #09665d }
+    .count { font-weight: bold; fill: #17364f; text-anchor: middle }
+    path { stroke: #28485e; stroke-width: 2; fill: none }
+  </style>
+  <path d="M276 62H364"/>
+  <text class="count" x="297" y="54">0..*</text>
+  <text class="count" x="343" y="54">1</text>
+  <path d="M140 121V181"/>
+  <text class="count" x="167" y="142">0..*</text>
+  <text class="count" x="167" y="174">1</text>
+  <path d="M276 240H364"/>
+  <text class="count" x="297" y="232">1</text>
+  <text class="count" x="343" y="232">0..*</text>
+  <path d="M636 240H724"/>
+  <text class="count" x="657" y="232">1</text>
+  <text class="count" x="703" y="232">1..*</text>
+  <path d="M860 121V181"/>
+  <text class="count" x="887" y="142">0..*</text>
+  <text class="count" x="887" y="174">1</text>
+  <path d="M140 299V359"/>
+  <text class="count" x="167" y="320">1</text>
+  <text class="count" x="167" y="352">0..*</text>
+  <path d="M276 418H364"/>
+  <text class="count" x="297" y="410">1</text>
+  <text class="count" x="343" y="410">0..*</text>
+  <path d="M636 418H724"/>
+  <text class="count" x="657" y="410">1</text>
+  <text class="count" x="703" y="410">0..*</text>
+  <path d="M860 299V359"/>
+  <text class="count" x="887" y="320">1</text>
+  <text class="count" x="887" y="352">0..*</text>
+  <g transform="translate(4 3)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Роли · user_role</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan>, <tspan class="key">FK</tspan> user_id</text>
+    <text x="10" y="84"><tspan class="key">PK</tspan>, <tspan class="key">FK</tspan> role_id</text>
+  </g>
+  <g transform="translate(364 3)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Роль · role</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id</text>
+    <text x="10" y="84">название</text>
+  </g>
+  <g transform="translate(724 3)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Доступ · permission</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> version_id</text>
+    <text x="10" y="84">получатель, действие</text>
+    <text x="10" y="109">срок, дата отзыва</text>
+  </g>
+  <g transform="translate(4 181)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Пользователь · user</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id</text>
+    <text x="10" y="84">статус учётной записи</text>
+  </g>
+  <g transform="translate(364 181)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Пример · evidence</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> owner_id</text>
+    <text x="10" y="84">проект, дата удаления</text>
+  </g>
+  <g transform="translate(724 181)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Версия · evidence_version</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> evidence_id</text>
+    <text x="10" y="84">номер, дата, навык</text>
+    <text x="10" y="109">вклад, результат, тест</text>
+  </g>
+  <g transform="translate(4 359)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Отклик · draft</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> owner_id</text>
+    <text x="10" y="84"><tspan class="key">FK</tspan> vacancy_version_id</text>
+    <text x="10" y="109">текст, режим, начало</text>
+  </g>
+  <g transform="translate(364 359)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Снимок · snapshot</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> application_id</text>
+    <text x="10" y="84">номер, текст</text>
+    <text x="10" y="109">дата сохранения</text>
+  </g>
+  <g transform="translate(724 359)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Вложение · snapshot_item</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan>, <tspan class="key">FK</tspan> snapshot_id</text>
+    <text x="10" y="84"><tspan class="key">PK</tspan>, <tspan class="key">FK</tspan> evidence_version_id</text>
+  </g>
+</svg>

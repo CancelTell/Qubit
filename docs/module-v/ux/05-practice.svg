@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 344" style="display:block;width:100%;margin:0 auto 6px;font-family:Arial,sans-serif" role="img">
+<title>05. Практика по SQL</title>
+<desc>Студент проверяет выбор ключа на записях с одинаковыми названиями.</desc>
+<rect x="1" y="1" width="798" height="342" rx="8" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<rect x="2" y="2" width="796" height="50" rx="6" fill="#F2F5F7" stroke="none" stroke-width="1.5"/>
+<rect x="17" y="10" width="39" height="32" rx="5" fill="#152C3A" stroke="none" stroke-width="1.5"/>
+<text x="36.5" y="32" font-size="18" font-weight="700" text-anchor="middle" fill="#FFFFFF">05</text>
+<text x="70" y="34" font-size="23" font-weight="700" text-anchor="start" fill="#152C3A">Практика по SQL</text>
+<text x="388" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Вакансии</text>
+<text x="505" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Портфолио</text>
+<text x="622" y="33" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Практика</text>
+<path d="M575 50h94" stroke="#00625F" stroke-width="3" fill="none"/>
+<text x="730" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Отклики</text>
+<path d="M2 280H798" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="20" y="82" font-size="21" font-weight="700" text-anchor="start" fill="#152C3A">Тренировка</text>
+<text x="164" y="82" font-size="17" font-weight="400" text-anchor="start" fill="#435867">Кубит выбрал SQL по требованию вакансии.</text>
+<rect x="20" y="104" width="283" height="34" rx="5" fill="#F2F5F7" stroke="none" stroke-width="1.5"/>
+<text x="34" y="127" font-size="17" font-weight="700" text-anchor="start" fill="#435867">Номер</text>
+<text x="152" y="127" font-size="17" font-weight="700" text-anchor="start" fill="#435867">Название</text>
+<text x="34" y="165" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">А-17</text>
+<text x="152" y="165" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Акт</text>
+<path d="M20 178H303" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="34" y="203" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Б-42</text>
+<text x="152" y="203" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Акт</text>
+<path d="M20 216H303" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="34" y="241" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">А-17</text>
+<text x="152" y="241" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Акт</text>
+<path d="M20 254H303" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="332" y="125" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Как найти повтор одного документа?</text>
+<rect x="332" y="143" width="18" height="18" rx="9" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
+<rect x="336" y="147" width="10" height="10" rx="5" fill="#00625F" stroke="none" stroke-width="1.5"/>
+<text x="360" y="158" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Сравнить названия</text>
+<rect x="332" y="178" width="18" height="18" rx="9" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="360" y="193" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Сравнить номера</text>
+<rect x="328" y="209" width="452" height="56" rx="5" fill="#FFF1E9" stroke="none" stroke-width="1.5"/>
+<text x="341" y="232" font-size="17" font-weight="700" text-anchor="start" fill="#942E1A">Так вы объедините А-17 и Б-42.</text>
+<text x="341" y="254" font-size="17" font-weight="400" text-anchor="start" fill="#942E1A">Измените выбор и объясните его.</text>
+<rect x="20" y="293" width="514" height="37" rx="5" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="32" y="318" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Моё объяснение</text>
+<rect x="557" y="292" width="223" height="40" rx="5" fill="#00625F" stroke="#00625F" stroke-width="1.5"/>
+<text x="668.5" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#FFFFFF">Проверить ещё раз</text>
+</svg>

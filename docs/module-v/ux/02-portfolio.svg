@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 344" style="display:block;width:100%;margin:0 auto 6px;font-family:Arial,sans-serif" role="img">
+<title>02. Личный вклад</title>
+<desc>Вклад в электронный архив. Поле проверки требует заполнения.</desc>
+<rect x="1" y="1" width="798" height="342" rx="8" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<rect x="2" y="2" width="796" height="50" rx="6" fill="#F2F5F7" stroke="none" stroke-width="1.5"/>
+<rect x="17" y="10" width="39" height="32" rx="5" fill="#152C3A" stroke="none" stroke-width="1.5"/>
+<text x="36.5" y="32" font-size="18" font-weight="700" text-anchor="middle" fill="#FFFFFF">02</text>
+<text x="70" y="34" font-size="23" font-weight="700" text-anchor="start" fill="#152C3A">Личный вклад</text>
+<text x="388" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Вакансии</text>
+<text x="505" y="33" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Портфолио</text>
+<path d="M458 50h94" stroke="#00625F" stroke-width="3" fill="none"/>
+<text x="622" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Практика</text>
+<text x="730" y="33" font-size="17" font-weight="400" text-anchor="middle" fill="#435867">Отклики</text>
+<path d="M2 280H798" stroke="#B4C3CA" stroke-width="1.5" fill="none"/>
+<text x="20" y="80" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Командный проект</text>
+<rect x="20" y="90" width="474" height="37" rx="5" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="32" y="115" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Электронный архив</text>
+<text x="518" y="80" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Навык</text>
+<rect x="518" y="90" width="262" height="37" rx="5" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="530" y="115" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">SQL</text>
+<text x="20" y="154" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Что я сделал и какой результат получил</text>
+<rect x="20" y="164" width="760" height="37" rx="5" fill="#FFFFFF" stroke="#758792" stroke-width="1.5"/>
+<text x="32" y="189" font-size="17" font-weight="400" text-anchor="start" fill="#152C3A">Написал SQL-запрос. В 12 строках нашёл 10 разных номеров документов.</text>
+<text x="20" y="226" font-size="17" font-weight="700" text-anchor="start" fill="#152C3A">Как я проверил результат</text>
+<rect x="20" y="235" width="329" height="37" rx="5" fill="#FFFFFF" stroke="#942E1A" stroke-width="1.5"/>
+<text x="32" y="260" font-size="17" font-weight="400" text-anchor="start" fill="#435867">Опишите проверку</text>
+<text x="368" y="260" font-size="17" font-weight="700" text-anchor="start" fill="#942E1A">Ошибка. Укажите, что вы сверили.</text>
+<text x="20" y="318" font-size="17" font-weight="700" text-anchor="start" fill="#435867">Вижу только я</text>
+<rect x="183" y="292" width="266" height="40" rx="5" fill="#FFFFFF" stroke="#00625F" stroke-width="1.5"/>
+<text x="316" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#00625F">Прикрепить запрос и тест</text>
+<rect x="472" y="292" width="308" height="40" rx="5" fill="#00625F" stroke="#00625F" stroke-width="1.5"/>
+<text x="626" y="318" font-size="17" font-weight="700" text-anchor="middle" fill="#FFFFFF">Сохранить и сопоставить</text>
+</svg>

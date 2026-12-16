@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="302" viewBox="0 0 1000 302" role="img">
+  <title>З5 и З6. Группа, ответы участника и самостоятельная работа</title>
+  <style>
+    text { font: 20px Arial, sans-serif; fill: #14283b }
+    .name { font-size: 19px; font-weight: bold; fill: white }
+    .key { font-weight: bold; fill: #09665d }
+    .count { font-weight: bold; fill: #17364f; text-anchor: middle }
+    path { stroke: #28485e; stroke-width: 2; fill: none }
+  </style>
+  <path d="M276 62H364"/>
+  <text class="count" x="297" y="54">1</text>
+  <text class="count" x="343" y="54">0..*</text>
+  <path d="M636 62H724"/>
+  <text class="count" x="657" y="54">1</text>
+  <text class="count" x="703" y="54">0..*</text>
+  <path d="M500 121V181"/>
+  <text class="count" x="527" y="142">0..1</text>
+  <text class="count" x="527" y="174">0..1</text>
+  <path d="M276 240H364"/>
+  <text class="count" x="297" y="232">1</text>
+  <text class="count" x="343" y="232">0..*</text>
+  <path d="M636 240H724"/>
+  <text class="count" x="657" y="232">1</text>
+  <text class="count" x="703" y="232">0..1</text>
+  <g transform="translate(4 3)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Пилот · pilot</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id</text>
+    <text x="10" y="84">начало, сроки К1–К8</text>
+    <text x="10" y="109">версия анкеты</text>
+  </g>
+  <g transform="translate(364 3)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Участие · participant</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> code   <tspan class="key">FK</tspan> pilot_id</text>
+    <text x="10" y="84">группа, направление</text>
+    <text x="10" y="109">площадка</text>
+  </g>
+  <g transform="translate(724 3)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Факт анкеты · outcome</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> code</text>
+    <text x="10" y="84">вид, дата, регион</text>
+    <text x="10" y="109">опрос, ключ ответа</text>
+  </g>
+  <g transform="translate(4 181)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Задание · exercise</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> rubric_id</text>
+    <text x="10" y="84">режим, направление</text>
+    <text x="10" y="109">условие, набор данных</text>
+  </g>
+  <g transform="translate(364 181)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Попытка · attempt</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan> id   <tspan class="key">FK</tspan> exercise_id</text>
+    <text x="10" y="84"><tspan class="key">FK</tspan> code или <tspan class="key">FK</tspan> owner_id</text>
+    <text x="10" y="109">решение, доводы, дата</text>
+  </g>
+  <g transform="translate(724 181)">
+    <rect width="272" height="118" fill="#ffffff" stroke="#28485e" stroke-width="2"/>
+    <rect width="272" height="35" fill="#17364f"/>
+    <text class="name" x="12" y="25">Оценка · assessment</text>
+    <text x="10" y="59"><tspan class="key">PK</tspan>, <tspan class="key">FK</tspan> attempt_id</text>
+    <text x="10" y="84"><tspan class="key">FK</tspan> reviewer_id, дата</text>
+    <text x="10" y="109">балл, помощь, ошибка</text>
+  </g>
+</svg>
