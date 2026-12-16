@@ -379,8 +379,16 @@ function work() {
           )
           .join('') +
         '<h3>Заявки на регистрацию</h3>' +
-        (S.requests.map((v, i) => btn('request:' + i, v + ' / оформить')).join('') ||
-          '<p>Новых заявок нет</p>') +
+        (S.requests
+          .map(
+            (v, i) =>
+              '<div class="between">' +
+              btn('request:' + i, v + ' / оформить') +
+              '<button type="button" class="bare" data-drop-request="' +
+              esc(v) +
+              '">Снять</button></div>',
+          )
+          .join('') || '<p>Новых заявок нет</p>') +
         '</div><form class="stack box" id="create"><h2>Новый пользователь</h2>' +
         field('login', 'Логин', '', 'text', 'required') +
         field('password', 'Пароль от 8 символов', '', 'password', 'required minlength="8"') +
@@ -509,6 +517,19 @@ function work() {
         p.textContent = err.message
       }
     }
+  if (role === 'admin' && sub === 'users')
+    document.querySelectorAll('[data-drop-request]').forEach((el) => {
+      el.onclick = async () => {
+        const targetLogin = el.dataset.dropRequest
+        if (!confirm('Снять заявку «' + targetLogin + '»? Существующие аккаунты не удаляются.'))
+          return
+        try {
+          await update('drop-request', { login: targetLogin }, 'Заявка снята')
+        } catch (err) {
+          error(err)
+        }
+      }
+    })
 }
 function edit(e = {}) {
   pop(
