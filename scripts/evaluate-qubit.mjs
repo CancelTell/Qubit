@@ -1,4 +1,4 @@
-import '../apps/module-d/web/search.js'
+import {find} from '../apps/module-d/retrieval.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -27,7 +27,7 @@ try{
  for(const [conversationId,message,ids,action,filters={}] of fixtures){
    const start=performance.now()
    const context=QubitSearch.context(contexts.get(conversationId))
-   const result=QubitSearch.find(message,context,state)
+   const result=find(message,context,state)
    contexts.set(conversationId,context)
    const elapsedMs=+(performance.now()-start).toFixed(2)
    const actual=result.cards.map(x=>x.id)

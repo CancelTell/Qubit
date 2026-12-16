@@ -66,9 +66,9 @@ globalThis.QubitIcons = (() => {
     sent:'check', outcome:'plus', train:'practice', practiceSkill:'practice',
     resumePlan:'back', beginPlan:'practice', continuePlan:'forward', nextBlock:'forward',
     clearBlocks:'rotate', hintTask:'hint', exportResult:'save', addResult:'plus',
-    resetUI:'rotate', resetDialog:'rotate', undoUI:'undo', memory:'device', forget:'clear',
+    resetUI:'rotate', undoUI:'undo', memory:'device', forget:'clear',
     cloud:'user', deleteCloud:'clear', pushUI:'upload', pullUI:'save', pushWorks:'upload',
-    retrySol:'rotate', more:'down',
+    retryAI:'rotate', more:'down',
   }
   function svg(name, size=20, style='') {
     return '<svg class="'+style+'" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+paths[name]+'"/></svg>'

@@ -1,3 +1,4 @@
+import {find} from './retrieval.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -116,13 +117,12 @@ test('Учебная выгрузка сохраняет график, опыт 
 })
 
 test('Поиск по учебным данным возвращает открываемые карточки и сохраняет контекст', async () => {
-  await import('./web/search.js')
   const { learningSet } = await import('./examples.mjs')
   const day = '2026-12-17'
   const state = { day, learning: learningSet(day), events: [], companies: [], jobs: [] }
   const engine = globalThis.QubitSearch
   const memory = {}
-  const ask = (q) => engine.find(q, memory, state)
+  const ask = (q) => find(q, memory, state)
   assert.deepEqual(
     ask('Учебные вакансии SQL').cards.map((c) => c.id),
     ['example-data-job', 'example-bi-job'],

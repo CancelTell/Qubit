@@ -2,7 +2,6 @@ import {withInternships,projection,learningSet} from '../apps/module-d/examples.
 import {samples} from '../apps/module-d/samples.mjs'
 import fs from 'node:fs'
 import {rank,registry,today} from '../apps/module-d/logic.mjs'
-import '../apps/module-d/web/search.js'
 const base='apps/module-d/',dest='dist/web'
 const api=process.env.PUBLIC_API_URL||''
 if(api&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(api)||['localhost','127.0.0.1'].includes(new URL(api).hostname)))throw Error('Нужен публичный HTTPS origin')

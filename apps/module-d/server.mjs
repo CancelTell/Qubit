@@ -19,8 +19,7 @@ if(!['test','local','production'].includes(mode))throw Error('QUBIT_MODE')
 const trainingData=hosted?null:await import('./samples.mjs')
 const useSamples=mode==='test'||(!hosted&&process.env.QUBIT_FIXTURES==='1')
 const origin=process.env.PUBLIC_API_URL
-const adminPassword=process.env.QUBIT_ADMIN_PASSWORD
-if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||(!process.env.DATABASE_URL&&!process.env.QUBIT_DATA?.startsWith('/'))||!adminPassword||adminPassword.length<16||adminPassword.includes('Qubit12-')||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
+if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||(!process.env.DATABASE_URL&&!process.env.QUBIT_DATA?.startsWith('/'))||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
 const cookiePath = process.env.QUBIT_COOKIE_PATH || '/'
 if (!/^\/(?:[a-z0-9_-]+\/)*$/i.test(cookiePath)) throw Error('QUBIT_COOKIE_PATH')
 const cookieFlags = '; HttpOnly; SameSite=Strict; Path=' + cookiePath + (hosted ? '; Secure' : '')
@@ -40,12 +39,11 @@ const log = (s, msg) => {
   s.log = s.log.slice(0, 100)
 }
 const weights = [15, 25, 10, 15, 15, 10, 10]
-const roles = ['admin', 'partner', 'moderator']
-const assignable = [...roles, 'student']
+const staff = ['partner','moderator']
+const signInRoles = new Set(['student',...staff])
 if (!get())
   save({
-    users: hosted?[account('admin',adminPassword,'admin')]:roles.map((r) => account(r, 'Qubit12-' + r, r)),
-    requests: [],
+    users: hosted ? [] : staff.map((r) => account(r, 'Qubit12-' + r, r)),
     log: [],
     events: JSON.parse(fs.readFileSync('data/plan.json')),
     demo: false,
@@ -55,12 +53,12 @@ if (!get())
   })
 let signature = '',
   warning = ''
-function refresh(force = false) {
+function refresh() {
   try {
     const file = process.env.QUBIT_REGISTRY || 'data/registry.csv',
       stat = fs.statSync(file),
       sig = stat.mtimeMs + '-' + stat.size
-    if (!force && !warning && sig === signature) return
+    if (!warning && sig === signature) return
     const data = registry(fs.readFileSync(file)),
       s = get()
     s.reg = { ...data, time: new Date().toISOString() }
@@ -149,17 +147,15 @@ function clean(x, s, line) {
   return v
 }
 function api(path, user, sid, b) {
-  if (path === 'refresh') {
-    if (user?.role !== 'admin') fail('Нет прав', 403)
-    refresh(true)
-  }
+  // These retired operations must not be inherited by another role.
+  if (['refresh','create','drop-request','mode','weights'].includes(path)) fail('Нет прав',403)
   const s = get(),
     role = user?.role,
     events = s.demo ? s.training : s.events,
     w = s.demo ? s.trainingWeights : s.weights
   const pub = events.filter((e) => e.status === 'published')
-  if (path === 'state' || path === 'refresh') {
-    const { list, ...reg } = s.reg
+  if (path === 'state') {
+    const { list } = s.reg
     const day=today()
     const companies = rank(list, pub, w, day)
     return {
@@ -176,16 +172,6 @@ function api(path, user, sid, b) {
       demo: s.demo,
       ...(role === 'moderator' ? { queue: events.filter((e) => e.status !== 'published') } : {}),
       ...(role === 'partner' ? { mine: events.filter((e) => e.owner === user.login) } : {}),
-      ...(role === 'admin'
-        ? {
-            reg,
-            warning,
-            users: s.users.map(({ login, role }) => ({ login, role })),
-            activeSessions: [...sessions.values()].filter(session => session.role).length,
-            requests: s.requests,
-            log: s.log,
-          }
-        : {}),
     }
   }
   if(path==='v1/sql')return {passed:verify(b.solution)}
@@ -215,13 +201,28 @@ function api(path, user, sid, b) {
       .trim()
       .toLowerCase(),
     pass = String(b.password || '')
-  const u = s.users.find((a) => a.login === login)
-  if (path === 'login') {
-    check(u && pass.length <= 128 && u.key === hash(pass, u.salt), 'Проверьте логин и пароль')
+  const u = s.users.find(a => a.login === login)
+  if (path === 'login' || path === 'register') {
+    let member = u
+    if (path === 'register') {
+      check(!Object.hasOwn(b,'role'), 'Регистрация доступна только для студента')
+      check(/^[а-яёa-z0-9._@+-]{3,72}$/i.test(login) && login!=='admin' && !u, 'Логин занят или некорректен')
+      check(typeof b.password==='string' && pass.trim().length>=12 && pass.length<=128 && !pass.startsWith('Qubit12-'),
+        'Пароль от 12 до 128 символов. Учебные пароли запрещены')
+      member = account(login,pass,'student')
+      s.users.push(member)
+      if (s.requests) s.requests=s.requests.filter(x=>x!==login)
+      save(s)
+    } else {
+      // Old databases can contain retired accounts. Never issue sessions for them.
+      check(u && signInRoles.has(u.role) && login!=='admin' && pass.length<=128 && u.key===hash(pass,u.salt),
+        'Проверьте логин и пароль')
+    }
     pruneSessions()
+    confirmations.delete(sid)
     sessions.delete(sid)
     const id = token()
-    sessions.set(id, { login, role: u.role, expires: Date.now() + sessionTtl })
+    sessions.set(id, { login, role: member.role, expires: Date.now() + sessionTtl })
     return { cookie: id }
   }
   if(path==='v1/revoke'){
@@ -237,42 +238,7 @@ function api(path, user, sid, b) {
   const guard = (needed) => {
     if (needed !== role) fail('Нет прав для этого действия', 403)
   }
-  if (path === 'register' || path === 'create') {
-    if (path === 'create') guard('admin')
-    check(/^[а-яёa-z0-9._@+-]{3,72}$/i.test(login) && !u, 'Логин занят или некорректен')
-    if (path === 'register') {
-      check(!s.requests.includes(login), 'Заявка уже ожидает рассмотрения')
-      s.requests.push(login)
-      save(s)
-      return {}
-    }
-    check(
-      (!hosted||pass.length>=12&&!pass.startsWith('Qubit12-')) && assignable.includes(b.role) && pass.length >= 8 && pass.length <= 128,
-      hosted?'Пароль от 12 до 128 символов. Учебные пароли запрещены':'Пароль от 8 до 128 символов. Выберите роль',
-    )
-    s.users.push(account(login, pass, b.role))
-    s.requests = s.requests.filter((x) => x !== login)
-  } else if (path === 'drop-request') {
-    guard('admin')
-    check(login && s.requests.includes(login), 'Заявка не найдена')
-    s.requests = s.requests.filter((x) => x !== login)
-  } else if (path === 'mode') {
-    guard('admin')
-    if(hosted)fail('Учебный режим отключён',403)
-    s.demo = !s.demo
-    if (s.demo && !s.training.length)
-      s.training = [...s.events.filter((e) => e.source === 'План области'), ...trainingData.seed(s)]
-  } else if (path === 'weights') {
-    guard('admin')
-    check(
-      Array.isArray(b.values) &&
-        b.values.length === 7 &&
-        b.values.every((x) => Number.isInteger(x) && x >= 0) &&
-        b.values.reduce((a, x) => a + x, 0) === 100,
-      'Сумма весов должна быть равна 100',
-    )
-    s[s.demo ? 'trainingWeights' : 'weights'] = b.values
-  } else if (['import', 'preview', 'edit', 'reject'].includes(path)) {
+  if (['import', 'preview', 'edit', 'reject'].includes(path)) {
     const partner = ['import', 'preview'].includes(path)
     guard(partner ? 'partner' : 'moderator')
     check(b.demo === s.demo, 'Режим изменился. Обновите страницу')

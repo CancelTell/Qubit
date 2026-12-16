@@ -13,7 +13,7 @@ Environment=AI_ENABLED=true AI_PROVIDER=codex
 Environment=PUBLIC_API_URL=https://dimamoora.ru QUBIT_COOKIE_PATH=/cubit/
 Environment=QUBIT_DATA=/var/lib/cubit/qubit.sqlite QUBIT_CATALOG=/var/lib/cubit/jobs.json
 Environment=QUBIT_REGISTRY=/var/lib/cubit/registry.csv
-EnvironmentFile=/opt/cubit/server.env
+EnvironmentFile=-/opt/cubit/server.env
 Restart=on-failure
 RestartSec=4
 UMask=0077

@@ -81,11 +81,11 @@ try {
       await page.waitForFunction(
         (count) =>
           document.querySelectorAll('#answer .note').length > count ||
-          document.querySelector('[data-a=retrySol]'),
+          document.querySelector('[data-a=retryAI]'),
         count,
       )
       assert.equal(
-        await page.locator('[data-a=retrySol]').count(),
+        await page.locator('[data-a=retryAI]').count(),
         0,
         await page.locator('#answer').innerText(),
       )

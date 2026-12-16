@@ -1,3 +1,4 @@
+import {fixtureTurns} from './assistant-fixture.mjs'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -12,11 +13,7 @@ fs.mkdirSync('dist/proof',{recursive:true})
 try{
 for(const width of [1440,320]){
  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'})
- // Exercise catalog-only builds independently of the visitor role.
- await page.route('**/api/state',async route=>{
-   const response=await route.fetch()
-   await route.fulfill({response,json:{...await response.json(),ai:'disabled'}})
- })
+ await fixtureTurns(page)
  const errors=[]
  page.setDefaultTimeout(7500)
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
@@ -30,9 +27,11 @@ for(const width of [1440,320]){
  let assistantCalls=0
  page.on('request',req=>{if(req.url().includes('/v1/assistant/'))assistantCalls++})
  const ask=async q=>{
+  const before=await page.locator('#answer .turn .note').count()
   await page.fill('#ask textarea',q)
   await page.press('#ask textarea','Enter')
-  return page.locator('#answer .turn')
+  await page.waitForFunction(n=>document.querySelectorAll('#answer .turn .note').length>n,before)
+  return page.locator('#answer .turn').last()
  }
  await page.goto(base)
  await page.waitForSelector('#login')
@@ -97,7 +96,7 @@ for(const width of [1440,320]){
  await page.waitForSelector('#position h2')
  await snap('jobs')
  await click('home')
- assert.equal(await page.locator('.turn').count(),1)
+ assert.equal(await page.locator('.turn').count(),3)
  await page.fill('#ask textarea','Открой календарь')
  await page.press('#ask textarea','Enter')
  await page.waitForSelector('.qb-calendar')
@@ -142,12 +141,12 @@ for(const width of [1440,320]){
  await page.click('#accept')
  await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--scale')==='1')
  assert.deepEqual(errors,[])
- assert.equal(assistantCalls,0)
+ assert.equal(assistantCalls,5)
  console.log('Chrome',width,'OK')
  await page.close()
 }
-// The same interface calls Sol for guests and signed-in accounts.
-for(const role of ['guest','admin']){
+// The same interface calls the AI service for guests and signed-in accounts.
+for(const role of ['guest','student']){
 const width=role==='guest'?375:1440
 const page=await browser.newPage({viewport:{width,height:812},reducedMotion:'reduce'})
 page.setDefaultTimeout(7500)
@@ -156,15 +155,17 @@ page.on('pageerror',err=>errors.push(err.message))
 await page.goto(base)
 if(role==='guest')await page.click('[data-a=guest]')
 else{
- await page.fill('#login [name=login]',role)
- await page.fill('#login [name=password]','Qubit12-'+role)
- await page.click('#login .dark')
+ await page.click('[data-a=register]')
+ await page.fill('#register [name=login]',role)
+ await page.fill('#register [name=password]','StudentPass123')
+ await page.click('#register .dark')
 }
-await page.waitForSelector('#ask textarea[placeholder="Спросить Sol"]')
+await page.waitForSelector('#ask textarea[placeholder="Спросить Кубит"]')
 assert.equal(await page.locator('#consentAI').count(),0)
-assert.equal(await page.locator('[data-a=work]').count(),role==='guest'?0:1)
+assert.equal(await page.evaluate(()=>typeof QubitSearch.find),'undefined')
+assert.equal(await page.locator('[data-a=work]').count(),0)
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-await page.screenshot({path:'dist/proof/sol-'+role+'.png'})
+await page.screenshot({path:'dist/proof/qubit-'+role+'.png'})
 for(const w of [320,375,761,1024,1130,1231,1366,1440,1920]){
   await page.setViewportSize({width:w,height:812})
   // Allow the resize handler to recompute the available space for this role.
@@ -192,7 +193,9 @@ await page.route('**/v1/assistant/turn',async route=>{
    await pause
    return route.abort().catch(()=>{})
  }
- if(data.message==='Ошибка')return route.fulfill({status:503,json:{error:'unavailable'}})
+ if(data.message==='Ошибка'&&requests.filter(item=>item.message==='Ошибка').length===1)
+   return route.fulfill({status:503,json:{error:'unavailable'}})
+ if(data.message==='Устаревший ответ')return route.fulfill({json:{requestId:data.requestId,mode:'local',text:'Заглушка',cards:[],actions:[]}})
  return route.fulfill({json:{requestId:data.requestId,mode:'ai',text:'<b>SQL</b>',cards:[],actions:[],emotion:'focused',topics:['js','sql']}})
 })
 const submit=async q=>{
@@ -204,18 +207,27 @@ await page.waitForSelector('.thinking')
 await page.waitForSelector('.hero qubit-agent[data-playing=thinking]')
 assert.equal(await page.locator('#answer .row').count(),0)
 const cancel=page.waitForRequest('**/v1/assistant/cancel')
-await submit('Как считают рейтинг?')
+await submit('Как считают рейтинг? Ответь кратко.')
 await cancel
 release()
 await page.waitForSelector('#answer .note')
 assert.equal(await page.textContent('#answer .note'),'<b>SQL</b>')
 assert.equal(await page.locator('#answer .note b').count(),0)
 await submit('Ошибка')
-await page.waitForSelector('[data-a=retrySol]')
-assert.match(await page.locator('.turn:last-child').innerText(),/Sol не ответил/)
+await page.waitForSelector('[data-a=retryAI]')
+assert.match(await page.locator('.turn:last-child').innerText(),/Кубит временно недоступен/)
 assert.equal(requests.at(-1).recent.length,1)
 await page.waitForSelector('.hero qubit-agent[data-playing=unsure]')
 assert.equal(await cube.getAttribute('state'),'unsure')
+const failed=requests.at(-1)
+await page.click('[data-a=retryAI]')
+await page.waitForSelector('.turn:last-child .note')
+assert.equal(requests.at(-1).message,failed.message)
+assert.notEqual(requests.at(-1).requestId,failed.requestId)
+await submit('Устаревший ответ')
+await page.waitForSelector('[data-a=retryAI]')
+assert.doesNotMatch(await page.innerText('#answer'),/Заглушка/)
+assert.equal(await page.locator('.turn:last-child .note').count(),0)
 await submit('Составь план практики по веб-разработке и данным')
 await page.waitForSelector('[data-a="block:1"][aria-pressed=true]')
 assert.equal(await page.innerText('[data-a="block:0"] i'),'2')
@@ -224,10 +236,10 @@ assert.equal(requests.at(-1).screen,'practice')
 assert.equal(requests.at(-1).recent,undefined)
 assert.notEqual(requests.at(-1).conversationId,requests[0].conversationId)
 assert.deepEqual(errors,[])
-assert.equal(await page.locator('#goalForm button[type=submit]').innerText(),'Подобрать с Sol')
+assert.equal(await page.locator('#goalForm button[type=submit]').innerText(),'Спросить Кубит')
 assert.equal(await page.locator('#goalForm button[type=submit] svg:visible').count(),1)
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-console.log(role,'· Sol, отмена, ошибка без подмены, контекст и план проверены')
+console.log(role,'· Кубит, отмена, ошибка без подмены, контекст и план проверены')
 await page.close()
 }
 }finally{await browser.close();server.kill()}

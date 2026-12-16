@@ -154,7 +154,7 @@ globalThis.QubitChat=(()=>{
       notice('Чат удалён')
       return
     }
-    if(id===active.id&&tab==='home'&&solAvailable())return QubitMotion.dismiss(modal)
+    if(id===active.id&&tab==='home')return QubitMotion.dismiss(modal)
     select(chat)
     switchChat()
   }
@@ -171,7 +171,7 @@ globalThis.QubitChat=(()=>{
         const changed=active.entries.at(-1)?.requestId!==chat.entries.at(-1)?.requestId
         active=chat
         label()
-        if(changed&&!pendingTurn&&solAvailable())renderDialog()
+        if(changed&&!pendingTurn)renderDialog()
       }
     }
     if(modal.open&&$('[data-a=newChat]'))manager()

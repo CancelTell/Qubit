@@ -32,8 +32,8 @@ globalThis.QubitSettings=(()=>{
    if(/т[её]мн\S*\s+тем/.test(t))p.theme='dark'
    if(/светл\S*\s+тем/.test(t))p.theme='light'
    if(/увелич.*(текст|шрифт)|крупнее/.test(t))p.scale=Math.min(130,p.scale+10)
-   if(/короче|кратко/.test(t))p.short=true
-   if(/перв/.test(t)&&/практик|стажир|ваканс/.test(t))p.first=/практик/.test(t)?'practice':/стажир/.test(t)?'internships':'jobs'
+   if(/^(?:отвечай|делай ответы|пиши) (?:короче|кратко)[.!]?$/.test(t))p.short=true
+   if(/^(?:поставь|покажи|сделай|перемести|включи|перенеси)/.test(t)&&/перв/.test(t)&&/практик|стажир|ваканс/.test(t))p.first=/практик/.test(t)?'practice':/стажир/.test(t)?'internships':'jobs'
    return JSON.stringify(p)===JSON.stringify(current)?null:p
  }
  return {options,criteria,filters,matches,updateSearch,tabs,normalize,parse}

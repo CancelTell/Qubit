@@ -523,19 +523,18 @@ dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
   width:21px;
   height:21px;
 }
-.hero .sol {width:min(100%,660px); max-width:100%; container-type:inline-size; flex-wrap:nowrap}
-.sol .job-filter-button {padding:7px 12px; min-height:36px; border-radius:20px; font-size:13px}
-.sol :is(.job-filter-button,.chat-switch,.sol-name,[data-a=solInfo]) {flex:none}
+.hero .chat-tools {width:min(100%,660px); max-width:100%; container-type:inline-size; flex-wrap:nowrap}
+.chat-tools .job-filter-button {padding:7px 12px; min-height:36px; border-radius:20px; font-size:13px}
+.chat-tools :is(.job-filter-button,.chat-switch,[data-a=aiInfo]) {flex:none}
 @container (max-width:640px) {
-  .sol .sol-provider, .sol .chat-switch span {display:none}
+  .chat-tools .chat-switch span {display:none}
 }
 @container (max-width:425px) {
-  .sol .sol-name {display:none}
-  .sol .job-filter-button, .sol .chat-switch {padding-inline:10px; min-height:40px}
+  .chat-tools .job-filter-button, .chat-tools .chat-switch {padding-inline:10px; min-height:40px}
 }
 @container (max-width:370px) {
-  .sol .job-filter-button {padding-inline:9px; gap:4px}
-  .sol .job-filter-button span {display:none}
+  .chat-tools .job-filter-button {padding-inline:9px; gap:4px}
+  .chat-tools .job-filter-button span {display:none}
 }
 @media (max-width:570px) {
   .pref-toggles {grid-template-columns:1fr; gap:0; border-radius:16px; background:var(--well); padding:0 12px}
@@ -556,6 +555,6 @@ dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
   #job-filters :is(p,small) {font-size:13px}
 }
 @container (max-width:288px) {
-  .sol .job-filter-button, .sol .chat-switch {padding-inline:6px; gap:4px}
-  .sol button[data-a=solInfo] {font-size:11px; flex:0 1 auto}
+  .chat-tools .job-filter-button, .chat-tools .chat-switch {padding-inline:6px; gap:4px}
+  .chat-tools button[data-a=aiInfo] {font-size:11px; flex:0 1 auto}
 }

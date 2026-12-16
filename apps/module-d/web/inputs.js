@@ -122,7 +122,7 @@ const ChatInputs = (() => {
       if(!signal.aborted)notice(e instanceof DOMException?'Не удалось открыть файл в этом браузере.':e.message)
     } finally { if(job===task)cancel() }
   }
-  const available=()=>!!$('#ask') && tab==='home' && solAvailable() && !modal.open
+  const available=()=>!!$('#ask') && tab==='home' && !modal.open
   function add(files){
     if(files?.length>1)return notice('К вопросу можно добавить один файл.')
     if(files?.length)prepare(files[0])

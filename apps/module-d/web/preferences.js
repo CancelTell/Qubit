@@ -1,5 +1,5 @@
 const preferences=(()=>{
- const {options,criteria,filters,normalize,tabs,parse,updateSearch}=QubitSettings
+ const {options,criteria,filters,normalize,tabs,parse}=QubitSettings
  const names={theme:'Тема',scale:'Размер текста',pause:'Остановить Кубита',first:'Первая вкладка',start:'Начальный экран',short:'Короткие ответы',skill:'Направление',region:'Регион',hours:'Часов в неделю'}
  const title=(v,k)=>{
    if(k==='hours')return v?'До '+v+' часов':'Без ограничений'
@@ -115,7 +115,7 @@ const preferences=(()=>{
        '<div class="pref-reset">'+btn('resetUI','Сбросить','bare')+btn('undoUI','Вернуть','bare')+'</div>'+
      '</form>'+
      '<div class="pref-links"><button type="button" data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>'+
-       btn('responses',labels.responses)+(solAvailable()?btn('chats','Мои чаты'):'')+btn('memory','Моя память')+'</div>'+
+       btn('responses',labels.responses)+btn('chats','Мои чаты')+btn('memory','Моя память')+'</div>'+
      (S.user?'<div class="pref-links">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в профиль')+btn('cloud','Мой профиль')+'</div>':''))
    $('#personal').onsubmit=e=>{
      e.preventDefault();e.stopPropagation()
@@ -141,7 +141,6 @@ const preferences=(()=>{
  }
  function refreshFilters(old,next){
    if(JSON.stringify(filters(old))===JSON.stringify(filters(next)))return
-   if(!solAvailable())memory=updateSearch(memory,old,next)
    paintFilters(next)
    if(tab==='jobs'||tab==='internships')career.render(tab)
  }

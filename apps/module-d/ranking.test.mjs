@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite'
+import { seed } from './samples.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -52,7 +54,7 @@ test('Синтетический отбор: дубль ИНН, иной рег�
   )
 })
 
-test('Автообновление реестра, ручная проверка и сохранение выборки при ошибке', async (t) => {
+test('Автообновление реестра и сохранение выборки при ошибке', async (t) => {
   const tmp = fs.mkdtempSync(join(tmpdir(), 'qubit-reg-'))
   const regPath = join(tmp, 'registry.csv')
   const dbPath = join(tmp, 'test.sqlite')
@@ -92,31 +94,33 @@ test('Автообновление реестра, ручная проверка
     if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0]
     return out
   }
-  await req('login', { login: 'admin', password: 'Qubit12-admin' })
-  const s1 = await req('state')
-  assert.equal(s1.companies.length, 2)
-  assert.equal(s1.warning, '')
-  fs.writeFileSync(regPath, [header, r1, r2, r3].join('\r\n'), 'utf8')
-  await new Promise((resolve) => setTimeout(resolve, 450))
-  const s2 = await req('state')
-  assert.equal(s2.companies.length, 3)
-  assert.notEqual(s2.reg.time, s1.reg.time)
-  assert.equal(s2.warning, '')
-  fs.writeFileSync(regPath, [header, r1, r2, r3, r4].join('\r\n'), 'utf8')
-  const s3 = await req('refresh')
-  assert.equal(s3.companies.length, 4)
-  assert.notEqual(s3.reg.time, s2.reg.time)
-  assert.equal(s3.warning, '')
-  fs.writeFileSync(regPath, 'WRONG_COL;OTHER\r\n1;2', 'utf8')
-  const s4 = await req('refresh')
-  assert.equal(s4.companies.length, 4)
-  assert.equal(s4.reg.time, s3.reg.time)
-  assert.match(s4.warning, /Проверьте заголовок реестра/)
-  assert.match(s4.warning, /Сохранена последняя корректная выборка/)
-  fs.writeFileSync(regPath, [header, r1, r2, r3, r4].join('\r\n'), 'utf8')
-  const s5 = await req('refresh')
-  assert.equal(s5.companies.length, 4)
-  assert.equal(s5.warning, '')
+  const snapshot = async () => {
+    const state = await req('state')
+    assert.equal(state.reg, undefined)
+    assert.equal(state.warning, undefined)
+    const db = new DatabaseSync(dbPath)
+    try {
+      const data = JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body)
+      return { size:state.companies.length, time:data.reg.time }
+    } finally { db.close() }
+  }
+  const update = async rows => {
+    fs.writeFileSync(regPath, rows.join('\r\n'), 'utf8')
+    await new Promise(resolve=>setTimeout(resolve,450))
+    return snapshot()
+  }
+  const first = await snapshot()
+  assert.equal(first.size,2)
+  const second = await update([header,r1,r2,r3])
+  assert.equal(second.size,3)
+  assert.notEqual(second.time,first.time)
+  const third = await update([header,r1,r2,r3,r4])
+  assert.equal(third.size,4)
+  assert.notEqual(third.time,second.time)
+  assert.deepEqual(await update(['WRONG_COL;OTHER','1;2']),third)
+  const restored = await update([header,r1,r2,r3,r4])
+  assert.equal(restored.size,4)
+  assert.notEqual(restored.time,third.time)
 })
 
 test('Вклад 7,5 и проверка семи слагаемых балла', () => {
@@ -192,7 +196,7 @@ test('Нулевой максимум, переход года, включите
   assert.equal(tie[0].inn, '5504158130')
 })
 
-test('Проверка суммы весов 99, 100 и 101 на сервере', async (t) => {
+test('Пользователь не может менять веса рейтинга', async (t) => {
   const tmp = fs.mkdtempSync(join(tmpdir(), 'qubit-w-'))
   let port = 0
   const p = spawn(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], {
@@ -218,13 +222,12 @@ test('Проверка суммы весов 99, 100 и 101 на сервере'
     if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0]
     return out
   }
-  await req('login', { login: 'admin', password: 'Qubit12-admin' })
-  await req('weights', { values: [14, 25, 10, 15, 15, 10, 10] }, 400)
-  await req('weights', { values: [16, 25, 10, 15, 15, 10, 10] }, 400)
-  await req('weights', { values: [-5, 30, 15, 15, 15, 15, 15] }, 400)
-  await req('weights', { values: [20, 20, 10, 15, 15, 10, 10] }, 200)
+  await req('weights', { values: [14, 25, 10, 15, 15, 10, 10] }, 403)
+  await req('weights', { values: [16, 25, 10, 15, 15, 10, 10] }, 403)
+  await req('weights', { values: [-5, 30, 15, 15, 15, 15, 15] }, 403)
+  await req('weights', { values: [20, 20, 10, 15, 15, 10, 10] }, 403)
   const s = await req('state')
-  assert.deepEqual(s.weights, [20, 20, 10, 15, 15, 10, 10])
+  assert.deepEqual(s.weights, [15, 25, 10, 15, 15, 10, 10])
 })
 
 test('Изменение ТОП-10 и рекомендации после публикации в учебном режиме', async (t) => {
@@ -267,10 +270,19 @@ test('Изменение ТОП-10 и рекомендации после пуб
     true,
   )
 
-  for (const role of ['admin', 'partner', 'moderator'])
+  for (const role of ['partner', 'moderator'])
     await req(role, 'login', { login: role, password: 'Qubit12-' + role })
 
-  await req('admin', 'mode')
+  const setTraining = demo => {
+    const db = new DatabaseSync(join(tmp,'test.sqlite'))
+    try {
+      const data = JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body)
+      data.demo = demo
+      if (demo) data.training = [...data.events.filter(e=>e.source==='План области'), ...seed(data)]
+      db.prepare('UPDATE state SET body=? WHERE id=1').run(JSON.stringify(data))
+    } finally { db.close() }
+  }
+  setTraining(true)
   const before = await req('guest', 'state')
   assert.equal(before.demo, true)
   const c10Before = before.companies[9]
@@ -338,7 +350,7 @@ test('Изменение ТОП-10 и рекомендации после пуб
   assert.equal(isTopEvent(after, publishedLab), true)
   assert.equal(isTopEvent(after, ev10After), false)
 
-  await req('admin', 'mode')
+  setTraining(false)
   const restored = await req('guest', 'state')
   assert.equal(restored.demo, false)
   assert.equal(

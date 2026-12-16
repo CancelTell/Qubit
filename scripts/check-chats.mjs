@@ -35,7 +35,7 @@ try{
   }
   let page=await open()
   const click=a=>page.click('[data-a="'+a+'"]')
-  const chats=()=>page.click('.sol [data-a=chats]')
+  const chats=()=>page.click('.chat-tools [data-a=chats]')
   const rows=()=>page.locator('dialog .chat-row')
   const row=title=>rows().filter({hasText:title})
   const ask=async q=>{
@@ -121,8 +121,8 @@ try{
   assert.equal(await page.locator('.question').count(),7)
   await page.setViewportSize({width:1280,height:800})
   await click('login')
-  await page.fill('#login [name=login]','admin')
-  await page.fill('#login [name=password]','Qubit12-admin')
+  await page.fill('#login [name=login]','partner')
+  await page.fill('#login [name=password]','Qubit12-partner')
   await page.click('#login .dark')
   await chats()
   assert.equal(await rows().count(),0)

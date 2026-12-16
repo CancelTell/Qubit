@@ -8,7 +8,7 @@ import {mkdtempSync} from 'node:fs'
 const {PGHOST,PGUSER,PGPASSWORD,PGPORT}=process.env
 assert.equal(PGHOST,'127.0.0.1')
 const env={...process.env,QUBIT_MODE:'production',PORT:'3581',PUBLIC_API_URL:'https://test.invalid',
-  QUBIT_ADMIN_PASSWORD:crypto.randomUUID(),DATABASE_URL:'postgres://'+PGUSER+':'+encodeURIComponent(PGPASSWORD)+'@127.0.0.1:'+PGPORT+'/qubit_test'}
+  DATABASE_URL:'postgres://'+PGUSER+':'+encodeURIComponent(PGPASSWORD)+'@127.0.0.1:'+PGPORT+'/qubit_test'}
 const server=spawn(process.execPath,['apps/module-d/server.mjs'],{env})
 server.stderr.pipe(process.stderr)
 try{

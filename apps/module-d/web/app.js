@@ -28,7 +28,7 @@ const field = (key, label, value = '', type = 'text', extra = '') => {
 }
 const fmt = (d) => d.split('-').reverse().join('.'),
   dates = (e) => fmt(e.start) + (e.end === e.start ? '' : ' – ' + fmt(e.end))
-const roles = { student:'Студент', admin: 'Администратор', moderator: 'Модератор', partner: 'Партнёр' }
+const roles = { student:'Студент', moderator: 'Модератор', partner: 'Партнёр' }
 const names = [
   'Всего событий',
   'События за год',
@@ -49,7 +49,6 @@ let S,
   month,
   query = '',
   mode = 'login',
-  sub = 'users',
   fileText = '',
   timer,
   navigationId = 0,
@@ -107,7 +106,6 @@ async function load(request) {
     if(S.user&&S.user.login!==snapshot.user?.login){
       career.clear()
       modal.close()
-      sub='users'
       fileText=''
     }
     stopTurn()
@@ -156,15 +154,12 @@ function gate(reg = false) {
     '"><h1>' +
     (reg ? 'Регистрация' : 'Вход') +
     '</h1>' +
+    '<input aria-label="Логин" name="login" autocomplete="username" minlength="3" maxlength="72" required placeholder="Логин или почта">' +
     (reg
-      ? '<p>Оставьте логин. Администратор создаст аккаунт и передаст вам данные для входа.</p>'
-      : '') +
-    '<input aria-label="Логин" name="login" autocomplete="username" required placeholder="Логин или почта">' +
-    (reg
-      ? ''
+      ? '<input aria-label="Пароль" type="password" autocomplete="new-password" name="password" placeholder="Пароль от 12 символов" minlength="12" maxlength="128" required>'
       : '<input aria-label="Пароль" type="password" autocomplete="current-password" name="password" placeholder="Пароль" required>') +
     '<div class="err" role="alert"></div>' +
-    submit(reg ? 'Отправить заявку' : 'Войти', reg ? 'send' : 'login') +
+    submit(reg ? 'Создать аккаунт' : 'Войти', reg ? 'plus' : 'login') +
     btn(reg ? 'login' : 'register', reg ? 'Уже есть аккаунт? Войти' : 'Регистрация', 'bare', null) +
     btn('guest', 'Попробовать без входа', 'bare') +
     '</form></div>'
@@ -187,7 +182,7 @@ function show(next = tab) {
   const changed = tab !== next
   if(changed||!S.learning)learningView=false
   tab = next
-  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached, ['verified','configured'].includes(S.ai)])
+  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached])
   if (!$('header') || app.dataset.identity !== identity) {
     app.dataset.identity = identity
     mountShell()
@@ -279,11 +274,9 @@ const coRow = (c) =>
   ' мероприятий'+(projection()?' · Пример рейтинга':'')+'</small></span>' +
   c.score.toFixed(1) +
   '</button>'
-const solAvailable=()=>!S.cached && ['configured','verified'].includes(S.ai)
 function home() {
   QubitChat.mount(S)
-  const sol=solAvailable()
-  const prompt=sol?'Спросить Sol':'Поиск по каталогу'
+  const prompt='Спросить Кубит'
   let wave = ''
   for (let j = 0; j < 39; j++)
     wave +=
@@ -308,22 +301,21 @@ function home() {
     '<section class="hero" aria-label="Кубит"><svg aria-hidden="true" viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="#cacaca" stroke-width=".75">' +
     wave +
     '</svg><button class="logo companion" data-a="focusChat" aria-label="'+prompt+'"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
-    '<div id="answer" role="log" aria-label="'+(sol?'История диалога':'Результаты поиска')+'"></div>' +
+    '<div id="answer" role="log" aria-label="История диалога"></div>' +
     '<div class="composer">'+studio.launcher()+'<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="'+prompt+'" placeholder="'+prompt+'" required></textarea>' +
-    (sol?ChatInputs.mic():'')+
+    ChatInputs.mic()+
     '<button type="submit" aria-label="'+prompt+'" class="dark">'+
-    (sol?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg>':
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form></div>' +
-    '<div class="sol">'+(sol?QubitChat.launcher():'')+preferences.filterButton()+
-    (sol?'<span class="sol-name">Sol<span class="sol-provider"> · Codex CLI</span></span><button class="bare" data-a="solInfo">Что получит OpenAI?</button>':btn('resetDialog','Сбросить поиск','bare'))+'</div>'+
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg></button></form></div>' +
+    '<div class="chat-tools">'+QubitChat.launcher()+preferences.filterButton()+
+    '<button class="bare" data-a="aiInfo">Что получит OpenAI?</button></div>'+
     '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut"></button>' +
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии','','search') +
     btn('suggest', 'События для студентов', '', 'events') +
     '</div></section>')
-  if(sol)renderDialog()
+  renderDialog()
 }
 function renderDialog(){
-  memory=solAvailable()?QubitChat.context():{}
+  memory=QubitChat.context()
   QubitChat.label()
   const log=$('#answer')
   log.replaceChildren()
@@ -332,7 +324,7 @@ function renderDialog(){
     const item=document.createElement('article')
     item.className='turn'
     const cards=Array.isArray(entry.cards)?entry.cards.filter(c=>typeof c?.id==='string'&&/^[\w-]{1,90}$/.test(c.id)):[]
-    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><small>Sol</small>'+
+    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><small>Кубит</small>'+
       renderResult({text:entry.answer,cards,actions:[]})
     item.querySelector('small + p').className='note'
     log.append(item)
@@ -351,15 +343,7 @@ function switchChat(background=false){
   }
   studio.detach()
   clearQuestion()
-  QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol',renderDialog)
-  $('.hero qubit-agent').setAttribute('state','listening')
-}
-function resetDialog(){
-  if(solAvailable())return QubitChat.create()
-  memory={}
-  $('#answer').replaceChildren()
-  $('.hero').classList.remove('chatting')
-  clearQuestion()
+  QubitMotion.layout('.hero .companion, .hero .ask, .hero .chat-tools',renderDialog)
   $('.hero qubit-agent').setAttribute('state','listening')
 }
 // The dialog also receives clicks on its backdrop. Ignore padding and drags
@@ -572,102 +556,7 @@ function work() {
   if (!S.user || S.user.role==='student') return show('home')
   const role = S.user.role
   let html = ''
-  if (role === 'admin') {
-    html =
-      '<div class="line">' +
-      Object.entries({
-        users: 'Пользователи',
-        registry: 'Реестр',
-        rating: 'Рейтинг',
-        log: 'История',
-      })
-        .map(([k, t]) => btn('sub:' + k, t, sub === k ? 'dark' : ''))
-        .join('') +
-      '</div>'
-    if (sub === 'users')
-      html +=
-        '<div class="split"><div class="stack box"><h2>Учётные записи</h2>' +
-        S.users
-          .map(
-            (u) =>
-              '<div class="between">' + esc(u.login) + '<small>' + roles[u.role] + '</small></div>',
-          )
-          .join('') +
-        '<h3>Заявки на регистрацию</h3>' +
-        (S.requests
-          .map(
-            (v, i) =>
-              '<div class="between">' +
-              btn('request:' + i, v + ' / оформить') +
-              '<button type="button" class="bare" data-drop-request="' +
-              esc(v) +
-              '">Снять</button></div>',
-          )
-          .join('') || '<p>Новых заявок нет</p>') +
-        '</div><form class="stack box" id="create"><h2>Новый пользователь</h2>' +
-        field('login', 'Логин', '', 'text', 'required') +
-        field('password', S.hosted?'Пароль от 12 символов':'Пароль от 8 символов', '', 'password', S.hosted?'required minlength="12"':'required minlength="8"') +
-        '<label>Роль<select name="role"><option value="partner">Партнёр</option><option value="moderator">Модератор</option><option value="admin">Администратор</option><option value="student">Студент</option></select></label>' +
-        submit('Создать аккаунт','plus') +
-        '</form></div>'
-    if (sub === 'registry')
-      html +=
-        '<div class="box stack"><h2>Федеральный реестр</h2><p>Всего строк в файле ' +
-        S.reg.total +
-        '<br>Действуют с префиксом 55 · ' +
-        (S.reg.active55 ?? S.companies.length + S.reg.bad) +
-        '<br>Уникальных корректных ИНН · ' +
-        S.companies.length +
-        '<br>Повторов ИНН · ' +
-        (S.reg.duplicates ?? 0) +
-        '<br>Исключено при проверке · ' +
-        S.reg.bad +
-        '<br>Обновлено ' +
-        new Date(S.reg.time).toLocaleString('ru') +
-        '</p>' +
-        (S.reg.excluded?.length
-          ? '<div class="qb-rank-excluded"><h3>Исключённые записи (без автоисправления)</h3>' +
-            S.reg.excluded
-              .map(
-                (x) =>
-                  '<p><b>' +
-                  esc(x.inn || '—') +
-                  '</b> · ' +
-                  esc(x.name || 'Без названия') +
-                  '<br><small>' +
-                  esc(x.reason) +
-                  '</small></p>',
-              )
-              .join('') +
-            '</div>'
-          : '') +
-        '<p>Сервер проверяет файл реестра каждые 30 секунд. При ошибке остаётся последняя корректная выборка.</p>' +
-        (S.warning ? '<div class="qb-rank-warn" role="alert">' + esc(S.warning) + '</div>' : '') +
-        btn('refresh', 'Проверить сейчас', 'dark') +
-        '</div>' + (S.hosted ? '' : '<div class="box stack"><h2>Учебная демонстрация</h2><p>Показывает вымышленные события на базе реестра. Данные событий и веса независимы. Переключение действует для всех пользователей.</p>' +
-        btn('mode', S.demo ? 'Вернуться к исходному плану' : 'Включить учебный режим') +
-        '</div>')
-    if (sub === 'rating')
-      html +=
-        '<form id="weights" class="stack box"><h2>Веса показателей</h2>' +
-        names
-          .map(
-            (n, i) =>
-              '<label>' +
-              n +
-              ', <b>' +
-              S.weights[i] +
-              '%</b><input type="range" min="0" max="100" step="1" value="' +
-              S.weights[i] +
-              '"></label>',
-          )
-          .join('') +
-        '<div class="between"><b id="sum">Сумма 100%</b><div class="line">' +
-        '<button type="button" id="reset-weights">Исходные (15/25/10/15/15/10/10)</button>' +
-        submit('Сохранить и пересчитать') +
-        '</div></div><div id="weight-preview" class="qb-rank-preview"></div></form>'
-    if (sub === 'log') html += S.log.map((x) => '<p>' + esc(x) + '</p>').join('')
-  } else if (role === 'partner') {
+  if (role === 'partner') {
     html =
       '<div class="box stack"><h2>Загрузка мероприятий</h2><p>Скачайте шаблон и добавьте строки под заголовком. Поля start и end задайте в формате ГГГГ-ММ-ДД. CSV в UTF-8 или Windows-1251. Разделитель «;». Несколько ИНН разделите запятыми. Если связи с компанией нет, оставьте inn пустым.</p><div>' +
       btn('template', 'Скачать шаблон') +
@@ -706,64 +595,6 @@ function work() {
     '</div>' +
     html +
     '</main>'
-  if ($('#weights')) {
-    const defaultWeights = [15, 25, 10, 15, 15, 10, 10]
-    const renderPreview = () => {
-      const inputs = Array.from(document.querySelectorAll('#weights [type=range]'))
-      const vals = inputs.map((x) => {
-        x.previousElementSibling.textContent = x.value + '%'
-        return +x.value
-      })
-      const sum = vals.reduce((a, b) => a + b, 0)
-      const sumEl = $('#sum')
-      sumEl.textContent = 'Сумма ' + sum + '%'
-      sumEl.className = sum === 100 ? '' : 'qb-rank-bad'
-      const box = $('#weight-preview')
-      if (!box) return
-      if (sum !== 100) {
-        box.innerHTML = '<small>Для сохранения сумма семи весов должна быть равна 100%.</small>'
-        return
-      }
-      const maxReal = vals.map((_, i) => Math.max(0, ...S.companies.map((c) => c.v[i])))
-      const sim = S.companies
-        .map((c) => ({
-          ...c,
-          nextScore: +c.v
-            .reduce((s, n, i) => s + (maxReal[i] ? (vals[i] * n) / maxReal[i] : 0), 0)
-            .toFixed(4),
-        }))
-        .sort((a, b) => b.nextScore - a.nextScore || b.v[1] - a.v[1] || a.inn.localeCompare(b.inn))
-        .map((c, i) => ({ ...c, nextPos: i + 1 }))
-      box.innerHTML =
-        '<h3>Сравнение ТОП-10 до сохранения</h3><div class="scroll"><table><thead><tr><th>Место</th><th>Компания</th><th>Было</th><th>Станет</th></tr></thead><tbody>' +
-        sim
-          .slice(0, 10)
-          .map(
-            (c) =>
-              '<tr><td>' +
-              c.pos +
-              ' → <b>' +
-              c.nextPos +
-              '</b></td><td>' +
-              esc(short(c)) +
-              '</td><td>' +
-              c.score.toFixed(2) +
-              '</td><td><b>' +
-              c.nextScore.toFixed(2) +
-              '</b></td></tr>',
-          )
-          .join('') +
-        '</tbody></table></div>'
-    }
-    $('#weights').oninput = renderPreview
-    $('#reset-weights').onclick = () => {
-      document.querySelectorAll('#weights [type=range]').forEach((x, i) => {
-        x.value = String(defaultWeights[i])
-      })
-      renderPreview()
-    }
-    renderPreview()
-  }
   const input = $('#upload')
   if (input) {
     fileText = ''
@@ -817,19 +648,6 @@ function work() {
       }
     }
   }
-  if (role === 'admin' && sub === 'users')
-    document.querySelectorAll('[data-drop-request]').forEach((el) => {
-      el.onclick = async () => {
-        const targetLogin = el.dataset.dropRequest
-        if (!await confirmAction('Снять заявку?', 'Заявка «' + targetLogin + '» будет снята. Существующие аккаунты сохранятся.', 'Снять заявку'))
-          return
-        try {
-          await update('drop-request', { login: targetLogin }, 'Заявка снята')
-        } catch (err) {
-          error(err)
-        }
-      }
-    })
 }
 function edit(e = {}) {
   pop(
@@ -969,7 +787,7 @@ async function ask(q,retry){
   stopTurn()
   const t=retry||studio.attached()?'':low(q)
   if(studio.reopen(t)){clearQuestion();return}
-  if(/начать заново|начнем заново/.test(t)){resetDialog();return}
+  if(/начать заново|начнем заново/.test(t)){QubitChat.create();return}
   if (/^(составь|построй|подбери|создай|собери).*(план практики|практику|план обучения|маршрут)/.test(t) ||
       /^(хочу (научиться|освоить|изучить|потренироваться)|научи меня|дай задание по)/.test(t)) {
     clearQuestion()
@@ -977,13 +795,11 @@ async function ask(q,retry){
     return
   }
   const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
-  const sol=solAvailable()
   const turn=document.createElement('article')
   turn.className='turn'
   const attachment=retry||studio.take()
   const question='<p class="question">'+(attachment?'<small>'+(attachment.image?'Снимок':'Фрагмент текста')+'</small>':'')+esc(q)+'</p>'
-  QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol', () => {
-    if(!sol)log.replaceChildren()
+  QubitMotion.layout('.hero .companion, .hero .ask, .hero .chat-tools', () => {
     log.append(turn)
     $('.hero').classList.add('chatting')
     clearQuestion()
@@ -1006,17 +822,10 @@ async function ask(q,retry){
   }
   $('#ask textarea').focus({preventScroll:true})
   const prefs=preferences.read()
-  if(!sol){
-    const results=QubitSearch.find(q,memory,{...S,jobs:career.all(),companies:ranked(),prefs})
-    turn.innerHTML='<small>Поиск по каталогу · '+esc(q)+'</small>'+renderResult(results)
-    face.setAttribute('state',results.emotion)
-    log.scrollTop=0
-    return
-  }
   const controller=new AbortController()
   pendingTurn={controller,requestId}
   face.setAttribute('state','thinking')
-  turn.innerHTML=question+'<p class="thinking">Sol подбирает ответ…</p>'
+  turn.innerHTML=question+'<p class="thinking">Кубит готовит ответ…</p>'
   log.scrollTop=turn.offsetTop
   try{
     const r=await call('v1/assistant/turn',{conversationId:QubitChat.id(),requestId,message:q,...attachment,context:QubitChat.context(),recent:QubitChat.recent(),
@@ -1024,9 +833,9 @@ async function ask(q,retry){
       AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
     if(id!==agentId||!turn.isConnected)return
     if(r.requestId!==requestId)throw Error('requestId')
-    if(r.mode!=='ai'||!r.text?.trim())throw Error('Sol')
+    if(r.mode!=='ai'||!r.text?.trim())throw Error('Invalid AI response')
     memory=QubitSearch.context(r.context)
-    turn.innerHTML=question+'<small>Sol</small>'+renderResult(r)
+    turn.innerHTML=question+'<small>Кубит</small>'+renderResult(r)
     const answer=turn.querySelector('small + p')
     answer.className='note'
     await studio.reply(turn,requestId,r.tool)
@@ -1037,18 +846,19 @@ async function ask(q,retry){
     log.scrollTop=turn.offsetTop
   }catch(err){
     if(controller.signal.aborted||id!==agentId||!turn.isConnected)return
-    turn.innerHTML=question+'<p role="status">'+solError(err)+'</p>'+btn('retrySol','Повторить')
-    turn.querySelector('[data-a=retrySol]').onclick=()=>{turn.remove();ask(q,attachment)}
+    turn.innerHTML=question+'<p role="status">'+aiError(err)+'</p>'+btn('retryAI','Повторить')
+    turn.querySelector('[data-a=retryAI]').onclick=()=>{turn.remove();ask(q,attachment)}
     face.setAttribute('state','unsure')
   }finally{
     if(pendingTurn?.requestId===requestId)pendingTurn=null
   }
 }
-function solError(err){
-  if(err.status===429)return 'Много вопросов к Sol. Повторите через минуту.'
+function aiError(err){
+  if(!navigator.onLine || (QubitBuild.snapshot&&!QubitBuild.api))return 'Для ответа Кубита нужно подключение к сервису ИИ. Проверьте соединение и повторите вопрос.'
+  if(err.status===429)return 'Слишком много вопросов. Повторите через минуту.'
   if(err.status===403)return 'Сеанс завершён. Обновите страницу и повторите вопрос.'
   if(err.status===400)return 'Запрос отклонён. Проверьте текст и не указывайте пароли.'
-  return 'Sol не ответил. Повторите запрос позже.'
+  return 'Кубит временно недоступен. Попробуйте ещё раз позже.'
 }
 async function update(action, data = {}, note = 'Сохранено') {
   await call(action, data)
@@ -1073,15 +883,11 @@ document.addEventListener('submit', async (e) => {
   try {
     switch (f.getAttribute('id')) {
       case 'login':
+      case 'register':
         if ($('.login [data-a=guest]:disabled')) break
-        await call('login', b)
+        await call(f.id, b)
         await load()
         await welcome()
-        break
-      case 'register':
-        await call('register', b)
-        await QubitMotion.swap(() => gate())
-        notice('Заявка передана администратору')
         break
       case 'ask':
         if (b.q.trim() || studio.attached())
@@ -1099,20 +905,10 @@ document.addEventListener('submit', async (e) => {
       case 'reject':
         await update('reject', { ...b, id: +b.id }, 'Заявка отклонена')
         break
-      case 'weights':
-        await update(
-          'weights',
-          { values: Array.from(f.querySelectorAll('input'), (x) => +x.value) },
-          'Рейтинг пересчитан',
-        )
-        break
-      case 'create':
-        await update('create', b, 'Аккаунт создан')
-        break
     }
   } catch (err) {
     error(err)
-    if (f.getAttribute('id') === 'login') f.elements.password.focus()
+    if (f.id === 'login' || f.id === 'register') f.elements.password.focus()
   } finally {
     if (button) button.disabled = false
   }
@@ -1125,8 +921,8 @@ document.addEventListener('click', async (e) => {
     switch (a) {
       case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
-      case 'solInfo':
-        pop('Спросить Sol','<p>При отправке OpenAI получит снимок, текст документа или выбранный фрагмент. Аудио распознаётся на устройстве. Проверьте расшифровку перед отправкой. Исходные файлы и запись остаются в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
+      case 'aiInfo':
+        pop('Спросить Кубит','<p>При отправке OpenAI получит снимок, текст документа или выбранный фрагмент. Аудио распознаётся на устройстве. Проверьте расшифровку перед отправкой. Исходные файлы и запись остаются в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Кубита. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
         break
       case 'resetUI': preferences.reset();break
       case 'jobFilters': preferences.openFilters();break
@@ -1135,7 +931,6 @@ document.addEventListener('click', async (e) => {
       case 'chats':QubitChat.manager();break
       case 'newChat':QubitChat.create();break
       case 'chatopen':case 'chatrename':case 'chatdelete':await QubitChat.action(a,k);break
-      case 'resetDialog':resetDialog();modal.close();show('home');notice('Поиск сброшен');break
       case 'forget':preferences.forget();break
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
       case 'focusChat':
@@ -1352,22 +1147,6 @@ document.addEventListener('click', async (e) => {
             submit('Отклонить','close') +
             '</form>',
         )
-        break
-      case 'sub':
-        notice('')
-        sub = k
-        await QubitMotion.swap(() => show())
-        break
-      case 'request':
-        $('#create [name=login]').value = S.requests[k]
-        $('#create [name=password]').focus()
-        break
-      case 'mode':
-        await update('mode', {}, 'Режим изменён')
-        break
-      case 'refresh':
-        S = await call('refresh')
-        show()
         break
       case 'template':
         template()

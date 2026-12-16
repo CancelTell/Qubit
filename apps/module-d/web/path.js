@@ -1,11 +1,5 @@
 globalThis.QubitPath = (() => {
   const keys=['sql','js','qa']
-  // Manual catalog lookup only. The order follows explicit skill names in the form.
-  function namedBlocks(goal) {
-    return [...new Set([...goal.toLowerCase().matchAll(/\bsql\b|\bjavascript\b|\bjs\b|\bqa\b|тестирован[а-я]*/g)]
-      .map(([name])=>name==='sql'?0:name.startsWith('j')?1:2))]
-  }
-
   const exercises = [
     [
       'SQL',
@@ -58,15 +52,14 @@ globalThis.QubitPath = (() => {
       data.attempts.map(v=>'<article class="box"><h3>'+exercises[v.topic][0]+'</h3><p>'+
         verification(v)+'</p><pre>'+esc(v.solution)+'</pre><p>'+esc(v.reason)+'</p></article>').join('')+'</details>'
     function builder(goal='', selected=[], feedback='', editing=false) {
-      const data=read(), sol=solAvailable()
+      const data=read()
       section('Практика', data.plan ? btn('resumePlan','Вернуться к плану') : '',
         '<p class="guide">Выберите навык, разберите пример и решите задачу. Свою работу можно добавить в портфолио или скачать.</p>'+
         '<div class="path-grid" id="practiceBuilder"><form id="goalForm" class="box stack">'+
         '<div class="path-head"><qubit-agent state="listening" aria-hidden="true"></qubit-agent><h2>Чему хотите научиться?</h2></div>'+
         '<label>Опишите цель<textarea maxlength="300" name="goal" placeholder="Например, хочу научиться искать дубли с помощью SQL">'+esc(goal)+'</textarea></label>'+
-        '<div class="line">'+send(sol?'Подобрать с Sol':'Найти блоки',sol?'spark':'search')+btn('starter','Пока не знаю','bare')+'</div>'+
-        '<small>'+(sol?'При подборе Sol получит текст цели через OpenAI. Решения и черновики не передаются.':
-          'Введите названия навыков по порядку или выберите блоки вручную. Цель сохранится в этой вкладке.')+'</small></form>'+
+        '<div class="line">'+send('Спросить Кубит','spark')+btn('starter','Пока не знаю','bare')+'</div>'+
+        '<small>Кубит передаст в OpenAI только цель. Решения и черновики не передаются.</small></form>'+
         '<section class="stack path-blocks"><h2>Блоки практики</h2><p id="pathStatus" aria-live="polite"></p>'+
         blocks.map((b,i)=>'<button type="button" class="row block" data-a="block:'+i+'"><span><small>'+
           exercises[i][0]+'</small><strong>'+b.title+'</strong></span><i aria-hidden="true"></i></button>').join('')+
@@ -104,12 +97,6 @@ globalThis.QubitPath = (() => {
           form.elements.goal.reportValidity()
           return
         }
-        if (!sol) {
-          const list=namedBlocks(text)
-          suggest(list,list.length?'Блоки найдены по названию навыка. Можно изменить порядок.':
-            'Введите SQL, JavaScript или тестирование. Также можно выбрать блоки вручную.')
-          return
-        }
         if(pendingTurn)return
         const controller=new AbortController(), requestId=crypto.randomUUID()
         pendingTurn={controller,requestId}
@@ -118,25 +105,25 @@ globalThis.QubitPath = (() => {
         const before=order
         face.setAttribute('state','thinking')
         submit.disabled=true
-        submit.querySelector('span').textContent='Sol подбирает…'
+        submit.querySelector('span').textContent='Кубит подбирает…'
         try{
           const reply=await call('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId,message:text,allowAI:true,screen:'practice'},
             AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
           if(!form.isConnected||controller.signal.aborted||form.elements.goal.value.trim()!==text||order!==before)return
-          if(reply.mode!=='ai'||reply.requestId!==requestId)throw Error('Sol')
+          if(reply.mode!=='ai'||reply.requestId!==requestId)throw Error('Invalid AI response')
           const list=reply.topics.map(k=>keys.indexOf(k))
-          suggest(list,list.length?'Sol предлагает начать с блока «'+blocks[list[0]].title+'». Можно изменить выбор.':
-            'Sol не нашёл подходящих блоков. Уточните цель или выберите навык вручную.')
+          suggest(list,list.length?'Кубит предлагает начать с блока «'+blocks[list[0]].title+'». Можно изменить выбор.':
+            'Кубит не нашёл подходящих блоков. Уточните цель или выберите навык вручную.')
         }catch(err){
           if(form.isConnected&&!controller.signal.aborted){
             face.setAttribute('state','unsure')
-            notice(solError(err))
+            notice(aiError(err))
           }
         }finally{
           if(pendingTurn?.requestId===requestId)pendingTurn=null
           if(face.getAttribute('state')==='thinking')face.setAttribute('state','listening')
           submit.disabled=false
-          submit.querySelector('span').textContent='Подобрать с Sol'
+          submit.querySelector('span').textContent='Спросить Кубит'
         }
       }
       form.elements.goal.oninput=e=>{

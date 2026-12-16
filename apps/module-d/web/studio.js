@@ -267,7 +267,7 @@ const studio = (() => {
     }
   }
   function reopen(q) {
-    if (!solAvailable() || !/^открой /.test(q)) return false
+    if (!/^открой /.test(q)) return false
     const name = q
       .replace(/^открой (вкладку )?/, '')
       .replace(/[«»"!?.,]/g, '')
@@ -291,7 +291,7 @@ const studio = (() => {
     }
     pop(
       'Инструменты Кубита',
-      (solAvailable() ? ChatInputs.tools() : '') +
+      ChatInputs.tools() +
       '<div class="tool-choices">' +
         Object.entries(tools)
           .map(
@@ -301,9 +301,7 @@ const studio = (() => {
         '</div><p>Файл до 100 МБ, текст до 1 млн символов. Во вкладках материалы хранятся в этом браузере.' +
         (!S.user ? ' Другие гости этого устройства тоже их увидят.' : '') +
         '</p>' +
-        (solAvailable()
-          ? '<p>Голос на русском · до 90 секунд и 16 МБ. При первом запуске браузер загрузит около 50 МБ для распознавания на устройстве. <a href="voice-license.txt" target="_blank" rel="noopener">Vosk</a></p>'
-          : '') +
+        '<p>Голос на русском · до 90 секунд и 16 МБ. При первом запуске браузер загрузит около 50 МБ для распознавания на устройстве. <a href="voice-license.txt" target="_blank" rel="noopener">Vosk</a></p>' +
         '<button data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>',
     )
   }
@@ -410,7 +408,7 @@ const studio = (() => {
           ? '<img alt="" src="data:image/png;base64,' + payload.image + '">'
           : svg('note')) +
         (inspect ? '<button class="bare inspect-file" title="Посмотреть вложение">' + esc(label) + '</button>' :
-          '<span>' + esc(label) + ' · для Sol</span>') +
+          '<span>' + esc(label) + ' · для Кубита</span>') +
         button('detach', 'Убрать вложение', 'close') +
         '</div>',
     )
@@ -446,11 +444,9 @@ const studio = (() => {
       button('close', 'Закрыть материал', 'close') +
       '</div>' +
       '<div id="paper"></div><div class="studio-foot"><small>В этом браузере</small>' +
-      (solAvailable()
-        ? '<button disabled data-studio="attach" title="Прикрепить к следующему вопросу">' +
+      '<button disabled data-studio="attach" title="Прикрепить к следующему вопросу">' +
           svg('file') +
-          'К вопросу</button>'
-        : '') +
+          'К вопросу</button>' +
       '</div>'
     QubitMotion.appear(pane, 5)
     loadPaper(t)
@@ -596,7 +592,7 @@ const studio = (() => {
         if (root.isConnected) dispose = end
         else end?.()
       } else editor(opts, t)
-      if (root.isConnected && solAvailable())
+      if (root.isConnected)
         $('.studio-foot small').textContent = book
           ? 'Только снимок страницы'
           : t.kind === 'draw'

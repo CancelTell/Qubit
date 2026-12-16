@@ -1,3 +1,4 @@
+import {fixtureTurns} from './assistant-fixture.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -6,7 +7,7 @@ import fs from 'node:fs'
 fs.mkdirSync('dist', { recursive: true })
 const port = 3555
 const server = spawn(process.execPath, ['apps/module-d/server.mjs'], {
-  env: { ...process.env, PORT: port, QUBIT_MODE: 'test', AI_ENABLED: 'false', QUBIT_DATA: ':memory:' },
+  env: { ...process.env, PORT: port, QUBIT_MODE: 'test', AI_ENABLED:'true', AI_PROVIDER:'codex', QUBIT_DATA: ':memory:' },
 })
 await once(server.stdout, 'data')
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -15,6 +16,7 @@ try {
   const errors = []
   page.on('pageerror', (err) => errors.push(err.message))
   page.setDefaultTimeout(5500)
+  await fixtureTurns(page)
   await page.goto('http://127.0.0.1:' + port)
   const click = (a) =>
     page
@@ -180,19 +182,22 @@ try {
     return view?.tagName==='CANVAS' || view?.currentSrc.startsWith('blob:')
   })
   const ask = async q => {
+    const before=await page.locator('.turn .note').count()
     await page.fill('#ask textarea', q)
     await page.press('#ask textarea', 'Enter')
+    if(!/^(Открой|Составь план|Начать заново)/.test(q))
+      await page.waitForFunction(n=>document.querySelectorAll('.turn .note').length>n,before)
   }
   await ask('События для школьников')
   await page.waitForSelector('#answer [data-a^="event:"]')
   await ask('Как считают рейтинг?')
   await page.waitForSelector('#answer [data-a=formula]')
   await page.waitForSelector('.hero qubit-agent[data-playing=focused]')
-  assert.equal(await page.locator('.turn .note').count(),0)
+  assert.equal(await page.locator('.turn .note').count(), 3)
   await ask('ывывыв')
-  await page.waitForSelector('.hero qubit-agent[data-playing=unsure]')
+  await page.waitForSelector('.hero qubit-agent[data-playing=focused]')
   assert.equal(await page.inputValue('#ask textarea'), '')
-  assert.equal(await page.locator('.turn').count(), 1)
+  assert.equal(await page.locator('.turn').count(), 4)
   await ask('Открой портфолио')
   await page.waitForSelector('.career')
   await click('home')
@@ -229,14 +234,14 @@ try {
   await ask('Привет')
   await page.waitForSelector('.hero qubit-agent[data-playing=surprised]')
   assert.equal(await page.locator('qubit-agent').count(),2)
-  assert.equal(await page.locator('.turn').count(),1)
+  assert.equal(await page.locator('.turn').count(), 8)
   await page.reload()
   await click('guest')
   await page.waitForSelector('#ask')
-  assert.equal(await page.locator('.turn').count(),0)
+  assert.equal(await page.locator('.turn').count(), 8)
   await ask('Стажировка SQL')
   await page.waitForSelector('#answer [data-a="position:sql"]')
-  await click('resetDialog')
+  await ask('Начать заново')
   assert.equal(await page.locator('.turn').count(),0)
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('qubit-dialog-v2')),null)
   await click('jobs')
@@ -258,10 +263,12 @@ try {
   await page.emulateMedia({reducedMotion:'reduce'})
   await ask('Составь план практики по тестированию и JavaScript')
   await page.waitForSelector('#practiceBuilder')
+  await page.waitForSelector('[data-a="block:2"][aria-pressed=true]')
   assert.equal(await page.innerText('[data-a="block:2"] i'),'1')
   assert.equal(await page.innerText('[data-a="block:1"] i'),'2')
   await page.fill('#goalForm textarea','Хочу рисовать портреты')
   await page.click('#goalForm button[type=submit]')
+  await page.waitForSelector('#goalForm button[type=submit]:enabled')
   assert.ok(await page.locator('[data-a=beginPlan]').isDisabled())
   await click('starter')
   await click('block:1')

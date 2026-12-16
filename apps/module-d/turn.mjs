@@ -1,4 +1,4 @@
-import './web/search.js'
+import {find} from './retrieval.mjs'
 import {snapshot,wantsMaterial,parseMaterial} from './materials.mjs'
 import {lookup} from './knowledge.mjs'
 import {createProvider} from './provider.mjs'
@@ -50,7 +50,7 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
     typeof p?.question!=='string'||typeof p.answer!=='string'||p.question.length>300||p.answer.length>350||Object.keys(p).length!==2))reject()
   if(!consume('chat/'+sid,Number(env.TURN_LIMIT||40)))reject(429)
   if(seen.has(key))reject(409)
-  if(!consume('sol',Number(env.AI_USER_LIMIT||6)))reject(429)
+  if(!consume('assistant',Number(env.AI_USER_LIMIT||6)))reject(429)
   seen.set(key,{until:Date.now()+1800000})
   const controller=new AbortController()
   active.set(key,controller)
@@ -75,7 +75,7 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
     }
     const state=publicState()
     const help=/регистрац|импорт|csv|неопредел[её]н|как описать вклад/i.test(b.message)&&lookup(b.message)
-    const result=help||QubitSearch.find(b.message,memory,{...state,prefs})
+    const result=help||find(b.message,memory,{...state,prefs})
     const filters=memory.filters||{}
     const text=await provider.answer({message:b.message,recent,short:prefs.short,
       day:state.day,summary:result.text,filters,cards:facts(result.cards,state)},signal)
