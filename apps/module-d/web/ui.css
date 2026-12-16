@@ -127,10 +127,147 @@ select {
   width: 100%;
   display: block;
 }
-select {
-  appearance: none;
-  padding-right: 40px;
-  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23555' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") right 14px center no-repeat;
+select, .qb-select {
+  cursor: pointer;
+  transition: border-color .16s, box-shadow .16s;
+}
+:is(select, .qb-select):hover { border-color: #bdbdbd }
+:is(select, .qb-select):focus-visible { outline: 2px solid #444; outline-offset: 2px }
+:is(select:open, .qb-select[aria-expanded=true]) {
+  border-color: #777;
+  box-shadow: 0 0 0 3px #1919190a;
+}
+select, .qb-menu { --menu-shadow: 0 10px 32px #00000014, 0 2px 6px #00000008 }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select, select::picker(select) { appearance: base-select }
+  select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+  }
+  select::picker-icon {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    margin: -4px 4px 0 0;
+    transform: rotate(45deg);
+    transition: transform .18s;
+  }
+  select:open::picker-icon { transform: translateY(4px) rotate(225deg) }
+  select::picker(select) {
+    margin-block: 6px;
+    width: anchor-size(width);
+    /* 100% is the room on the side picked by the browser. */
+    max-height: min(350px, calc(100% - 20px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 5px;
+    border: 1px solid #dfdfdf;
+    border-radius: 17px;
+    background: white;
+    color: #191919;
+    box-shadow: var(--menu-shadow);
+  }
+  select option::checkmark { display: none }
+  .contrast select::picker(select) { border-color: currentColor }
+  @media (prefers-reduced-motion:no-preference) {
+    html:not(.still) select:open::picker(select) { animation: picker-in .14s ease-out }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    select::picker-icon { transition: none }
+  }
+  .still select::picker-icon { transition: none }
+}
+
+/* The fallback trigger and popup share selection styles with the browser picker. */
+select[hidden] { display: none }
+button.qb-select.bare {
+  transform: none;
+  text-decoration: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid #e3e3e3;
+  background: white;
+  text-align: left;
+  color: #191919;
+  font: inherit;
+  font-size: calc(15px * var(--scale));
+}
+button.qb-select:hover { border-color:#bdbdbd }
+button.qb-select[aria-expanded=true] { border-color:#777 }
+button.qb-select.bare::after { display:none }
+label .qb-select { margin-top: 5px }
+.qb-select i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  margin: -4px 4px 0 0;
+  transform: rotate(45deg);
+  transition: transform .18s;
+}
+.qb-select[aria-expanded=true] i { transform: translateY(4px) rotate(225deg) }
+.qb-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 20;
+  margin: 0;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid #dfdfdf;
+  border-radius: 17px;
+  background: white;
+  color: #191919;
+  box-shadow: var(--menu-shadow);
+  animation: picker-in .14s ease-out;
+}
+.contrast .qb-menu { border-color: currentColor }
+@keyframes picker-in { from {opacity:0} }
+select option, .qb-menu [role=option] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  gap: 12px;
+  min-height: 42px;
+  border-radius: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.4;
+  background: white;
+  color: #191919;
+  cursor: pointer;
+}
+select option + option, .qb-menu > * + * { margin-top: 2px }
+select option:is(:hover, :focus), .qb-menu [role=option]:is(:hover, .active) { background: #f2f2f2 }
+select option:focus-visible, .qb-menu [role=option].active:not([aria-selected=true]) { outline: 1.5px solid #555; outline-offset: -2px }
+select option:checked, .qb-menu [role=option][aria-selected=true] { background: #191919; color: white }
+select option:checked::after, .qb-menu [aria-selected=true]::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 11px;
+  margin: -3px 4px 0 0;
+  border: solid currentColor;
+  border-width: 0 1.7px 1.7px 0;
+  transform: rotate(45deg);
+}
+@media (pointer:coarse) {
+  select option, .qb-menu [role=option] { min-height: 46px }
 }
 textarea {
   resize: vertical;
@@ -674,7 +811,7 @@ header .actions button {
   align-items: center;
   gap: 12px;
 }
-.jobFilters :is(input, select) {
+.jobFilters :is(input, select, .qb-select) {
   height: 48px;
 }
 .criteria {
@@ -939,7 +1076,7 @@ header .logo qubit-agent { width:100%; height:auto; }
   header nav button { min-height:36px }
   .hero:not(.chatting) { padding:12px; gap:14px }
   .hero.chatting { padding-top:0; gap:6px }
-  .login input, input:not([type]),input[type=text],input[type=password],select,textarea { font-size:max(16px,calc(15px * var(--scale))) }
+  .login input, input:not([type]),input[type=text],input[type=password],select,button.qb-select.bare,textarea { font-size:max(16px,calc(15px * var(--scale))) }
   main { margin-top:22px; margin-bottom:48px }
   main h1 { font-size:clamp(34px,9vw,43px) }
   .row {gap:10px}
