@@ -60,7 +60,7 @@ const cacheKey='qubit-public-v1/'+QubitBuild.api
 async function call(path,b={},signal){
   let r,v
   try{
-    if(QubitBuild.native&&!QubitBuild.api)throw Error('offline')
+    if(QubitBuild.snapshot&&!QubitBuild.api)throw Error('offline')
     r=await fetch(QubitBuild.api+'/api/'+path,{
       method:'POST',credentials:QubitBuild.api?'omit':'same-origin',redirect:'error',
       signal:signal||AbortSignal.timeout(8000),
@@ -71,7 +71,7 @@ async function call(path,b={},signal){
     v=await r.json()
   }catch{
     if(path==='state'){
-      const cached=JSON.parse(localStorage.getItem(cacheKey)||'null')||QubitBuild.snapshot
+      const cached=QubitBuild.snapshot&&!QubitBuild.api ? QubitBuild.snapshot : JSON.parse(localStorage.getItem(cacheKey)||'null')||QubitBuild.snapshot
       if(cached)return structuredClone(cached)
     }
     throw Error('Нет соединения с сервером Qubit. Доступен гостевой режим.')
@@ -129,7 +129,13 @@ function gate(reg = false) {
     btn('guest', 'Продолжить без входа', 'bare') +
     '</form></div>'
   entry.mount()
-  if(S.cached){$('.login .err').textContent='Локальный режим · '+S.cached;$('.login .dark').hidden=true;$('.login [data-a=register]')?.remove()}
+  if (S.cached) {
+    $('.login h1').textContent = 'Qubit'
+    $('.login').querySelectorAll('input,button:not([data-a=guest])').forEach(el => el.remove())
+    $('.login .err').textContent = 'Автономная версия · ' + S.cached
+    $('.login [data-a=guest]').className = 'dark'
+    $('.login [data-a=guest]').textContent = 'Начать'
+  }
 }
 const welcome = entry.play
 function show(next = tab) {
@@ -167,7 +173,7 @@ function show(next = tab) {
 }
 function mountShell() {
   app.innerHTML =
-    (S.cached?'<div class="offline">Без сети · Данные на '+esc(S.cached)+'</div>':'')+
+    (S.cached?'<div class="offline">Автономный режим · Данные на '+esc(S.cached)+'</div>':'')+
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
     '<header><button class="logo" title="На главную" data-a="home"><img src="' +
     entry.logo +
@@ -182,7 +188,7 @@ function mountShell() {
     btn('settings','Настройки','bare')+
     (S.user
       ? btn('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
-      : btn('login', 'Войти')) +
+      : S.cached ? '' : btn('login', 'Войти')) +
     '</div></header><div id="body"></div>'
   home()
 }
@@ -275,10 +281,14 @@ function match(e) {
   )
 }
 function events() {
-  const list = S.events.filter(match)
-  const idx = list.findIndex((e) => e.start >= S.day)
+  const matching = S.events.filter(match)
+  const past = matching.filter(e => e.end < S.day)
+  const ongoing = matching.filter(e => e.start < S.day && e.end >= S.day)
+  const list = [...past, ...matching.filter(e => e.start === S.day), ...ongoing,
+    ...matching.filter(e => e.start > S.day)]
+  const idx = past.length === list.length ? -1 : past.length
   const lastEnd = list.reduce((last, e) => (e.end > last ? e.end : last), '')
-  const nearestDay = list[idx]?.start || (lastEnd > S.day ? S.day : lastEnd)
+  const nearestDay = ongoing.length ? S.day : list[idx]?.start || lastEnd
   const i = (k, t, ty) => field(k, t, form[k], ty)
   $('#body').innerHTML =
     '<main class="stack qb-calendar"><div class="between"><h1>Мероприятия</h1><div class="line">' +
@@ -932,7 +942,7 @@ document.addEventListener('click', async (e) => {
         gate(a === 'register')
         break
       case 'guest':
-        if ($('.login .dark:disabled')) return
+        if (target.disabled || $('.login .dark:disabled')) return
         target.disabled = true
         try {
           await load()
@@ -1152,6 +1162,6 @@ addEventListener('DOMContentLoaded',()=>load()
   .then(() => (S.user ? show(preferences.read().start) : gate()))
   .catch(error))
 
-if(!QubitBuild.native&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+if(!QubitBuild.native&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 addEventListener('offline',()=>notice('Нет сети. Доступны локальные данные.'))
 addEventListener('online',()=>notice('Сеть восстановлена. Откройте раздел для обновления.'))

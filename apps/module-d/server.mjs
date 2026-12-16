@@ -198,7 +198,7 @@ function api(path, user, sid, b) {
             reg,
             warning,
             users: s.users.map(({ login, role }) => ({ login, role })),
-            activeSessions: sessions.size,
+            activeSessions: [...sessions.values()].filter(session => session.role).length,
             requests: s.requests,
             log: s.log,
           }

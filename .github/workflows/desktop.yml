@@ -1,0 +1,41 @@
+name: Qubit desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/qubit-release]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, target: x86_64-pc-windows-msvc, bundle: nsis, ext: exe}
+          - {os: macos-15, target: aarch64-apple-darwin, bundle: dmg, ext: dmg}
+          - {os: macos-15, target: x86_64-apple-darwin, bundle: dmg, ext: dmg}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: rustup target add ${{ matrix.target }}
+      - run: npm ci
+      - run: npm run native
+      - run: npx --no-install tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} --ci
+      - if: runner.os == 'macOS'
+        run: hdiutil verify src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-Item src-tauri/target/*/release/bundle/nsis/*.exe
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'NSIS installation failed' }
+          if (!(Test-Path "$env:LOCALAPPDATA\Qubit\*.exe")) { throw 'App missing' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Qubit-${{ matrix.target }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.${{ matrix.ext }}
+          if-no-files-found: error
