@@ -1,6 +1,6 @@
 globalThis.QubitSettings=(()=>{
  const tabs=['jobs','internships','portfolio','practice','events','companies']
- const options={theme:['system','dark','light'],scale:[100,110,120,130],contrast:[false,true],compact:[false,true],still:[false,true],pause:[false,true],first:tabs,start:['home',...tabs],short:[false,true],region:['','Омск'],hours:[0,10,20,30,40],skill:['','SQL','JavaScript','Python','Тестирование']}
+ const options={theme:['light','system','dark'],scale:[100,110,120,130],contrast:[false,true],compact:[false,true],still:[false,true],pause:[false,true],first:tabs,start:['home',...tabs],short:[false,true],region:['','Омск'],hours:[0,10,20,30,40],skill:['','SQL','JavaScript','Python','Тестирование']}
  const normalize=v=>{
    const out={schema:1}
    for(const [k,values] of Object.entries(options))out[k]=values.includes(v?.[k])?v[k]:values[0]
