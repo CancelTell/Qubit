@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import {learningSet} from './examples.mjs'
+import {today} from './logic.mjs'
 import {pathToFileURL} from 'node:url'
 export const file=process.env.QUBIT_CATALOG||new URL('data/catalog.json',import.meta.url)
 const clean=v=>String(v||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,1000)
@@ -25,6 +27,12 @@ export function merge(previous,rows,fixture=false){
      source:fixture?'Учебная выгрузка':'Работа России',url:url?.href||'',
      published:clean(x['creation-date']).slice(0,10)||'нет даты',checked:new Date().toISOString().slice(0,10),
      archived:x.archived===true}
+   if(fixture){
+     Object.assign(item,{example:true,format:x.format||item.format,experience:x.experience??null,
+       hours:x.hours,team:x.team,pay:x.pay,schedule:x.schedule,result:x.result,screening:x.screening})
+     if(['internships','jobs'].includes(x.section))item.section=x.section
+     delete item.published
+   }
    index.set(id,item);seen.add(id)
   }catch{errors.push(i+1)}
  }
@@ -35,7 +43,7 @@ export async function syncJobs(fixture=false,request=fetch,target=file){
   let rows=[]
   if(fixture){
     if(process.env.QUBIT_MODE==='production')throw Error('Рабочая база')
-    rows=JSON.parse(fs.readFileSync(new URL('data/fixture.json',import.meta.url)))
+    rows=learningSet(today()).jobs
   }else{
     for(const text of ['SQL','программист','тестировщик','стажер','стажёр','стажировка']){
       const url=new URL('https://opendata.trudvsem.ru/api/v1/vacancies/region/5500000000000')

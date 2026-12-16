@@ -1,6 +1,6 @@
 import {file as catalogPath,syncJobs} from './catalog.mjs'
 import {verify} from './practice.mjs'
-import {withInternships,projection} from './examples.mjs'
+import {withInternships,projection,learningSet} from './examples.mjs'
 import './web/settings.js'
 const confirmations=new Map()
 import {assistant,diagnostic} from './turn.mjs'
@@ -160,11 +160,13 @@ function api(path, user, sid, b) {
   const pub = events.filter((e) => e.status === 'published')
   if (path === 'state' || path === 'refresh') {
     const { list, ...reg } = s.reg
-    const companies = rank(list, pub, w)
+    const day=today()
+    const companies = rank(list, pub, w, day)
     return {
       user,
       hosted,
-      day: today(),
+      day,
+      learning: learningSet(day),
       jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : withInternships(catalog()),
       projection: s.demo ? null : projection(list,pub,w),
       ai: diagnostic(),

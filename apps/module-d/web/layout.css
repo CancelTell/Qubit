@@ -303,3 +303,11 @@ header .actions { grid-column:3 }
   #ranking :is(td,th):last-child {padding-right:0}
   #ranking button {overflow-wrap:anywhere}
 }
+
+.rank-switch [data-a^="rating:"] > span:last-child { display:none }
+@media (max-width:460px){
+  .rank-switch [data-a^="rating:"] > span:first-child { display:none }
+  .rank-switch [data-a^="rating:"] > span:last-child { display:inline }
+  .rank-switch.line button { padding-inline:9px }
+  .career .line:has([data-a^="copy:"]) button { padding-inline:8px }
+}

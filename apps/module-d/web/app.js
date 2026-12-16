@@ -87,8 +87,8 @@ async function call(path,b={},signal){
   if(QubitBuild.api&&r.headers.has('X-Qubit-Session'))nativeSession=r.headers.get('X-Qubit-Session')
   if(path==='logout')nativeSession=''
   if(path==='state'&&!v.demo){
-    const {events,companies,jobs,day,weights,projection}=v
-    try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,projection,demo:false,cached:day}))}catch{}
+    const {events,companies,jobs,day,weights,projection,learning}=v
+    try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,projection,learning,demo:false,cached:day}))}catch{}
   }
   return v
 }
@@ -115,19 +115,26 @@ async function load(request) {
   S.events.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
 }
 // The public illustration never supplies IDs to the moderator form.
-let showProjection=true
+let showProjection=true, learningView=false
+const calendarEvents=()=>learningView&&tab==='events'?S.learning.events:S.events
 const projection=()=>showProjection ? S.projection : null
 const ranked=()=>projection()?.companies || S.companies
 const eventIds=e=>projection()?.links[e.id] || e.ids
 const company = (id) => ranked().find((c) => c.inn === id)
 const topEvent = (e) => eventIds(e).some((id) => company(id)?.pos <= 10)
 const illustrativeNote=()=>projection()
-  ? '<p class="sample-note">Пример на '+fmt(S.projection.day)+'. ИНН выбраны случайно. Участие компаний в мероприятиях не подтверждено.</p>' : ''
+  ? '<p class="sample-note">Пример на '+fmt(S.projection.day)+'. ИНН выбраны случайно. Встречи одного цикла объединяет общий организатор. Участие компаний в мероприятиях не подтверждено.</p>' : ''
+function ratingChoice(key,label,shortLabel,selected){
+  return '<button type="button" class="'+(selected?'dark':'')+'" data-a="rating:'+key+'" aria-label="'+label+'">'+
+    '<span>'+label+'</span><span aria-hidden="true">'+shortLabel+'</span></button>'
+}
 function ratingSwitch(){
-  if(!S.projection)return ''
-  return '<div class="line rank-switch" aria-label="Вариант расчёта">'+
-    btn('rating:preview','Пример рейтинга',showProjection?'dark':'')+
-    btn('rating:actual','На сегодня',showProjection?'':'dark')+'</div>'+illustrativeNote()
+  if(!S.projection&&!S.learning)return ''
+  return '<div class="line rank-switch" aria-label="Источник данных">'+
+    (S.projection?ratingChoice('preview','Пример рейтинга','Рейтинг',!learningView&&showProjection):'')+
+    ratingChoice('actual','На сегодня','Сегодня',!learningView&&(!showProjection||!S.projection))+
+    (S.learning?ratingChoice('learning',tab==='events'?'Учебные встречи':'Учебные компании','Учебные',learningView):'')+'</div>'+
+    (learningView?'<p class="sample-note">Вымышленные команды и встречи для тренировки. Они не влияют на рейтинг. Откройте карточку, чтобы перейти к заданию или стажировке.</p>':illustrativeNote())
 }
 function gate(reg = false) {
   studio.close()
@@ -171,6 +178,7 @@ function show(next = tab) {
   agentId++
   stopTurn()
   const changed = tab !== next
+  if(changed||!S.learning)learningView=false
   tab = next
   const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached, ['verified','configured'].includes(S.ai)])
   if (!$('header') || app.dataset.identity !== identity) {
@@ -230,7 +238,7 @@ function mountShell() {
     '</div></header><div id="body"></div>'
   home()
 }
-const eventRow = (e) =>
+const eventRow = (e) => e.team?learning.meetingRow(e):
   '<button class="row" data-a="event:' +
   e.id +
   '"><b class="num">' +
@@ -379,14 +387,14 @@ const has = (a, b) => low(a).includes(low(b || '').trim())
 function match(e) {
   return (
     ['title', 'no', 'org', 'kind', 'aud', 'desc', 'period'].every((k) => has(e[k], form[k])) &&
-    has([e.no, e.title, e.org, e.desc, e.aud, e.period, e.kind, eventIds(e), dates(e)], form.q) &&
+    has([e.no, e.title, e.org, e.desc, e.aud, e.period, e.kind, e.place, e.time, eventIds(e), dates(e)], form.q) &&
     (!form.from || e.end >= form.from) &&
     (!form.to || e.start <= form.to) &&
     (!form.top || topEvent(e))
   )
 }
 function events() {
-  const matching = S.events.filter(match)
+  const matching = calendarEvents().filter(match)
   const past = matching.filter(e => e.end < S.day)
   const ongoing = matching.filter(e => e.start < S.day && e.end >= S.day)
   const list = [...past, ...matching.filter(e => e.start === S.day), ...ongoing,
@@ -418,9 +426,9 @@ function events() {
     })
       .map(([k, t]) => i(k, t))
       .join('') +
-    '<label>Рекомендации<select name="top"><option value="">Все</option><option value="1" ' +
+    (learningView?'':'<label>Рекомендации<select name="top"><option value="">Все</option><option value="1" ' +
     (form.top ? 'selected' : '') +
-    '>Только ТОП-10</option></select></label></div></details><div class="between"><small>Найдено событий, ' +
+    '>Только ТОП-10</option></select></label>')+'</div></details><div class="between"><small>Найдено событий, ' +
     list.length +
     '</small>' +
     btn('reset', 'Сбросить фильтры', 'bare') +
@@ -481,16 +489,16 @@ function companies() {
     '<main class="stack"><div class="between"><h1>Компании региона</h1>' +
     btn('formula', 'Как считается рейтинг') +
     '</div><p>' +
-    S.companies.length +
-    ' действующих организаций, Омская область, ' +
+    (learningView?S.learning.employers.length+' учебных команд, Омск, ':S.companies.length+' действующих организаций, Омская область, ') +
     fmt(S.day) +
     '</p>' + ratingSwitch() +
-    (ranked()[0]?.score
+    (learningView||ranked()[0]?.score
       ? ''
       : '<p class="qb-rank-note">Пока нет учтённых мероприятий: при равных нулевых баллах порядок и первая десятка определены техническим правилом по возрастанию ИНН.</p>') +
     '<input id="find" placeholder="Название компании или ИНН" aria-label="Найти компанию" value="' +
     esc(query) +
     '"><div id="ranking"></div></main>'
+  if(learningView)return learning.employers()
   const paint = () => {
     $('#ranking').innerHTML =
       '<div class="scroll"><table><thead><tr><th>Место</th><th>Компания</th><th>События</th><th>За год</th><th>Дни</th><th>Балл</th></tr></thead><tbody>' +
@@ -824,7 +832,7 @@ function template() {
     start,
     S.day,
     'Студенты, Специалисты',
-    'Учебное событие для проверки рейтинга',
+    'За неделю команды разберут выгрузку обезличенных заказов, проверят дубли и соберут отчёт о задержках. В последний день каждая группа покажет запрос и объяснит, как проверяла результат.',
     S.demo ? c.name : 'Учебный центр',
     S.demo ? c.inn : '',
     'Интенсив',
@@ -874,7 +882,9 @@ function renderResult(r){
       const x=career.get(c.id)
       return x?career.row('position:'+x.id,x.title,x.org+' · '+x.skill+' · '+QubitSearch.conditions(x)+' · '+(x.source||'Ваша запись')):''
     }
-    const e=S.events.find(x=>String(x.id)===c.id)
+    const team=S.learning?.employers.find(x=>x.id===c.id)
+    if(c.type==='company'&&team)return career.row('employer:'+team.team,team.name,team.field+' · Учебная компания')
+    const e=S.events.find(x=>String(x.id)===c.id)||S.learning?.events.find(x=>x.id===c.id)
     if(c.type==='event'&&e)return eventRow(e)
     if(c.type==='company'&&company(c.id))return coRow(company(c.id))
     return ''
@@ -1151,8 +1161,10 @@ document.addEventListener('click', async (e) => {
         })
         break
       case 'rating':
-        if (!S.projection || (tab!=='events' && tab!=='companies')) break
-        showProjection=k==='preview'
+        if (tab!=='events' && tab!=='companies') break
+        if(learningView!==(k==='learning')){form={};month=null;query=''}
+        learningView=k==='learning'&&!!S.learning
+        if(!learningView)showProjection=k==='preview'
         await QubitMotion.swap(()=>show())
         break
       case 'event': {
@@ -1253,7 +1265,7 @@ document.addEventListener('click', async (e) => {
         )
         break
       case 'day': {
-        const selected = S.events.filter((v) => match(v) && v.start <= k && v.end >= k)
+        const selected = calendarEvents().filter((v) => match(v) && v.start <= k && v.end >= k)
         pop(
           fmt(k),
           selected.length

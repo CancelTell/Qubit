@@ -6,7 +6,7 @@ globalThis.QubitSearch = (()=>{
     if(!['event','company','vacancy'].includes(input?.type))return {}
     const f=input.filters||{}, filters={}
     for(const k of ['skill','format','section','audience'])if(fields[k].includes(f[k]))filters[k]=f[k]
-    for(const k of ['strictFormat','noExperience','noHybrid'])if(f[k]===true)filters[k]=true
+    for(const k of ['strictFormat','noExperience','noHybrid','educational'])if(f[k]===true)filters[k]=true
     if(Number.isInteger(f.hours)&&f.hours>=0&&f.hours<=99)filters.hours=f.hours
     if(f.region==='омск')filters.region=f.region
     if(['аналитик','разработ'].includes(f.direction))filters.direction=f.direction
@@ -44,14 +44,16 @@ globalThis.QubitSearch = (()=>{
     if(/отклик/.test(t))return link(m.last?.[0]?.type==='vacancy'?'draft':'responses','Отклики')
     if(/сравни.*требован/.test(t))return link('jobs','Требования к кандидатам')
     const index=/втор/.test(t)&&!/курс/.test(t)?2:/трет/.test(t)?3:/перв.*вариант/.test(t)?1:null
-    const list={vacancy:s.jobs,event:s.events,company:s.companies}
+    const training=s.learning&&(/учебн|демо|вымышл/.test(t)||((index||/остальн|еще вариант|только |без опыта/.test(t))&&m.filters?.educational))
+    const list=training?{vacancy:s.learning.jobs,event:s.learning.events,company:s.learning.employers}:
+      {vacancy:s.jobs,event:s.events,company:s.companies}
     const lookup=c=>c&&list[c.type]?.find(x=>String(x.inn||x.id)===c.id)
     if(index){
       const c=m.last?.[index-1], x=lookup(c)
       if(!x)return missing()
       return matches(c.type==='vacancy'?'Вариант '+index+' · '+x.org+'. Обязательно — '+x.skill+', желательно — '+(x.nice||'не указано')+'. '+conditions(x)+'.':x.title||x.name,'focused',[c])
     }
-    const event=/мероприяти|календар|событи|школьник|следующ.*(недел|месяц)/.test(t)
+    const event=/мероприяти|календар|событи|встреч[аиу]|школьник|следующ.*(недел|месяц)/.test(t)
     const company=/компани|рейтинг|организац|инн|\d{10}/.test(t)
     const skill=fields.skill.find(v=>v==='Тестирование'?/тестир/.test(t):new RegExp('\\b'+lower(v)+'\\b').test(t))
     const format=/удален|дистанцион|без поездок/.test(t)?'Удалённо':/офис/.test(t)?'В офисе':/гибрид/.test(t)?'Гибрид':null
@@ -68,8 +70,9 @@ globalThis.QubitSearch = (()=>{
       return ids.length?matches('Совпадений в каталоге · '+ids.length,'happy',ids.slice(0,3)):
         matches('Совпадений нет. Например, «Стажировки SQL» или «События для студентов».','unsure')
     }
-    if(m.type!==type)Object.assign(m,{type,filters:type==='vacancy'?{...(s.prefs?.skill?{skill:s.prefs.skill}:{}),...(s.prefs?.hours?{hours:s.prefs.hours}:{}),...(s.prefs?.region?{region:lower(s.prefs.region)}:{})}:{},last:[]})
+    if(m.type!==type||!!training!==!!m.filters?.educational)Object.assign(m,{type,filters:type==='vacancy'?{...(s.prefs?.skill?{skill:s.prefs.skill}:{}),...(s.prefs?.hours?{hours:s.prefs.hours}:{}),...(s.prefs?.region?{region:lower(s.prefs.region)}:{})}:{},last:[]})
     const f=m.filters
+    if(training)f.educational=true
     let rows=list[type],summary='',unknown=0
     if(type==='vacancy'){
       if(skill&&/стажир|ваканс/.test(t)&&!f.strictFormat)delete f.format
@@ -98,23 +101,24 @@ globalThis.QubitSearch = (()=>{
       if(period)Object.assign(f,range(s.day,period))
       if(skill)f.skill=skill
       const rx={школь:/школь|школ|кл\.|общеобразоват/,студ:/студ|поо|вуз/,взрос:/взрос|специалист/}[f.audience]
-      rows=rows.filter(x=>(!rx||rx.test(lower(x.aud)))&&(!f.from||x.end>=f.from&&x.start<=f.to)&&(!f.skill||lower([x.title,x.desc]).includes(lower(f.skill))))
+      rows=rows.filter(x=>(!rx||rx.test(lower(x.aud)))&&(!f.from||x.end>=f.from&&x.start<=f.to)&&(!f.skill||lower([x.title,x.desc,x.skill]).includes(lower(f.skill))))
       summary=f.from?f.from+' — '+f.to:''
     }else{
-      if(!more)f.term=t.match(/\d{10}/)?.[0]||t.replace(/найди|покажи|компани[а-я]*|рейтинг|топ[- ]?(10)?|организаци[а-я]*|лучши[а-я]*|ит[- ]|омск[а-я]*/g,'').trim().slice(0,100)
+      if(!more)f.term=t.match(/\d{10}/)?.[0]||t.replace(/найди|покажи|учебн[а-я]*|демо|вымышл[а-я]*|компани[а-я]*|рейтинг|топ[- ]?(10)?|организаци[а-я]*|лучши[а-я]*|ит[- ]|омск[а-я]*/g,'').trim().slice(0,100)
       const term=f.term||''
-      rows=rows.filter(x=>lower(x.name+x.inn).includes(term))
+      rows=rows.filter(x=>lower([x.name,x.inn,x.field,x.skill].filter(Boolean).join(' ')).includes(term))
       if(rows[0]?.score===0)summary='У всех найденных компаний ноль баллов. Порядок технический.'
     }
-    if(type==='vacancy'&&f.section==='internships'&&!s.jobs.some(x=>x.section==='internships')){
+    if(type==='vacancy'&&f.section==='internships'&&!list.vacancy.some(x=>x.section==='internships')){
       m.last=[]
       m.offset=0
       return link('jobs','Стажировок в текущей подборке нет. Можно посмотреть вакансии или добавить условия стажировки вручную.')
     }
+    if(training&&type!=='vacancy')summary='Учебные примеры. '+summary
     m.offset=more?(m.offset||0)+3:0
     m.last=rows.slice(m.offset,m.offset+3).map(x=>({type,id:String(x.inn||x.id)}))
     return matches([summary,m.last.length?'Найдено вариантов — '+rows.length+'.':'Точных совпадений нет.'].filter(Boolean).join(' '),m.last.length?'happy':'unsure',m.last,rows.length>m.offset+3?[{type:'navigate',target:'more'}]:[])
   }
-  function conditions(x){return [x.format,x.hours?x.hours+' ч/нед.':'график не указан',x.experience==null?'стаж не указан':x.experience?'стаж от '+x.experience+' г.':'без опыта'].join(' · ')}
+  function conditions(x,includePay=true){return [x.format,x.hours?x.hours+' ч/нед.':'график не указан',...(includePay&&x.example&&x.pay?[x.pay.toLocaleString('ru-RU')+' ₽/мес. до вычета налогов']:[]),x.experience==null?'стаж не указан':x.experience?'стаж от '+x.experience+' г.':'без опыта'].join(' · ')}
   return {find,conditions,context}
 })()

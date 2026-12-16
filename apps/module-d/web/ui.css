@@ -1191,3 +1191,15 @@ header .logo qubit-agent { width:100%; height:auto; }
   .largeText .hero:not(.chatting) {gap:8px}
   .largeText .hero:not(.chatting) qubit-agent {width:74px}
 }
+
+.role-brief { display:grid; gap:7px; padding:16px 18px; border-radius:17px; background:var(--well) }
+.role-brief p { margin:0 0 7px; line-height:1.55 }
+.role-brief p:last-child { margin-bottom:0 }
+.role-pay { display:block; font-size:14px; margin-top:8px }
+.example-links { display:flex; gap:8px; align-items:center; overflow-x:auto; padding-block:4px }
+.example-links button { flex:none; white-space:nowrap; min-height:40px }
+.portfolio-sample { justify-self:start }
+@media (max-width:600px) {
+  .example-links button { padding:9px 10px; font-size:13px }
+  .role-brief { padding:13px }
+}

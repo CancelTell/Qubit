@@ -18,7 +18,7 @@
     "catalog:import": "node --env-file-if-exists=.env apps/api/src/catalog/import-cli.ts",
     "qubit": "node --env-file-if-exists=.env scripts/start-qubit.mjs",
     "test:qubit": "node --test apps/module-d/test.mjs apps/module-d/*.test.mjs",
-    "test:ui": "node scripts/check-module-d-journey.mjs && node scripts/assistant-browser.mjs && node scripts/check-roles.mjs && node scripts/check-pickers.mjs && node scripts/check-studio.mjs",
+    "test:ui": "node scripts/check-module-d-journey.mjs && node scripts/assistant-browser.mjs && node scripts/check-roles.mjs && node scripts/check-pickers.mjs && node scripts/check-studio.mjs && node scripts/check-examples.mjs",
     "test:live": "node --env-file-if-exists=.env scripts/live.mjs",
     "seed": "node apps/module-d/catalog.mjs --fixture",
     "sync:jobs": "node apps/module-d/catalog.mjs",

@@ -5,7 +5,7 @@ export function verify(sql){
  const db=new DatabaseSync(':memory:')
  try{
    db.exec('CREATE TABLE archive(branch TEXT,doc_id TEXT)')
-   for(const rows of [[],['Омск:07','Омск:07','Тара:07','Тара:09'],['A:1','B:1','A:2','A:1','A:3','B:1']]){
+   for(const rows of [[],['Омск:Б-07','Омск:Б-07','Тара:Б-07','Тара:Б-09'],['Омск:АК-41','Исилькуль:АК-41','Омск:АК-42','Омск:АК-41','Омск:АК-44','Исилькуль:АК-41']]){
      db.exec('DELETE FROM archive')
      for(const row of rows)db.prepare('INSERT INTO archive VALUES(?,?)').run(...row.split(':'))
      const result=db.prepare(sql).all().map(row=>row.branch+':'+row.doc_id).sort()

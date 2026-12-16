@@ -8,7 +8,7 @@ const career = (() => {
     )
   const save = (data) => sessionStorage.setItem(key(), JSON.stringify(data))
   const all = () => [...read().manual, ...S.jobs]
-  const get = (id) => all().find((j) => j.id === id)
+  const get = (id) => all().find((j) => j.id === id) || learning.jobs().find(j=>j.id===id)
   const example = (skill) => read().works.find((w,i,all) => low(w.skill) === low(skill) && all.findIndex(x=>x.id===w.id)===i)
   const fieldText = (name, label, value = '', required = true) =>
     '<label>' +
@@ -39,29 +39,46 @@ const career = (() => {
       body +
       '</main>'
   }
-  const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format)
+  const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format+(j.example?' · Учебный пример':''))
   let current,
     search = '',
     format = ''
-  let priorSection
+  let priorSection, useExamples=false
   function positions(section) {
-    if (section !== priorSection) {search = '';format = '';priorSection = section}
-    const list = all().filter((j) => j.section === section)
+    if (section !== priorSection) {search = '';format = '';priorSection = section;useExamples=false}
+    const base=all().filter(j=>j.section===section)
+    const actual=base.filter(j=>!j.example)
+    const examples=base.filter(j=>j.example)
+    for(const j of learning.jobs().filter(j=>j.section===section)){
+      if(!examples.some(x=>x.team===j.team))examples.push(j)
+    }
+    const training=examples.length>0&&(!actual.length||useExamples)
+    const list=training?examples:actual
+    const sources=actual.length&&examples.length?'<div class="line rank-switch">'+
+      btn('source:actual','Объявления · '+actual.length,training?'':'dark')+
+      btn('source:examples','Учебные примеры · '+examples.length,training?'dark':'')+'</div>':''
     wrap(
       section === 'jobs' ? 'Вакансии' : 'Стажировки',
       btn('manual', 'Ввести требования вручную') + btn('responses', 'Мои отклики'),
-      (list.some(j=>j.example)?'<p class="sample-note">В подборке «Работы России» пока нет стажировок. Ниже есть учебные примеры с вымышленными компаниями. На них можно потренироваться и собрать портфолио.</p>':'')+
+      sources+(training?'<p class="sample-note">Учебные примеры. Компании и условия вымышлены. Можно разобрать отбор, выполнить практику и сохранить черновик без отправки.</p>':'')+
       '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
         esc(search) +
         '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small class="criteria"><span>Условия в карточке</span></small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
     )
+    document.querySelectorAll('[data-a^="source:"]').forEach(button=>button.onclick=()=>{
+      useExamples=button.dataset.a==='source:examples'
+      search=format=''
+      current=undefined
+      QubitMotion.swap(()=>positions(section))
+    })
     const draw = () => {
       const items = list.filter(
         (j) =>
-          has([j.title, j.org, j.skill, j.nice, j.desc], search) &&
+          has([j.title, j.org, j.skill, j.nice, j.desc, j.schedule, j.result, j.screening], search.trim()) &&
           (!format || j.format === format),
       )
-      const j = items.find((j) => j.id === current) || items[0]
+      const team = training && get(current)?.team
+      const j = items.find(j=>j.id===current) || (team&&items.find(j=>j.team===team)) || items[0]
       $('#options').innerHTML =
         items
           .map(
@@ -78,7 +95,9 @@ const career = (() => {
               esc(x.format) +
               ', ' +
               esc(x.skill) +
-              '</small></button>',
+              (x.hours?' · '+esc(x.hours)+' ч/нед.':'')+
+              (x.example&&x.pay?'</small><strong class="role-pay">'+esc(x.pay.toLocaleString('ru-RU'))+' ₽/мес.</strong>':'</small>')+
+              '</button>',
           )
           .join('') || (list.length ? '<p>Подходящих позиций нет. Измените условия поиска.</p>' + btn('clearFilters','Сбросить фильтры') :
             '<p>'+(section==='internships'?'Стажировок пока нет.':'Вакансий пока нет.')+' Можно добавить требования и ссылку на объявление вручную.</p>'+
@@ -95,12 +114,12 @@ const career = (() => {
         '<article class="box stack"><small>' +
         esc(j.org) +
         ', ' +
-        esc(j.source||'Ваша запись')+' · '+esc(QubitSearch.conditions(j))+(j.published?'<br>Публикация '+esc(j.published)+' · Проверено '+esc(j.checked):'') +
+        esc(j.source||'Ваша запись')+' · '+esc(QubitSearch.conditions(j,false))+(j.published?'<br>Публикация '+esc(j.published)+' · Проверено '+esc(j.checked):'') +
         '</small><h2>' +
         esc(j.title) +
         '</h2><p>' +
         esc(j.desc) +
-        '</p><div class="between"><strong>' +
+        '</p>'+learning.jobDetails(j)+'<div class="between"><strong>' +
         esc(j.skill) +
         '</strong><small>' + (j.source==='Работа России'?'По тексту вакансии':'Обязательно') + '</small></div>' +
         (j.nice
@@ -123,7 +142,7 @@ const career = (() => {
         btn('draft:' + j.id, j.example?'Учебный отклик':'Собрать отклик', 'dark') +
         btn(w ? 'revise:' + w.id : 'addWork', w ? 'Изменить пример' : 'Добавить свой пример') +
         btn('train:' + j.id, 'К практике', 'bare') +
-        '</div></article>' + btn('backToPositions','К списку', 'backPositions')
+        '</div>'+learning.related(j)+'</article>' + btn('backToPositions','К списку', 'backPositions')
       $('.backPositions').onclick=()=>{
         const active=$('#options .selected')
         active?.focus({preventScroll:true})
@@ -142,13 +161,15 @@ const career = (() => {
     draw()
   }
   function portfolio() {
-    const data=read(), works=data.works
+    const data=read(), works=data.works, positions=all()
+    const matches=[...positions,...learning.jobs().filter(j=>!positions.some(x=>x.team===j.team&&x.section===j.section))]
     const activeId=data.plan?.steps[data.plan.index]?.attempt
     const nextWork=path.nextTopic(data)!==undefined && data.attempts.find(a=>a.id===activeId)?.workId
     wrap(
       'Портфолио',
       btn('responses', 'Мои отклики') + btn('addWork', 'Добавить работу', 'dark'),
-      works.length
+      (S.learning?'<div class="portfolio-sample">'+btn('portfolioSample:0','Посмотреть образцы работ')+'</div>':'')+
+      (works.length
         ? works
             .filter((x, i) => works.findIndex((y) => y.id === x.id) === i)
             .map(
@@ -175,7 +196,7 @@ const career = (() => {
                   'dark',
                 )) +
                 '</div>' +
-                all()
+                matches
                   .filter((j) => low(j.skill) === low(w.skill))
                   .map(link)
                   .join('') +
@@ -184,7 +205,7 @@ const career = (() => {
             .join('')
         : '<article class="box stack"><h2>Что в проекте сделали вы?</h2><p>Опишите свою часть работы и способ проверить результат. Например, приложите SQL-запрос, который находит дубли в реестре.</p><div class="line">' +
             btn('addWork', 'Описать свой проект') + btn('practice','Начать с практики','bare') +
-            '</div></article>',
+            '</div></article>'),
     )
   }
   function workForm(w = {}) {
@@ -238,7 +259,8 @@ const career = (() => {
           'body',
           'Сопроводительное письмо',
           d?.body ||
-            'Здравствуйте! Меня интересует позиция «' + j.title + '».',
+            'Здравствуйте! Меня интересует позиция «' + j.title + '».'+
+            (j.example&&j.screening?' Хочу узнать больше о работе команды «'+j.org+'» и обсудить задание для отбора.':''),
         ) +
         (w
           ? '<label class="inlineCheck"><input type="checkbox" name="attach" value="yes" ' +
@@ -249,12 +271,15 @@ const career = (() => {
             w.version +
             '</label>'
           : '<small>Вы можете добавить пример в портфолио.</small>') +
-        (j.example?'<small>Учебная стажировка. Письмо останется в этой вкладке, отправка недоступна.</small>':
+        (j.example&&j.screening?'<div class="evidence"><b>Задание для отбора</b><p>'+esc(j.screening)+'</p></div>'+
+          fieldText('exercise','Ваш ответ, по желанию',d?.exercise,false):'')+
+        (j.example?'<small>Учебный отклик. Письмо останется в этой вкладке, отправка недоступна.</small>':
           '<small>Письмо сохранится у вас. Отправка на площадке выполняется вручную.</small>') +
         send('Сохранить черновик') +
         '</form>',
     )
   }
+  const letter=d=>d.body+(d.exercise?'\n\n'+d.job.screening+'\n'+d.exercise:'')
   function responses() {
     const list = Object.values(read().drafts)
     wrap(
@@ -275,6 +300,7 @@ const career = (() => {
                 '</h2><p>' +
                 esc(d.body) +
                 '</p>' +
+                (d.exercise?'<div class="evidence"><b>'+esc(j.screening)+'</b><p>'+esc(d.exercise)+'</p></div>':'')+
                 (d.work
                   ? '<details><summary>' +
                     esc(d.work.project) +
@@ -285,13 +311,13 @@ const career = (() => {
                     '</pre></details>'
                   : '') +
                 '<div class="line">' +
-                btn('copy:' + j.id, 'Скопировать текст') +
+                btn('copy:' + j.id, j.example?'Копировать':'Скопировать текст') +
                 btn('download:' + j.id, 'Скачать') +
                 (j.url
                   ? '<a rel="noopener noreferrer" target="_blank" href="' +
                     esc(j.url) +
                     '">Перейти к вакансии ↗</a>'
-                  : '<small>У этой записи нет ссылки на площадку</small>') +
+                  : j.example ? btn('position:'+j.id,'К условиям') : '<small>У этой записи нет ссылки на площадку</small>') +
                 '</div>' +
                 (j.example
                   ? '<strong>Учебный черновик без отправки</strong><div class="line">'+btn('draft:'+j.id,'Изменить черновик')+btn('train:'+j.id,'К практике','dark')+'</div>'
@@ -355,11 +381,13 @@ const career = (() => {
       d = data.drafts[k]
     switch (action) {
       case 'position':
-        if(!j){notice('Объявление больше недоступно');break}
-        if (tab !== j.section || modal.open) {
+        if(!get(k)){notice('Объявление больше недоступно');break}
+        if (tab !== j.section || modal.open || useExamples!==!!j.example) {
           search = ''
           format = ''
         }
+        useExamples=!!j.example
+        priorSection=j.section
         current = k
         const previous = target.closest('#options')?.scrollTop
         await QubitMotion.swap(() => {
@@ -452,19 +480,19 @@ const career = (() => {
         break
       case 'copy':
         try {
-          await navigator.clipboard.writeText(d.body)
+          await navigator.clipboard.writeText(letter(d))
           notice('Текст скопирован')
         } catch {
           notice('Выделите и скопируйте письмо вручную')
         }
         break
       case 'download': {
-        if(!await confirmAction('Сохранить на устройство?', d.body+(d.work?'\n'+[d.work.project,d.work.contribution,d.work.check,d.work.code].join('\n'):''),'Скачать'))return
+        if(!await confirmAction('Сохранить на устройство?', letter(d)+(d.work?'\n'+[d.work.project,d.work.contribution,d.work.check,d.work.code].join('\n'):''),'Скачать'))return
         const a = document.createElement('a')
         a.href = URL.createObjectURL(
           new Blob(
             [
-              d.body,
+              letter(d),
               d.work
                 ? '\n\n' +
                   [d.work.project, d.work.contribution, d.work.check, d.work.code].join('\n')
@@ -488,7 +516,7 @@ const career = (() => {
       e.preventDefault()
       e.stopImmediatePropagation()
       const b = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()]))
-      if (Object.entries(b).some(([k, v]) => !['nice', 'code', 'id','role','task','result'].includes(k) && !v))
+      if (Object.entries(b).some(([k, v]) => !['nice', 'code', 'id','role','task','result','exercise'].includes(k) && !v))
         return error(Error('Заполните обязательные поля'))
       const data = read(),
         d = data.drafts[b.job]
@@ -504,6 +532,7 @@ const career = (() => {
       } else if (id === 'manual') {
         if (!URL.canParse(b.url)||new URL(b.url).protocol!=='https:'||new URL(b.url).username||new URL(b.url).password) return error(Error('Укажите безопасную ссылку HTTPS'))
         current = crypto.randomUUID()
+        useExamples=false
         search = ''
         format = ''
         data.manual.unshift({ ...b, id: current, section: tab, format: 'Не указан' })
@@ -513,11 +542,12 @@ const career = (() => {
           const j = get(b.job) || d?.job
           data.drafts[b.job] = {
             job: j,requirement:j.skill,created:d?.created||new Date().toISOString(),training:!j.url||!!S.demo,
-            body: b.body,
+            body: b.body,exercise:j.example?b.exercise:undefined,
             work: b.attach ? d?.work || example(j.skill) : null,
             history: [],
           }
-        } else if (id === 'confirmSent') d.sent = b.date
+        } else if (!d || d.job.example) return
+        else if (id === 'confirmSent') d.sent = b.date
         else if (d.sent) d.history.push({ what: b.what, date: b.date })
       }
       try {
