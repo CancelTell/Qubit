@@ -276,7 +276,7 @@ function pop(title, html) {
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
 }
-const low = (v) => String(v).toLowerCase().replaceAll('ё', 'е')
+const low = (v) => String(v ?? '').toLowerCase().replaceAll('ё', 'е')
 const has = (a, b) => low(a).includes(low(b || '').trim())
 function match(e) {
   return (
@@ -289,11 +289,12 @@ function match(e) {
 }
 function events() {
   const list = S.events.filter(match)
-  const idx = list.findIndex((e) => e.start >= S.day),
-    near = list[idx] || list.find((e) => e.end >= S.day)
+  const idx = list.findIndex((e) => e.start >= S.day)
+  const lastEnd = list.reduce((last, e) => (e.end > last ? e.end : last), '')
+  const nearestDay = list[idx]?.start || (lastEnd > S.day ? S.day : lastEnd)
   const i = (k, t, ty) => field(k, t, form[k], ty)
   $('#body').innerHTML =
-    '<main class="stack"><div class="between"><h1>Мероприятия</h1><div class="line">' +
+    '<main class="stack qb-calendar"><div class="between"><h1>Мероприятия</h1><div class="line">' +
     btn('list', 'Список', grid ? '' : 'dark') +
     btn('month', 'Календарь', grid ? 'dark' : '') +
     '</div></div><form id="filter" class="stack"><div class="filters">' +
@@ -336,7 +337,7 @@ function events() {
       rows(list.slice(Math.max(idx, 0))) +
       (list.length ? '' : '<p>Совпадений нет. Измените период или запрос.</p>')
   } else {
-    month = month || (near?.start || list.at(-1)?.start || S.day).slice(0, 7)
+    month = month || (nearestDay || S.day).slice(0, 7)
     let d = new Date(month + '-01'),
       html =
         '<div class="between go">' +
@@ -357,7 +358,7 @@ function events() {
         arr = list.filter((e) => e.start <= day && e.end >= day)
       html +=
         '<button class="day ' +
-        (day === near?.start ? 'active' : arr.length ? '' : 'empty') +
+        (day === nearestDay ? 'active' : arr.length ? '' : 'empty') +
         '" data-a="day:' +
         day +
         '">' +
@@ -366,7 +367,11 @@ function events() {
         (arr.length ? arr.length + ' · ' + esc(arr[0].title) : '') +
         '</small></button>'
     }
-    out.innerHTML = html + '</div>'
+    out.innerHTML =
+      (list.length
+        ? '<div class="calendar-tools">' + btn('nearest', 'К ближайшему', 'bare') + '</div>'
+        : '<p>Совпадений нет. Измените период или запрос.</p>') +
+      html + '</div>'
   }
 }
 function companies() {
@@ -490,7 +495,7 @@ function work() {
     html =
       '<div class="box stack"><h2>Загрузка мероприятий</h2><p>CSV в UTF-8 или Windows-1251. Разделитель «;». Даты в формате ГГГГ-ММ-ДД. Несколько ИНН разделите запятыми. Если связи с компанией нет, оставьте inn пустым.</p><div>' +
       btn('template', 'Скачать шаблон') +
-      '</div><input id="upload" type="file" accept=".csv" aria-label="CSV"><div id="preview"></div></div><h2>Мои загрузки</h2>' +
+      '</div><input id="upload" type="file" accept=".csv" aria-label="CSV"><div id="preview" class="stack" aria-live="polite"></div></div><h2>Мои загрузки</h2>' +
       (S.mine
         .map(
           (e) =>
@@ -534,33 +539,47 @@ function work() {
       })
       $('#sum').textContent = 'Сумма ' + sum + '%'
     }
-  if ($('#upload'))
-    $('#upload').onchange = async (e) => {
+  const input = $('#upload')
+  if (input) {
+    fileText = ''
+    input.onchange = async () => {
       const p = $('#preview')
-      p.innerHTML = ''
+      const file = input.files[0]
+      const current = () => input.isConnected && input.files[0] === file
+      fileText = ''
+      p.textContent = file ? 'Проверяем CSV…' : ''
+      if (!file) return
       try {
-        const f = e.target.files[0]
-        if (!f) return
-        if (f.size > 1900000) throw Error('Размер файла превышает 1,9 МБ')
-        const data = await f.arrayBuffer()
+        if (file.size > 1900000) throw Error('Разделите CSV на файлы размером до 1,9 МБ')
+        const data = await file.arrayBuffer()
+        let text
         try {
-          fileText = new TextDecoder('utf-8', { fatal: true }).decode(data)
+          text = new TextDecoder('utf-8', { fatal: true }).decode(data)
         } catch {
-          fileText = new TextDecoder('windows-1251').decode(data)
+          text = new TextDecoder('windows-1251').decode(data)
         }
-        const { preview } = await call('preview', { text: fileText })
+        if (!current()) return
+        const { preview } = await call('preview', { text })
+        if (!current()) return
+        fileText = text
         p.innerHTML =
+          '<h3>Предпросмотр · ' + preview.length + '</h3>' +
           preview
             .map(
               (x) =>
-                '<div class="stack"><h3>' +
+                '<div class="stack"><small>Строка ' +
+                esc(x.line) +
+                ' · № ' +
+                esc(x.no) +
+                ' · ' +
+                esc(x.kind) +
+                '</small><b>' +
                 esc(x.title) +
-                '</h3><p>' +
+                '</b><p>' +
                 dates(x) +
                 ' · ' +
                 esc(x.org) +
-                ' · ' +
-                esc(x.ids.join(', ')) +
+                (x.ids.length ? ' · ИНН ' + esc(x.ids.join(', ')) : '') +
                 '</p><p>' +
                 esc(x.aud) +
                 ' · ' +
@@ -569,9 +588,10 @@ function work() {
             )
             .join('') + btn('import', 'Отправить на модерацию', 'dark')
       } catch (err) {
-        p.textContent = err.message
+        if (current()) p.textContent = err.message
       }
     }
+  }
 }
 function edit(e = {}) {
   pop(
@@ -816,10 +836,12 @@ document.addEventListener('click', async (e) => {
             esc(x.source) +
             '</small><h3>' +
             esc(x.title) +
-            '</h3><b>' +
+            '</h3>' +
+            (x.period ? '<small>Срок по плану · ' + esc(x.period) + '</small>' : '') +
+            '<b>' +
+            (x.datesEdited ? 'Уточнённые даты · ' : x.period && !/^\d/.test(x.period) ? 'Расчётные даты · ' : '') +
             dates(x) +
             '</b>' +
-            (x.period ? '<small>По плану · ' + esc(x.period) + '</small>' : '') +
             '<p>' +
             esc(x.desc) +
             '</p><div>Участники<p>' +
@@ -889,20 +911,25 @@ document.addEventListener('click', async (e) => {
             '<p>Учитываем опубликованные события до сегодняшнего дня включительно. За год берём пересечения с последними 12 месяцами, включая дни на границах. При равенстве выше компания с большим числом событий за год, затем с меньшим ИНН.</p>',
         )
         break
-      case 'day':
+      case 'day': {
+        const selected = S.events.filter((v) => match(v) && v.start <= k && v.end >= k)
         pop(
           fmt(k),
-          S.events
-            .filter((v) => match(v) && v.start <= k && v.end >= k)
-            .map(eventRow)
-            .join('') || '<p>Нет мероприятий.</p>',
+          selected.length
+            ? '<small>Найдено событий · ' + selected.length + '</small>' + selected.map(eventRow).join('')
+            : '<p>Нет мероприятий.</p>',
         )
         break
+      }
       case 'list':
       case 'month':
         grid = a === 'month'
-        month = null
         show()
+        break
+      case 'nearest':
+        month = null
+        events()
+        $('[data-a="nearest"]').focus()
         break
       case 'next':
       case 'prev': {
@@ -954,7 +981,12 @@ document.addEventListener('click', async (e) => {
         template()
         break
       case 'import':
-        await update('import', { text: fileText }, 'Отправлено на модерацию')
+        target.disabled = true
+        try {
+          await update('import', { text: fileText }, 'Отправлено на модерацию')
+        } finally {
+          target.disabled = false
+        }
         break
       case 'intern':
         await ask('Найти стажировку')

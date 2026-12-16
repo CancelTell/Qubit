@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="moderation-diagram" width="960" height="332" viewBox="0 0 960 332" role="img" aria-labelledby="moderation-title moderation-description">
+  <title id="moderation-title">Статусы заявки и видимость мероприятия</title>
+  <desc id="moderation-description">Заявка партнёра ждёт решения. Одобрение делает событие публичным и даёт ему право участвовать в расчёте рейтинга. При отклонении причину видит партнёр.</desc>
+  <defs>
+    <marker id="moderation-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#777e88"/></marker>
+  </defs>
+  <style>
+    .moderation-diagram text { font-family: system-ui, sans-serif; fill: #20242a }
+    .moderation-diagram .title { font-size: 32px; font-weight: 700 }
+    .moderation-diagram .label { font-size: 20px; font-weight: 650 }
+    .moderation-diagram .note { font-size: 16px; fill: #454950 }
+    .moderation-diagram .line { stroke: #777e88; stroke-width: 2; fill: none; marker-end: url(#moderation-arrow) }
+    .moderation-diagram .cell { fill: #f2f3f5; stroke: #d3d5d9 }
+  </style>
+  <rect width="960" height="332" fill="#fff"/>
+  <text x="34" y="53" class="title">Что происходит после отправки</text>
+  <path class="line" d="M258 188H466V136H579"/><path class="line" d="M466 188V248H579"/>
+  <text x="282" y="171" class="note">Решение модератора</text>
+  <g transform="translate(34 144)">
+    <rect class="cell" width="224" height="88" rx="12"/>
+    <text x="16" y="34" class="label">На рассмотрении</text><text x="16" y="63" class="note">В очереди и у партнёра</text>
+  </g>
+  <g transform="translate(580 90)">
+    <rect width="346" height="92" rx="12" fill="#24282e"/>
+    <text x="16" y="29" class="label" style="fill:#fff">Опубликовано</text>
+    <text x="16" y="53" class="note" style="fill:#e2e4e9">Доступно в публичном поиске</text>
+    <text x="16" y="75" class="note" style="fill:#e2e4e9">Учитывается по правилам рейтинга</text>
+  </g>
+  <g transform="translate(580 202)">
+    <rect class="cell" width="346" height="92" rx="12"/>
+    <text x="16" y="35" class="label">Отклонено</text><text x="16" y="63" class="note">Причину видит партнёр</text>
+  </g>
+</svg>
