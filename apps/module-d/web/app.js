@@ -57,11 +57,6 @@ function notice(t) {
 }
 let nativeSession=''
 const cacheKey='qubit-public-v1/'+QubitBuild.api
-const hasBridge=()=>!!(QubitBuild.bridge&&window.QubitBridge)
-function syncAssistant(){
-  const on=hasBridge()&&!!$('#consentAI')?.checked
-  QubitAssistant.connect(on?((q,{signal})=>QubitBridge.ask({url:QubitBuild.bridge.url,key:QubitBuild.bridge.key},q,signal)):null)
-}
 async function call(path,b={},signal){
   let r,v
   try{
@@ -103,6 +98,7 @@ async function load(request) {
       fileText=''
     }
     stopTurn()
+    QubitChat.clear()
     memory={}
     conversationId=crypto.randomUUID()
   }
@@ -118,7 +114,6 @@ function gate(reg = false) {
   navigationId++
   agentId++
   stopTurn()
-  QubitAssistant.cancel()
   mode = reg ? 'register' : 'login'
   app.innerHTML =
     '<div class="gate"><form class="login" id="' +
@@ -152,10 +147,9 @@ function show(next = tab) {
   navigationId++
   agentId++
   stopTurn()
-  QubitAssistant.cancel()
   const changed = tab !== next
   tab = next
-  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached])
+  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached, ['verified','configured'].includes(S.ai)])
   if (!$('header') || app.dataset.identity !== identity) {
     app.dataset.identity = identity
     mountShell()
@@ -169,6 +163,7 @@ function show(next = tab) {
   $('.hero').hidden = tab !== 'home'
   const face = $('.hero qubit-agent')
   if (face.getAttribute('state') === 'thinking') face.setAttribute('state', 'listening')
+  face.toggleAttribute('inactive',tab!=='home')
   $('#body').replaceChildren()
   if (career.tabs.includes(tab)) career.render(tab)
   else if (tab !== 'home') ({ events, companies, work })[tab]()
@@ -183,9 +178,7 @@ function show(next = tab) {
 function mountShell() {
   app.innerHTML =
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
-    '<header><button class="logo" title="На главную" data-a="home"><img src="' +
-    entry.logo +
-    '" alt="Кубит, на главную"></button><nav>' +
+    '<header><button class="logo" title="На главную" aria-label="Кубит, на главную" data-a="home"><qubit-agent state="listening" aria-hidden="true"></qubit-agent></button><nav>' +
     btn('jobs', 'Вакансии') +
     btn('internships', 'Стажировки') +
     btn('portfolio', 'Портфолио') +
@@ -254,23 +247,43 @@ function home() {
     '<div id="answer" role="log" aria-label="История диалога"></div>' +
     '<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required></textarea>' +
     '<button type="submit" aria-label="Отправить" class="dark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg></button></form>' +
-    ((['configured','verified'].includes(S.ai)||hasBridge())?'<label class="inlineCheck"><input id="consentAI" type="checkbox">Передавать вопросы и фильтры GigaChat. Не вводите личные данные.</label>':'')+
+    (['configured','verified'].includes(S.ai)?'<div class="sol"><label class="inlineCheck"><input id="consentAI" type="checkbox">Спросить Sol</label><button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
     '<div class="line">' +
-    btn('suggest', 'Найти стажировку') +
+    btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии') +
     btn('suggest', 'События для студентов') +
     btn('suggest', 'Как считают рейтинг?') +
     '</div></section>')
-  syncAssistant()
+  memory=QubitChat.restore(S)
+  const log=$('#answer')
+  for(const entry of QubitChat.history()){
+    const item=document.createElement('article')
+    item.className='turn'
+    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><p>'+esc(entry.answer)+'</p>'
+    log.append(item)
+  }
+  if(log.childElementCount){
+    $('.hero').classList.add('chatting')
+    requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight})
+  }
 }
-document.addEventListener('change', (e) => {
-  if (e.target?.id !== 'consentAI') return
-  syncAssistant()
-})
-modal.addEventListener('close', () => {
-  if (!modal.open) QubitAssistant.cancel()
+function resetDialog(){
+  agentId++
+  stopTurn()
+  memory={}
+  conversationId=crypto.randomUUID()
+  QubitChat.clear()
+  $('#answer')?.replaceChildren()
+  $('.hero')?.classList.remove('chatting')
+  $('.hero qubit-agent')?.setAttribute('state','listening')
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='consentAI'&&!e.target.checked){
+    agentId++
+    stopTurn()
+    $('.hero qubit-agent').setAttribute('state','listening')
+  }
 })
 function pop(title, html) {
-  QubitAssistant.cancel()
   modal.innerHTML =
     '<div class="stack"><div class="between"><h2>' +
     esc(title) +
@@ -770,6 +783,8 @@ const labels={jobs:'Вакансии',internships:'Стажировки',portfol
 function stopTurn(){
   if(!pendingTurn)return
   const {requestId,controller}=pendingTurn
+  const thinking=$('#answer .thinking')
+  if(thinking){thinking.textContent=pendingTurn.fallback;thinking.className=''}
   controller.abort()
   pendingTurn=null
   call('v1/assistant/cancel',{requestId}).catch(()=>{})
@@ -801,7 +816,10 @@ function fitQuestion() {
   box.style.overflowY = box.scrollHeight > Math.ceil(limit) ? 'auto' : 'hidden'
 }
 document.addEventListener('input', e => {
-  if (e.target.matches('#ask textarea')) fitQuestion()
+  if (e.target.matches('#ask textarea')) {
+    fitQuestion()
+    if(!pendingTurn)$('.hero qubit-agent').setAttribute('state',e.target.value.trim()?'focused':'listening')
+  }
 })
 window.addEventListener('resize', fitQuestion)
 document.addEventListener('keydown', e => {
@@ -811,15 +829,12 @@ document.addEventListener('keydown', e => {
   }
 })
 async function ask(q){
+  QubitChat.expire()
   navigationId++
   stopTurn()
-  QubitAssistant.cancel()
-  const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent'),t=low(q)
-  if(/начать заново|начнем заново/.test(t)){
-    log.replaceChildren()
-    memory={}
-    conversationId=crypto.randomUUID()
-  }
+  const t=low(q)
+  if(/начать заново|начнем заново/.test(t)){resetDialog();$('#ask textarea').value='';fitQuestion();return}
+  const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
   $('.hero').classList.add('chatting')
   $('#ask textarea').value=''
   fitQuestion()
@@ -827,47 +842,61 @@ async function ask(q){
   turn.className='turn'
   const question='<p class="question">'+esc(q)+'</p>'
   log.append(turn)
-  if(preferences.command(t)){turn.innerHTML=question;log.scrollTop=turn.offsetTop;return}
-  const prefs=preferences.read()
+  while(log.childElementCount>6)log.firstElementChild.remove()
+  const requestId=crypto.randomUUID()
+  if(preferences.command(t)){
+    turn.innerHTML=question
+    face.setAttribute('state','listening')
+    log.scrollTop=turn.offsetTop
+    return
+  }
+  const prefs=preferences.read(), context=QubitSearch.context(memory)
   const local=QubitSearch.turn(q,memory,{...S,jobs:career.all(),prefs})
-  turn.innerHTML=question+renderResult(local)
+  const allowAI=!!$('#consentAI')?.checked && !S.cached
+  const recent=allowAI?QubitChat.recent():undefined
+  const render=r=>{
+    turn.innerHTML=question+renderResult(r)
+    if(r.mode==='ai')turn.querySelector('p + p').className='note'
+    QubitChat.save(S,memory,q,r,requestId)
+  }
+  render(local)
   log.scrollTop=turn.offsetTop
   const route=/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&destinations.find(([rx])=>rx.test(t))
   if(route){
     if(route[1]==='events')grid=t.includes('календар')
+    face.setAttribute('state','listening')
     openSection(route[1])
     return
   }
   $('#ask textarea').focus({preventScroll:true})
-  if(S.cached&&!QubitAssistant.connected){face.setAttribute('state',local.emotion);return}
-  const waiting=setTimeout(()=>{if(id===agentId&&turn.isConnected)face.setAttribute('state','thinking')},350)
+  const privateCard=local.cards.some(x=>x.type==='vacancy'&&!S.jobs.some(j=>j.id===x.id))
+  if(S.cached||privateCard){face.setAttribute('state',local.emotion);return}
+  const controller=new AbortController()
+  pendingTurn={controller,requestId,fallback:local.text}
   let result=local
+  face.setAttribute('state','thinking')
+  if(allowAI){
+    turn.querySelector('p + p').textContent='Кубит думает…'
+    turn.querySelector('p + p').className='thinking'
+  }
   try{
-    if(QubitAssistant.connected){
-      const text=await QubitAssistant.explain(q)
-      if(id!==agentId)return
-      if(text){
-        const note=turn.querySelector('p + p')
-        note.className='note'
-        note.textContent=text
-        result={emotion:'focused'}
-      }
-    }else{
-      const requestId=crypto.randomUUID(),controller=new AbortController()
-      pendingTurn={controller,requestId}
-      const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:!!$('#consentAI')?.checked},AbortSignal.any([controller.signal,AbortSignal.timeout(10500)]))
-      if(id!==agentId||r.requestId!==requestId||!turn.isConnected)return
-      if(!local.cards.some(x=>x.type==='vacancy'&&!S.jobs.some(j=>j.id===x.id))){
-        result=r
-        if(r.cards.length){memory.last=r.cards;memory.type=r.cards[0].type;memory.filters=r.filters}
-        turn.innerHTML=question+renderResult(r)
-      }
-    }
+    const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,context,recent,
+      screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI},
+      AbortSignal.any([controller.signal,AbortSignal.timeout(allowAI?50000:8500)]))
+    if(id!==agentId||r.requestId!==requestId||!turn.isConnected)return
+    result=r
+    if(r.context)memory=QubitSearch.context(r.context)
+    render(r)
+    if(r.mode==='ai')turn.querySelector('.note').insertAdjacentHTML('beforebegin','<small>Sol</small>')
   }catch{
-    // Локальный результат уже виден, даже если сеть недоступна.
+    // The local result remains usable when the network is unavailable.
   }finally{
-    clearTimeout(waiting)
-    if(id===agentId&&turn.isConnected){pendingTurn=null;face.setAttribute('state',result.emotion)}
+    if(turn.querySelector('.thinking'))turn.innerHTML=question+renderResult(local)
+    if(id===agentId&&turn.isConnected){
+      pendingTurn=null
+      if(allowAI&&result.mode!=='ai')notice('Sol не ответил. Показан результат поиска Qubit.')
+      face.setAttribute('state',result.emotion)
+    }
   }
 }
 async function update(action, data = {}, note = 'Сохранено') {
@@ -940,14 +969,18 @@ document.addEventListener('click', async (e) => {
   try {
     switch (a) {
       case 'settings': preferences.open();break
+      case 'solInfo':
+        pop('Спросить Sol','<p>OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Последние шесть вопросов и ответов хранятся в этой вкладке. В настройках можно очистить диалог.</p>')
+        break
       case 'resetUI': preferences.preview(QubitSettings.normalize());break
       case 'undoUI': preferences.restore();break
       case 'memory':preferences.personal();break
+      case 'resetDialog':resetDialog();modal.close();show('home');notice('Диалог очищен');break
       case 'forget':preferences.forget();break
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
       case 'focusChat':
         $('#ask textarea').focus()
-        if (!preferences.read().still && !matchMedia('(prefers-reduced-motion: reduce)').matches && !target.getAnimations().length)
+        if (!preferences.read().still && !preferences.read().pause && !matchMedia('(prefers-reduced-motion: reduce)').matches && !target.getAnimations().length)
           target.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1)' }],
             { duration: 260, easing: 'ease-out' })
         break
@@ -955,9 +988,10 @@ document.addEventListener('click', async (e) => {
         navigationId++
         if (tab !== 'home') show('home')
         $('#ask textarea').focus({ preventScroll: true })
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          const image = $('header .logo img')
+        if (!preferences.read().still && !preferences.read().pause && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const image = $('header .logo qubit-agent')
           if (image.getAnimations().length) break
+          image.setAttribute('state','happy')
           image.animate(
             ['none', 'rotate(-3deg) scale(1.015)', 'rotate(2deg)', 'rotate(-0.7deg)', 'none']
               .map(transform => ({ transform, easing: 'ease-in-out' })),

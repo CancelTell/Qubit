@@ -149,9 +149,9 @@ label textarea {
 }
 
 .gate {
-  --side: min(464px, 94vw, max(386px, 82svh));
+  --side: min(464px, 94vw, max(306px, 94svh));
   height: 100svh;
-  min-height: 360px;
+  min-height: 306px;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -194,7 +194,7 @@ label textarea {
 .login input {
   border: 1px solid #0000000a;
   height: 45px;
-  font-size: 14px;
+  font-size: 16px;
   background: #ffffffdb;
 }
 .login .dark {
@@ -218,7 +218,7 @@ label textarea {
 @media (max-width: 440px), (max-height: 490px) {
   .login {
     gap: 5px;
-    padding-inline: 10vw;
+    padding-inline: calc(var(--side)*.1);
   }
   .login h1 {
     margin-bottom: 3px;
@@ -266,7 +266,7 @@ nav,
   width: 84px;
   height: 84px;
 }
-.logo img {
+.logo img, header qubit-agent {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -277,24 +277,31 @@ main {
 }
 .hero {
   text-align: center;
-  min-height: max(450px, calc(100svh - 150px));
+  min-height: min-content;
+  flex: 1 0 auto;
   grid-template-columns: minmax(0, 1fr);
   position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 18px;
-  padding-bottom: 10vh;
+  padding-bottom: min(8vh,80px);
 }
 .hero > svg {
   position: absolute;
   width: 100%;
-  height: 260px;
+  height: min(260px,48%);
   top: 36%;
   mask-image: linear-gradient(to right, black, transparent 34% 66%, black);
   pointer-events: none;
   z-index: -1;
 }
+#app:has(.hero:not([hidden])) {
+  display:flex;
+  flex-direction:column;
+  min-height:100dvh;
+}
+#app:has(.hero.chatting:not([hidden])) { height:100dvh; }
 .hero h1 {
   font-size: clamp(54px, 6vw, 88px);
 }
@@ -633,6 +640,12 @@ header .actions button {
     justify-content: center;
   }
 }
+#options { max-height: min(72dvh, 880px); overflow-y:auto; scrollbar-width:thin; padding:3px; position:relative }
+#position { scroll-margin-block: 14px; }
+#position:focus { outline:none }
+#options .choice.selected { background:#f3f3f3; border-color:#222 }
+#options > p + button { margin-top:14px }
+.backPositions { display:none }
 .careerColumns {
   display: grid;
   grid-template-columns: 0.87fr 1.4fr;
@@ -722,6 +735,8 @@ dialog pre {
   flex: 1;
 }
 @media (max-width: 800px) {
+  #options { max-height: clamp(152px, 36dvh, 370px) }
+  .backPositions { display: block; margin: 14px auto }
   .careerColumns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -754,12 +769,13 @@ qubit-agent {
   width: clamp(104px, 16vh, 160px);
 }
 .chatting {
-  height: calc(100dvh - 130px);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: 0 12px 24px;
-  gap: 12px;
+  min-height: 0;
+  flex: 1 1 0;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding: 0 12px max(10px,env(safe-area-inset-bottom));
+  gap: 8px;
 }
-.chatting qubit-agent {
+.hero.chatting qubit-agent {
   width: clamp(64px, 11svh, 100px);
 }
 .chatting > svg {
@@ -770,6 +786,7 @@ qubit-agent {
   width: min(620px, 100%);
   padding: 0 12px;
   overflow: auto;
+  align-self: stretch;
   text-align: left;
   overflow-wrap: anywhere;
   scrollbar-width: thin;
@@ -797,14 +814,6 @@ qubit-agent {
   padding: 10px 16px;
   border-radius: 18px 18px 4px 18px;
   background: #f2f2f2;
-}
-@media (max-width: 1150px) {
-  .hero {
-    min-height: max(430px, calc(100svh - 186px));
-  }
-  .chatting {
-    height: calc(100dvh - 186px);
-  }
 }
 @media (max-width: 600px) {
   .row:has(.tag) {
@@ -839,7 +848,7 @@ qubit-agent {
     display: none;
   }
   .hero h1 {
-    font-size: clamp(38px, 10vw, 54px);
+    font-size: clamp(34px, 9.5vw, 54px);
   }
   .hero .line {
     gap: 6px;
@@ -864,17 +873,16 @@ body,dialog,fieldset,.stack,.split > *,main,.box,nav,.between,.actions {min-widt
 button[hidden]{display:none}
 .compact :is(.row,.choice,.box){padding:9px}
 .still * {animation:none!important; transition:none!important}
-.contrast :is(button,input,select,.box,.ask,textarea) {border:1px solid currentColor!important}
+.contrast :is(button:not(.logo),input,select,.box,.ask,textarea:not(#ask textarea)) {border:1px solid currentColor!important}
 .contrast :is(p,small,label) {color:inherit!important}
 @media(max-width:1250px){header {grid-template-columns:auto 1fr} nav{grid-row:2;grid-column:1/-1;justify-content:center}}
 @media(max-width:600px){
  header nav button,header .actions button{font-size:calc(11px * var(--scale));padding:9px 3px}
  header .actions{gap:4px}
  nav{grid-template-columns:repeat(3,minmax(0,1fr))}
- .chatting{min-height:320px}
 }
 
-@media (max-width:600px){.hero.chatting{height:calc(100dvh - 188px)}}
+
 .qb-rank-excluded {
   padding: 14px 16px;
   border: 1px solid #ddd;
@@ -915,4 +923,82 @@ button[hidden]{display:none}
   border-radius: 12px;
   background: #f6f6f6;
   font-size: 13px;
+}
+
+/* Let the header determine the remaining room, including wrapped role controls. */
+header .logo qubit-agent { width:100%; height:auto; }
+.sol { max-width:min(100%,580px); line-height:1.35; text-align:left; font-size:12px; color:#545454 }
+.sol {display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+.sol button.bare {padding:4px 0;color:#575757;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.sol label { cursor:pointer; padding-block:4px; color:inherit }
+.sol input { flex:none; width:17px; height:17px; accent-color:#191919 }
+.hero .line { width:min(600px,100%); }
+.chatting > .companion { align-self:center }
+@media (max-width: 600px) {
+  header .actions button:not(.gear) { padding-inline:8px; min-height:36px }
+  header nav button { min-height:36px }
+  .hero:not(.chatting) { padding:12px; gap:14px }
+  .hero.chatting { padding-top:0; gap:6px }
+  .login input, input:not([type]),input[type=text],input[type=password],select,textarea { font-size:max(16px,calc(15px * var(--scale))) }
+  main { margin-top:22px; margin-bottom:48px }
+  main h1 { font-size:clamp(34px,9vw,43px) }
+  .row {gap:10px}
+  .row .num {min-width:4ch}
+  .box h2 {font-size:clamp(28px,8vw,38px)}
+}
+@media (max-height: 650px) {
+  header {padding-block:6px; gap:5px}
+  header .logo {width:52px;height:52px}
+  .hero:not(.chatting) {padding:8px 12px; gap:10px}
+  .hero:not(.chatting) qubit-agent {width:clamp(68px,15dvh,96px)}
+  .hero h1 {font-size:clamp(32px,7dvh,46px)}
+  .hero.chatting qubit-agent {width:52px}
+  .hero .line {gap:5px}
+  .hero .line button {font-size:12px; padding:8px}
+}
+@media (max-height:490px) and (min-width:501px) {
+  header {padding:4px 12px; grid-template-columns:42px minmax(0,1fr) auto; gap:6px}
+  header .logo {width:42px; height:42px}
+  header nav {grid-row:1;grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px}
+  header nav button,header .actions button:not(.gear) {font-size:calc(11px * var(--scale));padding:5px 3px; min-height:28px}
+  header .actions {gap:4px}
+  header .actions .gear {width:32px;height:32px;flex-basis:32px}
+  .hero:not(.chatting) {gap:6px;padding:4px 10px}
+  .hero:has(.sol):not(.chatting) .line { display:none }
+  .hero:not(.chatting) qubit-agent {width:clamp(52px,17dvh,72px)}
+  .hero h1 {font-size:clamp(29px,8dvh,40px)}
+  .hero .line button {padding:6px 9px}
+  .hero > svg {display:none}
+  .hero.chatting {gap:3px; padding-bottom:5px}
+  .hero.chatting qubit-agent {width:42px}
+  .ask {padding-block:4px}
+  .sol {font-size:11px}
+  main {margin-block:12px 32px}
+}
+@media (max-height:490px) and (min-width:780px) {
+  header nav {grid-template-columns:repeat(6,minmax(0,1fr));}
+}
+
+@media (max-height:430px) {
+  .hero.chatting:has(.sol) .companion {display:none}
+  .hero.chatting:has(.sol) {grid-template-rows:minmax(0,1fr) auto auto}
+}
+@media (max-height:490px) and (max-width:500px){
+  #app:has(.hero.chatting:not([hidden])) header nav { display:none }
+  .hero.chatting .companion {display:none}
+  .hero.chatting {grid-template-rows:minmax(0,1fr) auto auto}
+}
+
+@media (max-width:375px) and (min-height:491px) {
+  .largeText header nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .largeText .hero:not(.chatting) {gap:8px}
+  .largeText .hero:not(.chatting) qubit-agent {width:74px}
+}
+@media (max-height:490px) and (min-width:501px) and (max-width:630px) {
+  .largeText header {grid-template-columns:42px minmax(0,1fr) 134px}
+  .largeText header .actions {flex-wrap:wrap}
+  .largeText header nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-height:490px) and (min-width:780px) and (max-width:960px) {
+  .largeText header nav {grid-template-columns:repeat(3,minmax(0,1fr))}
 }

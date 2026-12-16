@@ -38,6 +38,12 @@ for(const width of [1440,320]){
  await page.waitForSelector('#ask textarea')
  const input=page.locator('#ask textarea')
  await input.focus()
+ await page.waitForFunction(()=>document.querySelectorAll('qubit-agent').length===2)
+ for(const [w,h] of [[320,568],[568,320],[844,390],[1151,710],[1920,1080]]){
+   await page.setViewportSize({width:w,height:h})
+   assert.ok(await page.evaluate(()=>document.querySelector('#ask').getBoundingClientRect().bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth),'Ввод '+w+'x'+h)
+ }
+ await page.setViewportSize({width,height:900})
  assert.equal(await page.locator('.offline,.availability').count(),0)
  assert.equal(await page.locator('#ask').evaluate(el=>getComputedStyle(el).boxShadow),'none')
  assert.equal(await page.locator('#ask button svg, [data-a=settings] svg').count(),2)
@@ -56,6 +62,15 @@ for(const width of [1440,320]){
  assert.equal(b.filters.hours,20)
  assert.deepEqual(b.cards,[a.cards[1]])
  await snap('chat')
+ for(const [w,h] of [[320,568],[568,320],[844,390],[390,844],[768,1024],[1024,600],[1151,710],[1280,720],[1440,900],[1920,1080]]){
+   await page.setViewportSize({width:w,height:h})
+   assert.ok(await page.evaluate(()=>{
+     const ask=document.querySelector('#ask').getBoundingClientRect()
+     return document.documentElement.scrollWidth<=innerWidth && ask.bottom<=innerHeight+1 && ask.top>0 &&
+       document.getElementById('answer').clientHeight>=70
+   }),'Видимость чата '+w+'x'+h)
+ }
+ await page.setViewportSize({width,height:900})
  await page.locator('.turn:last-child [data-a="position:remote-sql"]').click()
  await page.waitForSelector('#position h2')
  await snap('jobs')

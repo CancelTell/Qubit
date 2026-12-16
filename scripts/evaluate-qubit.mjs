@@ -23,11 +23,12 @@ try{
    ['solo','У меня нет опыта, но я делал поиск в командном магазине',[],'contribution'],
    ['help','Как импортировать CSV?',[],null],
  ]
- const records=[]
+ const records=[], contexts=new Map()
  for(const [conversationId,message,ids,action,filters={}] of fixtures){
    const start=performance.now()
-   const r=await post('v1/assistant/turn',{conversationId,requestId:crypto.randomUUID(),message},cookie)
+   const r=await post('v1/assistant/turn',{conversationId,requestId:crypto.randomUUID(),message,context:contexts.get(conversationId)},cookie)
    const result=await r.json()
+   contexts.set(conversationId,result.context)
    const elapsedMs=+(performance.now()-start).toFixed(2)
    assert.equal(result.mode,'local')
    const actual=result.cards.map(x=>x.id)

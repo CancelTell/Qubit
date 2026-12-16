@@ -1,24 +1,28 @@
+// Tests the private assistant on the configured production site only.
 import assert from 'node:assert/strict'
-import {spawn} from 'node:child_process'
-import {once} from 'node:events'
-import {createProvider} from '../apps/module-d/provider.mjs'
-const ai=createProvider()
-if(ai.status!=='configured'){
- console.error('GigaChat: '+ai.status+'. Живой запрос не выполнен.')
- process.exitCode=2
-}else{
- const server=spawn(process.execPath,['apps/module-d/server.mjs'],{env:{...process.env,QUBIT_MODE:'test',QUBIT_DATA:':memory:',PORT:'3548'}})
- server.stderr.pipe(process.stderr)
- try{
-   await once(server.stdout,'data')
-   server.stdout.pipe(process.stdout)
-   const post=(path,b={},cookie='')=>fetch('http://127.0.0.1:3548/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(b)})
-   const state=await post('state')
-   const res=await post('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId:crypto.randomUUID(),message:'Найди стажировку SQL в Омске',allowAI:true},state.headers.get('set-cookie').split(';')[0])
-   const data=await res.json()
-   assert.equal(data.mode,'ai')
-   assert.equal(data.tool,'searchVacancies')
-   assert.ok(data.cards.some(c=>c.id==='sql'))
-   console.log('Подтверждена учебная позиция sql')
- }finally{server.kill()}
+const password=process.env.QUBIT_ADMIN_PASSWORD
+if(!password)throw Error('Для проверки нужен QUBIT_ADMIN_PASSWORD в окружении')
+let cookie=''
+async function post(path,body={}) {
+  const response=await fetch('https://dimamoora.ru/cubit/api/'+path,{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(55000),
+    headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
+  })
+  const value=response.headers.get('set-cookie')
+  if(value)cookie=value.split(';')[0]
+  return response
+}
+const query=()=>post('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId:crypto.randomUUID(),message:'Объясни в одном предложении, что такое SQL.',allowAI:true})
+const guest=await post('state')
+assert.equal((await guest.json()).ai,'disabled')
+assert.equal((await query()).status,403)
+assert.equal((await post('login',{login:'admin',password})).status,200)
+try{
+  const result=await (await query()).json()
+  assert.equal(result.mode,'ai')
+  assert.match(result.text,/SQL|данны|запрос/i)
+  assert.doesNotMatch(JSON.stringify(result),/cookie|auth\.json|bearer|session_id|@openai/i)
+  console.log('Гостю отказано. Получен ответ Sol через API Qubit.')
+}finally{
+  assert.equal((await post('logout')).status,200)
 }

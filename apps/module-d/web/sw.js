@@ -1,9 +1,13 @@
 // Кэшируется только перечисленная оболочка. API никогда не попадает в Cache Storage.
-const version='qubit-ui-v8-'+self.registration.scope
-const shell=['/','/index.html','/ui.css','/fonts.css','/entry.js','/app.js','/assistant.js','/bridge.js','/search.js','/career.js','/settings.js','/preferences.js','/qubit.js','/connection.js',
+const version='qubit-ui-v9-'+self.registration.scope
+const shell=['/','/index.html','/ui.css','/fonts.css','/entry.js','/app.js','/assistant.js','/search.js','/career.js','/settings.js','/preferences.js','/qubit.js','/connection.js',
  ...['happy','focused','thinking','unsure','listening','surprised'].flatMap(k=>['/'+k+'.png','/'+k+'.webp'])].map(path=>new URL(path.slice(1),self.registration.scope).href)
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())))
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const names=await caches.keys()
+ for(const name of names)if(name!==version&&/^qubit-ui-v\d+-/.test(name)&&name.endsWith('-'+self.registration.scope))await caches.delete(name)
+ await self.clients.claim()
+})()))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(u.origin!==location.origin||e.request.method!=='GET')return

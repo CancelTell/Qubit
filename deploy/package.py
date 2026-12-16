@@ -13,11 +13,11 @@ if git("branch", "--show-current").strip() != b"main":
     raise SystemExit("Expected main")
 commit = git("rev-parse", "HEAD").decode().strip()
 files = [
-    "deploy/cubit.service", "deploy/cubit.conf", "deploy/update.sh",
+    "deploy/cubit.service", "deploy/cubit-ai.service", "deploy/cubit.conf", "deploy/update.sh",
     *["apps/module-d/" + name for name in (
         "web", "data/registry.csv", "data/plan.json", "system-v1.txt",
         "catalog.mjs", "knowledge.mjs", "logic.mjs", "practice.mjs",
-        "provider.mjs", "server.mjs", "turn.mjs", "licenses.txt",
+        "provider.mjs", "codex-worker.mjs", "server.mjs", "turn.mjs", "licenses.txt",
     )],
 ]
 output = Path("dist") / (commit[:12] + ".tar.gz")

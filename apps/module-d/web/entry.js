@@ -165,8 +165,6 @@ const entry = (() => {
     draw = cpu()
   }
   const endYaw = 2.24
-  draw(pose(endYaw, 0.3, -0.05))
-  const logo = canvas.toDataURL()
   function mount() {
     const gate = $('.gate')
     gate.prepend(canvas)
@@ -183,6 +181,11 @@ const entry = (() => {
     notice('')
     app.inert = true
     const reduced = preferences.read().still || preferences.read().pause || matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      try { show(preferences.read().start) }
+      finally { app.inert=false; busy=false }
+      return
+    }
     const panel = $('.login'),
       stage = $('.gate'),
       rect = panel.getBoundingClientRect()
@@ -202,37 +205,33 @@ const entry = (() => {
       await new Promise((resolve) => {
         function frame(time) {
           const t = Math.max(0, time - start)
-          const turn = reduced ? 1 : ease(t / 1520)
+          const turn = ease(t / 1520)
           const drift = ease((t - 1310) / 1640)
-          const fly = reduced ? 0 : ease((t - 3000) / 780)
+          const fly = ease((t - 3000) / 780)
           const lift = Math.sin(drift * Math.PI)
           if (t >= 3000 && !target) {
             show(preferences.read().start)
             app.style.visibility = 'hidden'
             target = $('.logo').getBoundingClientRect()
           }
-          if (reduced && target) {
-            resolve()
-            return
-          }
           const yaw = turn * (endYaw + 0.105) - 0.105 * drift + 0.085 * Math.sin(fly * Math.PI)
           const pitch = 0.3 * turn + 0.038 * lift
           const roll = -0.05 * turn - 0.05 * lift + 0.155 * Math.sin(fly * Math.PI)
-          const matrix = pose(reduced ? endYaw : yaw, pitch, roll)
-          if (!reduced || panel.style.opacity !== '0') draw(matrix)
+          const matrix = pose(yaw, pitch, roll)
+          draw(matrix)
           const size =
-            (reduced ? side : initial + (side - initial) * ease(t / 1680) - side * 0.07 * drift) *
+            (initial + (side - initial) * ease(t / 1680) - side * 0.07 * drift) *
               (1 - fly) +
             (((target?.width || 0) * 2) / span) * fly
           const x = target ? (target.left + target.width / 2 - innerWidth / 2) * fly : 0
           const y =
-            (turn * 52 - (reduced ? 0 : 10 * lift)) * (1 - fly) +
+            (turn * 52 - (10 * lift)) * (1 - fly) +
             (target ? (target.top + target.height / 2 - innerHeight / 2) * fly : 0) -
             32 * Math.sin(Math.PI * fly)
           canvas.style.transform =
             'translate3d(' + x + 'px,' + y + 'px,0) scale(' + size / initial + ')'
           if (t < 550 || !panel.style.opacity) {
-            panel.style.opacity = reduced ? 0 : 1 - ease(t / 470)
+            panel.style.opacity = 1 - ease(t / 470)
             panel.style.transform =
               'translateY(' +
               y +
@@ -248,7 +247,7 @@ const entry = (() => {
               initial / 2 +
               'px)'
           }
-          heading.style.opacity = reduced ? 1 : ease((t - 850) / 740) * (1 - ease((t - 2870) / 450))
+          heading.style.opacity = ease((t - 850) / 740) * (1 - ease((t - 2870) / 450))
           if (t < 3780) requestAnimationFrame(frame)
           else resolve()
         }
@@ -261,23 +260,21 @@ const entry = (() => {
       app.inert = false
       busy = false
     }
-    if (!reduced) {
-      const nodes = document.querySelectorAll(
-        'header nav button,header .actions,.hero h1,.hero form,.hero .line,.hero > svg,.hero qubit-agent',
-      )
-      const sequence = [...nodes].sort(
-        (a, b) => Number(a.tagName === 'svg') - Number(b.tagName === 'svg'),
-      )
-      sequence.forEach((node, i) =>
-        node.animate(
-          [
-            { opacity: 0, transform: 'translateY(10px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 280, delay: i * 43, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' },
-        ),
-      )
-    }
+    const nodes = document.querySelectorAll(
+      'header nav button,header .actions,.hero h1,.hero form,.hero .line,.hero > svg,.hero qubit-agent',
+    )
+    const sequence = [...nodes].sort(
+      (a, b) => Number(a.tagName === 'svg') - Number(b.tagName === 'svg'),
+    )
+    sequence.forEach((node, i) =>
+      node.animate(
+        [
+          { opacity: 0, transform: 'translateY(10px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 280, delay: i * 43, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' },
+      ),
+    )
   }
-  return { mount, play, logo }
+  return { mount, play }
 })()

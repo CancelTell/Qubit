@@ -2,7 +2,7 @@ import {file as catalogPath,syncJobs} from './catalog.mjs'
 import {verify} from './practice.mjs'
 import './web/settings.js'
 const confirmations=new Map()
-import {assistant,diagnostic} from './turn.mjs'
+import {assistant,diagnostic,availability} from './turn.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -165,7 +165,7 @@ function api(path, user, sid, b) {
       hosted,
       day: today(),
       jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : catalog(),
-      ai: diagnostic(),
+      ai: availability(user),
       events: pub.map(({ owner, ...e }) => e),
       companies,
       weights: w,
@@ -377,16 +377,16 @@ const server = http
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json')
           fail('Требуется JSON')
+        const cap=req.url.startsWith('/api/v1/assistant/')?8192:2000000
         let body = ''
         req.setEncoding('utf8')
         for await (const part of req) {
           body += part
-          if (body.length > 2000000) fail('Файл слишком большой')
+          if (body.length > cap) fail('Превышен размер запроса',413)
         }
         pruneSessions()
         const path=req.url.slice(5), b=JSON.parse(body)
         check(b&&typeof b==='object'&&!Array.isArray(b),'Ожидается объект JSON')
-        if(path.startsWith('v1/assistant/')&&body.length>4096)fail('Слишком длинный запрос',413)
         let sid=native?req.headers.authorization?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]:req.headers.cookie?.match(/(?:^|; )qd=(\w+)/)?.[1]
         let user=sessions.get(sid)
         if(!user||user.expires<=Date.now()){user=null;sid=null}
@@ -403,7 +403,7 @@ const server = http
           authHits.set(key,(authHits.get(key)||0)+1)
           if(authHits.get(key)>20)fail('Повторите через минуту',429)
         }
-        const result=path.startsWith('v1/assistant/')?await assistant(path.slice(13),b,sid,user,api('state',user,sid,{})):api(path,user,sid,b)
+        const result=path.startsWith('v1/assistant/')?await assistant(path.slice(13),b,sid,user,api('state',null,sid,{})):api(path,user,sid,b)
         await storage?.flush()
         if ('cookie' in result) {
           if(native)res.setHeader('X-Qubit-Session',result.cookie)

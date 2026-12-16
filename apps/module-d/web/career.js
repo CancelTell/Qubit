@@ -44,7 +44,9 @@ const career = (() => {
     search = '',
     format = '',
     topic = 0
+  let priorSection
   function positions(section) {
+    if (section !== priorSection) {search = '';format = '';priorSection = section}
     const list = all().filter((j) => j.section === section)
     wrap(
       section === 'jobs' ? 'Вакансии' : 'Стажировки',
@@ -78,7 +80,11 @@ const career = (() => {
               esc(x.skill) +
               '</small></button>',
           )
-          .join('') || (list.length ? '<p>Подходящих позиций нет. Измените условия поиска.</p>' : '<p>В текущей выгрузке нет позиций этого типа. Можно добавить требования и ссылку на объявление вручную.</p>')
+          .join('') || (list.length ? '<p>Подходящих позиций нет. Измените условия поиска.</p>' + btn('clearFilters','Сбросить фильтры') :
+            '<p>'+(section==='internships'?'Стажировок пока нет.':'Вакансий пока нет.')+' Можно добавить требования и ссылку на объявление вручную.</p>'+
+            (section==='internships'?btn('jobs','Посмотреть вакансии'):''))
+      const reset=$('[data-a=clearFilters]')
+      if(reset)reset.onclick=()=>{search='';format='';positions(section)}
       if (!j) {
         $('#position').innerHTML = ''
         return
@@ -117,7 +123,12 @@ const career = (() => {
         btn('draft:' + j.id, 'Собрать отклик', 'dark') +
         btn(w ? 'revise:' + w.id : 'addWork', w ? 'Изменить пример' : 'Добавить свой пример') +
         btn('train:' + j.id, 'К практике', 'bare') +
-        '</div></article>'
+        '</div></article>' + btn('backToPositions','К списку', 'backPositions')
+      $('.backPositions').onclick=()=>{
+        const active=$('#options .selected')
+        active?.focus({preventScroll:true})
+        active?.scrollIntoView({block:'center'})
+      }
     }
     $('#jobSearch').oninput = (e) => {
       search = e.target.value
@@ -404,12 +415,20 @@ const career = (() => {
       x = exercises[topic]
     switch (action) {
       case 'position':
+        if(!j){notice('Объявление больше недоступно');break}
         if (tab !== j.section || modal.open) {
           search = ''
           format = ''
         }
         current = k
         show(j.section)
+        const list=$('#options'), selected=$('#options .selected')
+        if(selected)list.scrollTop=selected.offsetTop-list.offsetTop
+        const panel=$('#position')
+        panel.tabIndex=-1
+        panel.focus({preventScroll:true})
+        if(matchMedia('(max-width:800px)').matches||panel.getBoundingClientRect().top>innerHeight*.45)
+          panel.scrollIntoView({block:'start'})
         break
       case 'manual':
         pop(

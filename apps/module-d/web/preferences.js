@@ -8,9 +8,10 @@ const preferences=(()=>{
    const root=document.documentElement
    root.classList.toggle('contrast',p.contrast)
    root.classList.toggle('compact',p.compact)
+   root.classList.toggle('largeText',p.scale>110)
    root.classList.toggle('still',p.still)
    root.style.setProperty('--scale',p.scale/100)
-   $('.hero qubit-agent')?.toggleAttribute('paused',p.pause||p.still)
+   document.querySelectorAll('qubit-agent').forEach(el=>el.toggleAttribute('paused',p.pause||p.still))
    if(!$('nav'))return
    for(const t of [...new Set([p.first,...p.favorites,...tabs])]){
      const b=$('nav [data-a='+t+']')
@@ -50,7 +51,7 @@ const preferences=(()=>{
    const checks=(key,name)=>'<fieldset><legend>'+name+'</legend>'+tabs.map(t=>'<label class="inlineCheck"><input type="checkbox" name="'+key+'" value="'+t+'" '+(p[key].includes(t)?'checked':'')+'>'+labels[t]+'</label>').join('')+'</fieldset>'
    pop('Настройки','<div class="line">'+[...tabs,'responses'].map(t=>btn(t,labels[t])).join('')+'</div>'+
     '<form class="stack" id="personal"><div class="split">'+selects+checks('favorites','Избранное')+checks('hidden','Скрыть из меню')+'</div>'+submit('Предпросмотр')+'</form>'+
-    '<div class="line">'+btn('resetUI','Сбросить')+btn('undoUI','Верни как было')+btn('memory','Моя память')+'</div>'+
+    '<div class="line">'+btn('resetUI','Сбросить')+btn('undoUI','Верни как было')+btn('memory','Моя память')+btn('resetDialog','Очистить диалог')+'</div>'+
     (S.user?'<div class="line">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в свой профиль')+btn('cloud','Мой профиль')+'</div>':''))
    $('#personal').onsubmit=e=>{
      e.preventDefault();e.stopPropagation()
@@ -90,7 +91,7 @@ const preferences=(()=>{
    }
  }
  function personal(){
-   const data=JSON.stringify({settings:read(),memory,career:career.read()},null,2)
+   const data=JSON.stringify({settings:read(),memory,dialog:QubitChat.history(),career:career.read()},null,2)
    pop('На устройстве','<pre>'+esc(data)+'</pre><button id="exportUI">Скачать JSON</button>'+btn('forget','Удалить с устройства'))
    $('#exportUI').onclick=()=>{
      const a=document.createElement('a')
@@ -99,13 +100,11 @@ const preferences=(()=>{
    }
  }
  function forget(){
-   pop('Удалить с устройства?','<pre>'+esc(JSON.stringify({settings:read(),memory,career:career.read()},null,2))+'</pre><button id="erase">Подтвердить удаление</button>')
+   pop('Удалить с устройства?','<pre>'+esc(JSON.stringify({settings:read(),memory,dialog:QubitChat.history(),career:career.read()},null,2))+'</pre><button id="erase">Подтвердить удаление</button>')
    $('#erase').onclick=()=>{
      career.clear()
      localStorage.removeItem(key());localStorage.removeItem(key()+'/undo')
-     memory={};conversationId=crypto.randomUUID()
-     $('#answer').replaceChildren()
-     $('.hero').classList.remove('chatting')
+     resetDialog()
      paint();show('home')
    }
  }

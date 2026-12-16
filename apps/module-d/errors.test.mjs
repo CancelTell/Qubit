@@ -5,22 +5,17 @@ import {createProvider} from './provider.mjs'
 import {lookup} from './knowledge.mjs'
 import './web/settings.js'
 import {assistant} from './turn.mjs'
-const config={AI_PROVIDER:'gigachat',AI_ENABLED:'true',AI_MODEL:'fixture',GIGACHAT_SCOPE:'GIGACHAT_API_PERS',GIGACHAT_AUTH_KEY:'fixture'}
-test('Отключение, нет параметров, 429, 5xx, JSON, инструмент и таймаут',async()=>{
+const config={AI_PROVIDER:'codex',AI_ENABLED:'true'}
+test('Недоступный процесс, некорректный ответ и отмена',async()=>{
  assert.equal(createProvider({}).status,'disabled')
- assert.equal(createProvider({AI_ENABLED:'true'}).status,'missing')
- for(const response of [new Response('',{status:429}),new Response('',{status:503}),new Response('!'),Response.json({choices:[{message:{function_call:{name:'delete',arguments:{}}}}]}),null]){
-   const provider=createProvider(config,async(url,{signal})=>{
-     if(url.includes('oauth'))return Response.json({access_token:'t',expires_at:Date.now()+1000000})
-     if(response)return response
-     return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason)))
-   })
-   const c=new AbortController()
-   const timer=setTimeout(()=>c.abort(),40)
-   await assert.rejects(provider.plan('SQL',c.signal))
-   clearTimeout(timer)
+ assert.equal(createProvider({AI_ENABLED:'true'}).status,'disabled')
+ for(const response of [null,'','x'.repeat(1501),{},false]){
+   const provider=createProvider(config,async()=>response)
+   await assert.rejects(provider.answer({login:'admin',role:'admin'},{message:'SQL'}),/invalid/)
    assert.equal(provider.status,'configured')
  }
+ const api=createProvider(config,async(data,signal)=>signal.throwIfAborted())
+ await assert.rejects(api.answer({login:'admin',role:'admin'},{message:'SQL'},AbortSignal.abort()))
 })
 test('Защита от повтора, чужой роли и лишних полей',async()=>{
  const b={message:'Стажировка SQL',requestId:'r',conversationId:'c'}
@@ -33,12 +28,13 @@ test('Защита от повтора, чужой роли и лишних по
  assert.match(lookup('Как импортировать CSV?').text,/csv.md/)
  assert.equal(lookup('секрет'),null)
 })
-test('Служебный id GigaChat не попадает в команду, лишние аргументы запрещены', async () => {
-  const call = { id: crypto.randomUUID(), name: 'searchVacancies', arguments: { skill: 'SQL' } }
-  const provider = createProvider(config, async url => url.includes('oauth')
-    ? Response.json({ access_token: 'fixture', expires_at: Date.now() + 120000 })
-    : Response.json({ choices: [{ message: { function_call: call } }] }))
-  assert.deepEqual((await provider.plan('SQL')).call, {name: call.name, arguments: call.arguments})
-  call.arguments.role = 'admin'
-  await assert.rejects(provider.plan('SQL'), /invalid-tool/)
+test('Контекст передаётся явно. Гость не может передать личную историю для Sol',async()=>{
+  const base={conversationId:'same',requestId:'q1',message:'SQL до 20 часов'}
+  const run=body=>assistant('turn',body,'only-guest',null,{jobs:samples,events:[],companies:[]})
+  const first=await run(base)
+  const next={...base,requestId:'q2',message:'Второй вариант'}
+  assert.equal((await run(next)).cards.length,0)
+  assert.equal((await run({...next,requestId:'q3',context:first.context})).cards[0].id,'remote-sql')
+  await assert.rejects(run({...base,requestId:'q4',allowAI:true}),{code:403})
+  await assert.rejects(run({...base,requestId:'q5',recent:[{question:'q',answer:'a'}]}),{code:400})
 })

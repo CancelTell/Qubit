@@ -6,7 +6,7 @@
     unsure: 'сомневается', surprised: 'удивлён', happy: 'радуется'
   }))
   class QubitAgent extends HTMLElement {
-    static observedAttributes = ['state', 'paused']
+    static observedAttributes = ['state', 'paused', 'inactive']
     motion = matchMedia('(prefers-reduced-motion: reduce)')
     revision = 0
 
@@ -29,14 +29,19 @@
       clearTimeout(this.timer)
     }
     attributeChangedCallback(name, before, after) {
-      if (this.isConnected && before !== after) this.render()
+      if (this.isConnected && (before !== after || name === 'state')) this.render()
     }
     render = async () => {
       clearTimeout(this.timer)
       const revision = ++this.revision
       const state = this.getAttribute('state')
       const key = labels.has(state) ? state : 'listening'
-      const still = this.motion.matches || this.hasAttribute('paused')
+      const still = this.motion.matches || this.hasAttribute('paused') || this.hasAttribute('inactive')
+      const current = this.shadowRoot.querySelector('img:last-child')
+      if(current && this.dataset.playing===key && current.src.endsWith(still?'.png':'.webp')){
+        this.rest(key,still)
+        return
+      }
       const next = new Image(384, 384)
       next.alt = 'Кубит ' + labels.get(key)
       next.src = new URL(key + (still ? '.png' : '.webp'), assets).href
@@ -61,6 +66,9 @@
           previous.animate({ opacity: [1, 0] }, fade).onfinish = () => previous.remove()
         }
       }
+      this.rest(key,still)
+    }
+    rest(key,still) {
       // Each studio reaction is one 240-frame clip at 60 fps.
       if (!still && key !== 'listening' && key !== 'thinking') {
         this.timer = setTimeout(() => this.setAttribute('state', 'listening'), 4000)

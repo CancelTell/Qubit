@@ -19,23 +19,27 @@ test('Часы, формат, порядок и смена темы',()=>{
   assert.match(ask('А на следующей неделе?').text,/2026-12-21/)
   assert.equal(ask('Одобри мероприятие').actions.length,0)
 })
-test('Схема функции и отсутствие доступа к записи',()=>{
- for(const name of [...engine.tools,'shell','moderate','applyPreferences','undoPreferences'])
-   assert.equal(engine.valid({name,arguments:{url:'https://example.com'}}),false)
- assert.equal(engine.valid({name:'searchVacancies',arguments:{skill:'SQL'}}),true)
-})
-test('Один токен на параллельные обращения, один повтор 401',async()=>{
- let tokens=0,calls=0
- const api=createProvider({AI_PROVIDER:'gigachat',AI_ENABLED:'true',AI_MODEL:'fixture',GIGACHAT_SCOPE:'GIGACHAT_API_PERS',GIGACHAT_AUTH_KEY:'fixture'},async url=>{
-   if(url.includes('oauth'))return Response.json({access_token:'t'+ ++tokens,expires_at:Date.now()+1000000})
-   if(!calls++)return new Response('',{status:401})
-   return Response.json({choices:[{message:{function_call:{name:'searchVacancies',arguments:{skill:'SQL'}}}}]})
+test('Только владелец может вызывать Sol. Другие роли не доходят до процесса',async()=>{
+ let calls=0
+ const api=createProvider({AI_PROVIDER:'codex',AI_ENABLED:'true'},async data=>{
+   calls++
+   assert.deepEqual(data,{message:'SQL'})
+   return ' Пример SQL '
  })
- await Promise.all([api.plan('SQL'),api.plan('SQL')])
- assert.equal(tokens,2)
- assert.equal(calls,3)
+ for(const user of [null,{role:'student',login:'admin'},{role:'admin',login:'other'},{role:'partner',login:'partner'}]){
+   await assert.rejects(api.answer(user,{message:'SQL'}),/disabled/)
+ }
+ assert.equal(calls,0)
+ assert.equal(await api.answer({role:'admin',login:'admin'},{message:'SQL'}),'Пример SQL')
+ assert.equal(calls,1)
+ assert.equal(api.status,'verified')
 })
-
+test('Контекст ограничен полями поиска и тремя идентификаторами',()=>{
+ const context=engine.context({type:'event',filters:{audience:'студ',token:'hidden',period:'yesterday',hours:130},
+   offset:-2,last:Array(30).fill({type:'event',id:'7',password:'no'}),user:'not allowed'})
+ assert.deepEqual(context,{type:'event',filters:{audience:'студ'},offset:0,last:Array(3).fill({type:'event',id:'7'})})
+ assert.deepEqual(engine.context({type:'__proto__'}),{})
+})
 test('Импорт, повтор, обновление, недоступность и архив',async()=>{
  const {merge}=await import('./catalog.mjs')
  const x={id:'123',title:'Аналитик',org:'Центр',skill:'SQL',region:'Омск'}
@@ -53,13 +57,8 @@ test('SQL на других ключах и пустых данных',async()=>
  assert.equal(verify('DROP TABLE archive'),false)
 })
 
-test('Публичный помощник возвращает текст без вызова инструментов',async()=>{
- const api=createProvider({AI_PROVIDER:'gigachat',AI_ENABLED:'true',AI_MODEL:'fixture',GIGACHAT_SCOPE:'GIGACHAT_API_PERS',GIGACHAT_AUTH_KEY:'fixture'},async (url,req)=>{
-   if(url.includes('oauth'))return Response.json({access_token:'t',expires_at:Date.now()+1000000})
-   const body=JSON.parse(req.body)
-   assert.equal(body.functions,undefined)
-   assert.equal(body.messages[1].content,'Как начать?')
-   return Response.json({choices:[{message:{content:' Начни с SQL. '}}]})
- })
- assert.equal(await api.answer('Как начать?','SQL'),'Начни с SQL.')
+test('В пустой подборке стажировок доступен переход к вакансиям',()=>{
+ const result=engine.turn('Найди стажировку',{}, {...state,jobs:[]})
+ assert.equal(result.cards.length,0)
+ assert.equal(result.actions[0].target,'jobs')
 })

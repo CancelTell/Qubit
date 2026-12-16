@@ -15,18 +15,39 @@ if [[ -f /var/lib/cubit/qubit.sqlite ]]; then
   umask 022
 fi
 install -m 644 "$release/deploy/cubit.service" /etc/systemd/system/cubit.service
+with_ai=0
+if [[ -f /var/lib/cubit-ai/.codex/auth.json && -x /opt/cubit/cli/bin/codex ]]; then
+  with_ai=1
+  install -m 644 "$release/deploy/cubit-ai.service" /etc/systemd/system/cubit-ai.service
+fi
 systemctl daemon-reload
 ln -sfn "$release" next
 mv -Tf next current
-systemctl enable cubit.service
-systemctl restart cubit.service
-for i in {1..20}; do
-  if curl -fs -H 'Host: dimamoora.ru' http://127.0.0.1:33131/ready; then echo; exit 0; fi
-  sleep 1
-done
+start_release() {
+  if ((with_ai)); then
+    systemctl enable cubit-ai.service || return 1
+    systemctl restart cubit-ai.service || return 1
+  fi
+  systemctl enable cubit.service || return 1
+  systemctl restart cubit.service || return 1
+  for i in {1..20}; do
+    if ((with_ai)) && [[ ! -S /run/cubit-ai/answer.sock ]]; then sleep 1; continue; fi
+    if curl -fs -H 'Host: dimamoora.ru' http://127.0.0.1:33131/ready; then echo; return 0; fi
+    sleep 1
+  done
+  return 1
+}
+if start_release; then exit 0; fi
 if [[ -n "$previous" ]]; then
   ln -sfn "$previous" current
   install -m 644 "$previous/deploy/cubit.service" /etc/systemd/system/cubit.service
+  if [[ -f "$previous/deploy/cubit-ai.service" ]]; then
+    install -m 644 "$previous/deploy/cubit-ai.service" /etc/systemd/system/cubit-ai.service
+    systemctl daemon-reload
+    systemctl restart cubit-ai.service
+  elif [[ -f /etc/systemd/system/cubit-ai.service ]]; then
+    systemctl disable --now cubit-ai.service
+  fi
   systemctl daemon-reload
   systemctl restart cubit.service
 fi

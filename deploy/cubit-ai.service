@@ -1,0 +1,33 @@
+[Unit]
+Description=Qubit private assistant
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/cubit-ai/.codex/auth.json
+
+[Service]
+User=cubit-ai
+Group=cubit
+WorkingDirectory=/opt/cubit/empty
+Environment=HOME=/var/lib/cubit-ai CODEX_HOME=/var/lib/cubit-ai/.codex CODEX_SQLITE_HOME=/run/cubit-ai/state
+Environment=PATH=/opt/cubit/cli/codex-resources:/usr/bin:/bin RUST_LOG=off
+ExecStart=/opt/cubit/node /opt/cubit/current/codex-worker.mjs
+Restart=on-failure
+RuntimeDirectory=cubit-ai
+RuntimeDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/cubit-ai
+InaccessiblePaths=/var/lib/cubit /opt/cubit/server.env -/opt/cubit/previous.sqlite
+LimitCORE=0
+MemoryMax=512M
+TasksMax=96
+
+[Install]
+WantedBy=multi-user.target

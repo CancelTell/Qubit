@@ -1,56 +1,36 @@
-import fs from 'node:fs'
-import './web/search.js'
-const instructions=fs.readFileSync(new URL('system-v1.txt',import.meta.url),'utf8')
-const system=instructions+
-  '. Выбери одну функцию. Например, «стажировка SQL» → searchVacancies, «как считают рейтинг» → explainRanking. Не передавай URL или права.'
-const {functions,valid}=globalThis.QubitSearch
-export function createProvider(env=process.env,request=fetch){
-  const {AI_PROVIDER,AI_MODEL,GIGACHAT_SCOPE:scope,GIGACHAT_AUTH_KEY:key}=env
-  const status=env.AI_ENABLED!=='true'?'disabled':
-    AI_PROVIDER==='gigachat'&&AI_MODEL&&key&&/^GIGACHAT_API_(PERS|B2B|CORP)$/.test(scope)?'configured':'missing'
-  let token,refresh,success=false
-  async function authorize(){
-    const r=await request('https://ngw.devices.sberbank.ru:9443/api/v2/oauth',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
-      headers:{Authorization:'Basic '+key,RqUID:crypto.randomUUID(),Accept:'application/json'},
-      body:new URLSearchParams({scope})
-    })
-    if(!r.ok)throw Error('oauth')
-    const data=await r.json()
-    if(typeof data.access_token!=='string'||!data.access_token||!(data.expires_at>Date.now()))throw Error('token')
-    return token=data
-  }
-  async function complete(message,signal=AbortSignal.timeout(9000),filters={},context){
-    if(status!=='configured')throw Error(status)
-    for(let i=0;i<2;i++){
-      if(!token||token.expires_at<Date.now()+60000)await(refresh??=authorize().finally(()=>refresh=null))
-      signal.throwIfAborted()
-      const current=token
-      const endpoint=env.GIGACHAT_LEGACY==='true'&&Date.now()<Date.parse('2026-12-24T21:00:00Z')
-        ?'https://gigachat.devices.sberbank.ru/api/v1/chat/completions':'https://api.giga.chat/v1/chat/completions'
-      const r=await request(endpoint,{
-        method:'POST',redirect:'error',signal,
-        headers:{'Content-Type':'application/json',Authorization:'Bearer '+current.access_token},
-        body:JSON.stringify({model:AI_MODEL,messages:[{role:'system',content:context!==undefined?instructions+' Ответь в 2–4 предложениях без разметки. Карточки показывает приложение. Вакансии учебные. Данные каталога: '+context:system+' Фильтры '+JSON.stringify(filters).slice(0,400)},
-          {role:'user',content:message.slice(0,500)}],...(context===undefined?{functions,function_call:'auto',max_tokens:160}:{max_tokens:320})})
+import {request} from 'node:http'
+
+export const socketPath='/run/cubit-ai/answer.sock'
+export const canUseSol = user => user?.role==='admin' && user.login==='admin'
+
+function askWorker(data, signal) {
+  return new Promise((resolve,reject)=>{
+    const req=request({socketPath,path:'/answer',method:'POST',signal,headers:{'Content-Type':'application/json'}},res=>{
+      let text=''
+      res.setEncoding('utf8')
+      res.on('data',chunk=>{
+        text+=chunk
+        if(text.length>2000)res.destroy(Error('oversize'))
       })
-      if(r.status===401&&!i){if(token===current)token=null;continue}
-      if(!r.ok)throw Error('http-'+r.status)
-      const data=await r.json()
-      if(context!==undefined){
-        const text=data.choices?.[0]?.message?.content
-        if(typeof text!=='string'||!text.trim())throw Error('empty')
-        success=true
-        return text.trim().slice(0,1500)
-      }
-      const raw=data.choices?.[0]?.message?.function_call
-      if(!raw || typeof raw!=='object' || Array.isArray(raw)) throw Error('invalid-tool')
-      const {id, ...call}=raw
-      if(id!==undefined && (typeof id!=='string'||id.length>128))throw Error('invalid-tool')
-      if(!valid(call))throw Error('invalid-tool')
-      success=true
-      return {call,model:AI_MODEL,tokens:Number(data.usage?.total_tokens)||null}
+      res.on('error',reject)
+      res.on('end',()=>res.statusCode===200?resolve(text):reject(Error('unavailable')))
+    })
+    req.on('error',reject)
+    req.end(JSON.stringify(data))
+  })
+}
+
+export function createProvider(env=process.env, send=askWorker) {
+  const enabled=env.AI_ENABLED==='true' && env.AI_PROVIDER==='codex'
+  let verified=false
+  return {
+    get status(){return verified?'verified':enabled?'configured':'disabled'},
+    async answer(user, data, signal) {
+      if(!enabled || !canUseSol(user))throw Error('disabled')
+      const text=await send(data,signal)
+      if(typeof text!=='string'||!text.trim()||text.length>1500)throw Error('invalid')
+      verified=true
+      return text.trim()
     }
   }
-  return {plan:(message,signal,filters)=>complete(message,signal,filters),answer:(message,context,signal)=>complete(message,signal,{},context),get status(){return success?'verified':status}}
 }
