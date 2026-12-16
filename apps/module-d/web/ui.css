@@ -883,3 +883,44 @@ button[hidden]{display:none}
 .night .ask {box-shadow:0 0 0 1px #777}
 .night .ask:focus-within {box-shadow:0 0 0 2px #a1bbff}
 @media (max-width:600px){.hero.chatting{height:calc(100dvh - 188px)}}
+.qb-rank-excluded {
+  padding: 14px 16px;
+  border: 1px solid #ddd;
+  border-radius: 14px;
+  background: white;
+  display: grid;
+  gap: 8px;
+}
+.qb-rank-warn {
+  padding: 12px 14px;
+  border: 1px solid #191919;
+  border-radius: 12px;
+  background: white;
+  font-weight: 550;
+}
+.qb-rank-parts {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f6f6f6;
+}
+.qb-rank-total {
+  padding-top: 10px;
+  border-top: 1px solid #ddd;
+}
+.qb-rank-preview {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #ddd;
+}
+.qb-rank-bad {
+  text-decoration: underline;
+}
+.qb-rank-note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f6f6f6;
+  font-size: 13px;
+}

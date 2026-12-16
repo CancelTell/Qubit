@@ -49,10 +49,10 @@ let signature = '',
   warning = ''
 function refresh(force = false) {
   try {
-    const file = 'data/registry.csv',
+    const file = process.env.QUBIT_REGISTRY || 'data/registry.csv',
       stat = fs.statSync(file),
       sig = stat.mtimeMs + '-' + stat.size
-    if (!force && sig === signature) return
+    if (!force && !warning && sig === signature) return
     const data = registry(fs.readFileSync(file)),
       s = get()
     s.reg = { ...data, time: new Date().toISOString() }
@@ -61,14 +61,19 @@ function refresh(force = false) {
     signature = sig
     warning = ''
   } catch (e) {
-    warning = 'Ошибка чтения registry.csv. ' + (e.code || e.message)
+    warning =
+      'Ошибка чтения registry.csv (' +
+      new Date().toLocaleTimeString('ru-RU', { hour12: false }) +
+      '): ' +
+      (e.code || e.message) +
+      '. Сохранена последняя корректная выборка.'
   }
 }
 if(hosted && (get().demo || get().users.some(x=>x.key===hash('Qubit12-'+x.login,x.salt))))throw Error('Учебные данные запрещены')
 refresh()
 await storage?.flush()
 if (!get().reg) throw Error(warning)
-if(!hosted)setInterval(refresh, 30000).unref()
+if(!hosted)setInterval(refresh, Number(process.env.QUBIT_REFRESH_MS || 30000)).unref()
 const sessions = new Map()
 const fail = (msg, code = 400) => {
   throw Object.assign(Error(msg), { code })
