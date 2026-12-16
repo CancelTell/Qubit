@@ -39,3 +39,18 @@ test('Профиль сохраняет светлую и тёмную темы,
  for(const theme of ['light','dark'])assert.equal(normalize({theme}).theme,theme)
  assert.equal(normalize({theme:'other'}).theme,'light')
 })
+
+test('Условия подбора отделены от интерфейса и уточняют текущий поиск',async ()=>{
+ await import('./web/settings.js')
+ const {normalize,filters,options,updateSearch}=globalThis.QubitSettings
+ const old=normalize({region:'Омск',hours:20,skill:'SQL',scale:120,still:true,compact:true,contrast:true})
+ assert.deepEqual(filters(old),{region:'Омск',hours:20,skill:'SQL'})
+ for(const k of ['region','hours','skill','compact','still','contrast'])assert.ok(!(k in options))
+ assert.equal(old.scale,120)
+ const context={type:'vacancy',filters:{skill:'SQL',region:'омск',hours:20,format:'Гибрид'},offset:3}
+ const updated=updateSearch(context,old,normalize({skill:'JavaScript'}))
+ assert.deepEqual(updated.filters,{format:'Гибрид',skill:'JavaScript'})
+ assert.equal(updated.offset,0)
+ assert.equal(context.filters.skill,'SQL')
+ assert.deepEqual(updateSearch(context,old,old),context)
+})

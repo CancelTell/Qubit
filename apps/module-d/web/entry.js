@@ -180,7 +180,7 @@ const entry = (() => {
     busy = true
     notice('')
     app.inert = true
-    const reduced = preferences.read().still || preferences.read().pause || matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = preferences.read().pause || !QubitMotion.enabled()
     if (reduced) {
       try { show(preferences.read().start) }
       finally { app.inert=false; busy=false }

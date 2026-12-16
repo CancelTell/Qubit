@@ -18,8 +18,8 @@
   button.backPositions {display:flex; width:fit-content}
 }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  :root:not(.still) :is(.row-arrow,.link-arrow) { transition:translate .2s var(--ease-out) }
-  :root:not(.still) :is(a,button):hover > :is(.row-arrow,.link-arrow) { translate:1.5px -1.5px }
+  :root :is(.row-arrow,.link-arrow) { transition:translate .2s var(--ease-out) }
+  :root :is(a,button):hover > :is(.row-arrow,.link-arrow) { translate:1.5px -1.5px }
 }
 
 /* Keep the six sections in their configured order at every viewport. */
@@ -387,32 +387,7 @@ header .actions { grid-column:3 }
   }
   .position-tools .link-arrow {order:-1; width:17px; height:17px; margin:0}
 }
-dialog .section-tools.line {
-  display:grid;
-  grid-auto-flow:column;
-  grid-auto-columns:calc((100% - (var(--slots) - 1)*6px)/var(--slots));
-  --slots:5;
-  gap:6px;
-  scroll-snap-type:x mandatory;
-}
-dialog .section-tools.line > button {
-  flex-direction:column;
-  padding:7px 1px;
-  font-size:12px;
-  gap:5px;
-  min-height:56px;
-}
-.section-tools .action-icon {width:19px; height:19px}
-@media (max-width:590px) {
-  dialog .section-tools.line {--slots:4}
-}
-@media (max-width:465px) {
-  dialog .section-tools.line {--slots:3}
-  dialog .section-tools.line > button {font-size:11px}
-}
-
 /* The same row controls order and visibility without repeating the section list. */
-#personal .split > label:last-child:nth-child(odd) {grid-column:1/-1}
 .menu-prefs {
   --columns:minmax(0,1fr) 100px 72px;
   padding:6px 12px;
@@ -447,8 +422,8 @@ dialog .section-tools.line > button {
   border-radius:13px;
   cursor:pointer;
 }
-.menu-row label:has(:focus-visible) {outline:2px solid var(--ring)}
-.menu-row label input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0}
+:is(.menu-row label,.pref-toggle):has(:focus-visible) {outline:2px solid var(--ring)}
+:is(.menu-row label,.pref-toggle) input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0}
 .menu-star svg {color:var(--muted); fill:transparent}
 .menu-star :checked + svg {color:var(--ink); fill:currentColor}
 .menu-switch span {
@@ -459,6 +434,8 @@ dialog .section-tools.line > button {
   padding:3px;
   border-radius:999px;
   background:var(--line-hover);
+  pointer-events:none;
+  flex:none;
 }
 .menu-switch span::before {
   content:"";
@@ -477,9 +454,9 @@ dialog .section-tools.line > button {
   .menu-switch:hover span {box-shadow:0 0 0 4px var(--tint)}
 }
 @media (prefers-reduced-motion:no-preference) {
-  :root:not(.still) .menu-star svg {transition:fill .16s, color .16s, transform .2s var(--ease-out)}
-  :root:not(.still) .menu-switch span {transition:background .22s, box-shadow .2s}
-  :root:not(.still) .menu-switch span::before {transition:transform .24s var(--ease-out), background .2s}
+  :root .menu-star svg {transition:fill .16s, color .16s, transform .2s var(--ease-out)}
+  :root .menu-switch span {transition:background .22s, box-shadow .2s}
+  :root .menu-switch span::before {transition:transform .24s var(--ease-out), background .2s}
 }
 @media (max-width:500px) {
   .menu-prefs {--columns:minmax(0,1fr) 78px 52px; padding:4px 8px; border-radius:16px}
@@ -490,4 +467,95 @@ dialog .section-tools.line > button {
   .menu-prefs {--columns:minmax(0,1fr) 70px 48px; padding-inline:5px}
   .menu-columns {font-size:11px}
   .menu-row > span svg {display:none}
+}
+
+/* Personal settings and search criteria are independent dialogs. */
+#personal {gap:16px}
+#personal .split {grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
+.pref-toggles {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.pref-toggle {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:48px;
+  padding:8px 13px;
+  background:var(--well);
+  color:var(--ink);
+  font-size:calc(14px * var(--scale));
+  cursor:pointer;
+  border-radius:12px;
+}
+.pref-reset, .pref-links, .filter-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+}
+.pref-links {border-top:1px solid var(--line); padding-top:16px}
+:is(.pref-reset,.pref-links,.filter-actions) button,
+.job-filter-button {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  min-width:0;
+}
+:is(.pref-reset,.pref-links,.filter-actions) button {font-size:14px; padding:8px 10px}
+.pref-reset button {color:var(--muted)}
+.pref-links button:last-child:nth-child(odd) {grid-column:1/-1}
+#job-filters :is(p,small) {color:var(--muted); line-height:1.45}
+dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
+.jobFilters .job-filter-button {height:48px}
+.job-filter-button svg {flex:none}
+.filter-count {
+  display:grid;
+  place-items:center;
+  background:var(--ink);
+  color:var(--inverse);
+  border-radius:50%;
+  font-size:12px;
+  width:21px;
+  height:21px;
+}
+.hero .sol {width:min(100%,660px); max-width:100%; container-type:inline-size; flex-wrap:nowrap}
+.sol .job-filter-button {padding:7px 12px; min-height:36px; border-radius:20px; font-size:13px}
+.sol :is(.job-filter-button,.chat-switch,.sol-name,[data-a=solInfo]) {flex:none}
+@container (max-width:640px) {
+  .sol .sol-provider, .sol .chat-switch span {display:none}
+}
+@container (max-width:425px) {
+  .sol .sol-name {display:none}
+  .sol .job-filter-button, .sol .chat-switch {padding-inline:10px; min-height:40px}
+}
+@container (max-width:370px) {
+  .sol .job-filter-button {padding-inline:9px; gap:4px}
+  .sol .job-filter-button span {display:none}
+}
+@media (max-width:570px) {
+  .pref-toggles {grid-template-columns:1fr; gap:0; border-radius:16px; background:var(--well); padding:0 12px}
+  .pref-toggle {padding-inline:0; background:none; border-radius:0}
+  .pref-toggle + .pref-toggle {border-top:1px solid var(--line)}
+  #personal .split {grid-template-columns:1fr; gap:12px}
+  #personal {gap:12px}
+  :is(.pref-reset,.pref-links,.filter-actions) button {padding-inline:6px; gap:5px;font-size:13px}
+  .jobFilters .job-filter-button {padding-inline:11px; gap:5px; font-size:14px}
+}
+@media (max-width:385px) {
+  .jobFilters .job-filter-button span {display:none}
+  .jobFilters .job-filter-button {min-width:48px}
+}
+@media (max-height:660px) {
+  dialog:has(#job-filters) {padding-block:16px}
+  dialog:has(#job-filters) .stack {gap:11px}
+  #job-filters :is(p,small) {font-size:13px}
+}
+@container (max-width:288px) {
+  .sol .job-filter-button, .sol .chat-switch {padding-inline:6px; gap:4px}
+  .sol button[data-a=solInfo] {font-size:11px; flex:0 1 auto}
 }

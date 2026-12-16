@@ -43,7 +43,7 @@ const career = (() => {
   let current,
     search = '',
     format = ''
-  let priorSection, useExamples=false
+  let priorSection, useExamples=false, linked
   function positions(section) {
     if (section !== priorSection) {search = '';format = '';priorSection = section;useExamples=false}
     const base=all().filter(j=>j.section===section)
@@ -54,6 +54,7 @@ const career = (() => {
     }
     const training=examples.length>0&&(!actual.length||useExamples)
     const list=training?examples:actual
+    const rules=QubitSettings.filters(preferences.read())
     const sources=actual.length&&examples.length?'<div class="line rank-switch">'+
       btn('source:actual','Объявления · '+actual.length,training?'':'dark')+
       btn('source:examples','Учебные примеры · '+examples.length,training?'dark':'')+'</div>':''
@@ -63,7 +64,7 @@ const career = (() => {
       sources+(training?'<p class="sample-note">Учебные примеры. Компании и условия вымышлены. Можно разобрать отбор, выполнить практику и сохранить черновик без отправки.</p>':'')+
       '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
         esc(search) +
-        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small class="criteria"><span>Условия в карточке</span></small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
+        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select>'+preferences.filterButton()+'</div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
     )
     document.querySelectorAll('[data-a^="source:"]').forEach(button=>button.onclick=()=>{
       useExamples=button.dataset.a==='source:examples'
@@ -74,11 +75,15 @@ const career = (() => {
     const draw = () => {
       const items = list.filter(
         (j) =>
+          QubitSettings.matches(j,rules) &&
           has([j.title, j.org, j.skill, j.nice, j.desc, j.schedule, j.result, j.screening], search.trim()) &&
           (!format || j.format === format),
       )
       const team = training && get(current)?.team
-      const j = items.find(j=>j.id===current) || (team&&items.find(j=>j.team===team)) || items[0]
+      // A deep link may target a position outside the saved filters. Keep that detail separate.
+      const direct = linked && list.find(item=>item.id===linked && !items.includes(item))
+      linked = undefined
+      const j = direct || items.find(j=>j.id===current) || (team&&items.find(j=>j.team===team)) || items[0]
       $('#options').innerHTML =
         items
           .map(
@@ -103,7 +108,11 @@ const career = (() => {
             '<p>'+(section==='internships'?'Стажировок пока нет.':'Вакансий пока нет.')+' Можно добавить требования и ссылку на объявление вручную.</p>'+
             (section==='internships'?btn('jobs','Посмотреть вакансии'):''))
       const reset=$('[data-a=clearFilters]')
-      if(reset)reset.onclick=()=>{search='';format='';positions(section)}
+      if(reset)reset.onclick=()=>{
+        search=format=''
+        if(Object.values(rules).some(Boolean))preferences.clearFilters()
+        else positions(section)
+      }
       if (!j) {
         $('#position').innerHTML = ''
         return
@@ -112,7 +121,7 @@ const career = (() => {
       const w = example(j.skill)
       $('#position').innerHTML =
         '<article class="box stack"><small>' +
-        esc(j.org) +
+        (direct?'Открыто вне выбранных фильтров<br>':'')+esc(j.org) +
         ', ' +
         esc(j.source||'Ваша запись')+' · '+esc(QubitSearch.conditions(j,false))+(j.published?'<br>Публикация '+esc(j.published)+' · Проверено '+esc(j.checked):'') +
         '</small><h2>' +
@@ -390,6 +399,7 @@ const career = (() => {
         useExamples=!!j.example
         priorSection=j.section
         current = k
+        linked = k
         const previous = target.closest('#options')?.scrollTop
         await QubitMotion.swap(() => {
           show(j.section)
@@ -533,6 +543,7 @@ const career = (() => {
       } else if (id === 'manual') {
         if (!URL.canParse(b.url)||new URL(b.url).protocol!=='https:'||new URL(b.url).username||new URL(b.url).password) return error(Error('Укажите безопасную ссылку HTTPS'))
         current = crypto.randomUUID()
+        linked = current
         useExamples=false
         search = ''
         format = ''

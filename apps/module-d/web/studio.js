@@ -137,7 +137,7 @@ const studio = (() => {
             row.scrollBy({
               left: delta * (row.clientWidth + 6),
               behavior:
-                preferences.read().still || matchMedia('(prefers-reduced-motion: reduce)').matches
+                !QubitMotion.enabled()
                   ? 'instant'
                   : 'smooth',
             })

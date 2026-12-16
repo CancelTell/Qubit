@@ -1,7 +1,17 @@
 const preferences=(()=>{
- const {options,normalize,tabs,parse}=QubitSettings
- const names={theme:'Тема',scale:'Текст, %',contrast:'Повышенный контраст',compact:'Компактные карточки',still:'Уменьшить движение',pause:'Остановить Кубита',first:'Первая вкладка',start:'Начальный экран',short:'Короткие ответы',skill:'Направление',region:'Регион',hours:'Максимум часов в неделю'}
- const title=v=>({...labels,light:'Светлая',dark:'Тёмная',home:'Диалог',true:'Да',false:'Нет'})[v]||v||'Любые'
+ const {options,criteria,filters,normalize,tabs,parse,updateSearch}=QubitSettings
+ const names={theme:'Тема',scale:'Размер текста',pause:'Остановить Кубита',first:'Первая вкладка',start:'Начальный экран',short:'Короткие ответы',skill:'Направление',region:'Регион',hours:'Часов в неделю'}
+ const title=(v,k)=>{
+   if(k==='hours')return v?'До '+v+' часов':'Без ограничений'
+   if(k==='scale')return v+' %'
+   if(k==='region'&&!v)return 'Любой'
+   if(k==='skill'&&!v)return 'Любое'
+   return ({...labels,light:'Светлая',dark:'Тёмная',home:'Диалог',true:'Да',false:'Нет'})[v]||v
+ }
+ const contrast=matchMedia('(prefers-contrast: more)')
+ const syncContrast=()=>document.documentElement.classList.toggle('contrast',contrast.matches)
+ contrast.addEventListener('change',syncContrast)
+ syncContrast()
  const key=()=> 'qubit-ui/'+JSON.stringify([S.user?.login||null,S.demo])
  const read=()=>normalize(JSON.parse(localStorage.getItem(key())||'null'))
  function palette(theme,preview=false){
@@ -26,13 +36,10 @@ const preferences=(()=>{
  function paint(p=read(),preview=false){
    const root=document.documentElement
    palette(p.theme,preview)
-   root.classList.toggle('contrast',p.contrast)
-   root.classList.toggle('compact',p.compact)
    root.classList.toggle('largeText',p.scale>110)
-   root.classList.toggle('still',p.still)
    root.style.setProperty('--scale',p.scale/100)
-   root.toggleAttribute('data-qubit-paused',p.pause||p.still)
-   document.querySelectorAll('qubit-agent').forEach(el=>el.toggleAttribute('paused',p.pause||p.still))
+   root.toggleAttribute('data-qubit-paused',p.pause)
+   document.querySelectorAll('qubit-agent').forEach(el=>el.toggleAttribute('paused',p.pause))
    if(!$('nav'))return
    const nav=$('nav')
    const order=[...new Set([p.first,...p.favorites,...tabs])]
@@ -50,7 +57,7 @@ const preferences=(()=>{
  }
  function preview(p,undo=false,t=''){
    const old=read()
-   const changes=Object.keys(names).filter(k=>old[k]!==p[k]).map(k=>names[k]+' — '+title(p[k]))
+   const changes=Object.keys(names).filter(k=>old[k]!==p[k]).map(k=>names[k]+' — '+title(p[k],k))
    for(const k of ['hidden','favorites'])if(String(old[k])!==String(p[k]))changes.push((k==='hidden'?'Скрытые':'Избранные')+' — '+(p[k].map(title).join(', ')||'нет'))
    pop('Предпросмотр','<p>'+esc(changes.join(' · ')||'Без изменений')+'</p>'+
    (/роль|админ|пароль|рейтинг|скрипт|css|фон|цвет кноп/.test(t)?'<p>Изменения вне списка настроек недоступны.</p>':'')+
@@ -63,6 +70,7 @@ const preferences=(()=>{
      if(undo)localStorage.removeItem(scope+'/undo')
      else localStorage.setItem(scope+'/undo',JSON.stringify(old))
      localStorage.setItem(scope,JSON.stringify(p))
+     refreshFilters(old,p)
      QubitMotion.dismiss(modal)
      paint()
      notice('Настройки сохранены')
@@ -70,7 +78,7 @@ const preferences=(()=>{
  }
  function restore(){
    const old=localStorage.getItem(key()+'/undo')
-   if(old)preview(normalize(JSON.parse(old)),true)
+   if(old)preview({...normalize(JSON.parse(old)),...filters(read())},true)
    else notice('Нет сохранённого изменения')
  }
  function menuOptions(p){
@@ -87,20 +95,84 @@ const preferences=(()=>{
      '<div class="menu-columns"><strong>Разделы</strong><span>Избранное</span><span>В меню</span></div>'+
      rows.join('')+'</div>'
  }
+ function select(k,p){
+   const values=criteria[k]||options[k]
+   return '<label>'+names[k]+'<select name="'+k+'">'+values.map((v,i)=>
+     '<option value="'+i+'"'+(v===p[k]?' selected':'')+'>'+esc(title(v,k))+'</option>').join('')+'</select></label>'
+ }
+ function toggle(name,label,checked){
+   return '<label class="pref-toggle menu-switch">'+label+'<input type="checkbox" role="switch" name="'+name+'"'+
+     (checked?' checked':'')+'><span></span></label>'
+ }
  function open(){
    const p=read()
-   const selects=Object.entries(options).map(([k,values])=>'<label>'+names[k]+'<select name="'+k+'">'+values.map((v,i)=>'<option value="'+i+'" '+(v===p[k]?'selected':'')+'>'+esc(title(v))+'</option>').join('')+'</select></label>').join('')
-   pop('Настройки','<div class="line section-tools"><button type="button" data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>'+[...tabs,'responses'].map(t=>btn(t,labels[t])).join('')+'</div>'+
-    '<form class="stack" id="personal"><div class="split">'+selects+'</div>'+menuOptions(p)+submit('Предпросмотр','preview')+'</form>'+
-    '<div class="line">'+btn('resetUI','Сбросить')+btn('undoUI','Верни как было')+btn('memory','Моя память')+btn('chats','Мои чаты')+(solAvailable()?'':btn('resetDialog','Сбросить поиск'))+'</div>'+
-    (S.user?'<div class="line">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в свой профиль')+btn('cloud','Мой профиль')+'</div>':''))
+   pop('Настройки',
+     '<form class="stack" id="personal">'+
+       '<div class="split">'+select('theme',p)+select('scale',p)+'</div>'+
+       '<div class="pref-toggles">'+toggle('animate','Анимация Кубита',!p.pause)+toggle('short',names.short,p.short)+'</div>'+
+       '<div class="split">'+select('start',p)+select('first',p)+'</div>'+
+       menuOptions(p)+submit('Предпросмотр','preview')+
+       '<div class="pref-reset">'+btn('resetUI','Сбросить','bare')+btn('undoUI','Вернуть','bare')+'</div>'+
+     '</form>'+
+     '<div class="pref-links"><button type="button" data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>'+
+       btn('responses',labels.responses)+(solAvailable()?btn('chats','Мои чаты'):'')+btn('memory','Моя память')+'</div>'+
+     (S.user?'<div class="pref-links">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в профиль')+btn('cloud','Мой профиль')+'</div>':''))
    $('#personal').onsubmit=e=>{
      e.preventDefault();e.stopPropagation()
      const data=new FormData(e.target)
-     const next=Object.fromEntries(Object.entries(options).map(([k,a])=>[k,a[+data.get(k)]]))
+     const next={...filters(read()),short:data.has('short'),pause:!data.has('animate')}
+     for(const k of ['theme','scale','start','first'])next[k]=options[k][+data.get(k)]
      const visible=data.getAll('visible')
      preview(normalize({...next,hidden:tabs.filter(t=>!visible.includes(t)),favorites:data.getAll('favorites')}))
    }
+ }
+ function reset(){preview({...normalize(),...filters(read())})}
+ function filterButton(p=read()){
+   const active=Object.entries(filters(p)).filter(([,v])=>v)
+   const caption=active.length?'Фильтры · '+active.map(([k,v])=>title(v,k)).join(' · '):'Фильтры'
+   const count=active.length?'<b class="filter-count">'+active.length+'</b>':''
+   return '<button type="button" class="job-filter-button" data-a="jobFilters" aria-haspopup="dialog" aria-label="'+
+     esc(caption)+'" title="'+esc(caption)+'">'+QubitIcons.svg('options',18)+'<span>Фильтры</span>'+count+'</button>'
+ }
+ function paintFilters(p){
+   const button=$('.hero .job-filter-button')
+   if(!button)return
+   button.outerHTML=filterButton(p)
+ }
+ function refreshFilters(old,next){
+   if(JSON.stringify(filters(old))===JSON.stringify(filters(next)))return
+   if(!solAvailable())memory=updateSearch(memory,old,next)
+   paintFilters(next)
+   if(tab==='jobs'||tab==='internships')career.render(tab)
+ }
+ function openFilters(){
+   const p=read(),scope=key()
+   pop('Фильтры','<form class="stack" id="job-filters">'+
+     '<p>Для вакансий, стажировок и подбора в чате.</p>'+
+     Object.keys(criteria).map(k=>select(k,p)).join('')+
+     '<small>При лимите часов скроем позиции без данных о нагрузке.</small>'+
+     '<div class="filter-actions"><button type="reset">'+QubitIcons.leading('rotate')+'Сбросить</button>'+
+       submit('Применить')+'</div></form>')
+   const form=$('#job-filters')
+   form.onsubmit=form.onreset=e=>{
+     e.preventDefault();e.stopPropagation()
+     if(key()!==scope)return
+     const next={}
+     const data=new FormData(form)
+     for(const [k,values] of Object.entries(criteria))next[k]=values[e.type==='reset'?0:+data.get(k)]
+     saveFilters(next)
+   }
+ }
+ function saveFilters(next){
+   const old=read()
+   const p={...old,...filters(next)}
+   localStorage.setItem(key(),JSON.stringify(p))
+   if(modal.open)modal.addEventListener('close',()=>{
+     const button=$(tab==='home'?'.hero .job-filter-button':'.jobFilters .job-filter-button')
+     if(!modal.open)button?.focus({preventScroll:true})
+   },{once:true})
+   QubitMotion.dismiss(modal)
+   refreshFilters(old,p)
  }
  const versions=new Map()
  async function cloud(op){
@@ -149,12 +221,13 @@ const preferences=(()=>{
      localStorage.removeItem(key());localStorage.removeItem(key()+'/undo')
      QubitChat.forget()
      switchChat()
-     paint();show('home')
+     paintFilters(read());paint();show('home')
    }
  }
- return {open,read,paint,toggleTheme,restore,personal,forget,cloud,preview,command(t){
+ return {open,read,paint,toggleTheme,reset,filterButton,openFilters,clearFilters:()=>saveFilters({}),restore,personal,forget,cloud,preview,command(t){
    if(/верни как было/.test(t)){restore();return true}
    if(/забудь мои предпочтения/.test(t)){preview(normalize());return true}
+   if(/^открой фильтры/.test(t)){openFilters();return true}
    if(/открой настройки/.test(t)){open();return true}
    const next=parse(t,read())
    if(next){preview(next,false,t);return true}

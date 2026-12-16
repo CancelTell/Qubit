@@ -66,14 +66,14 @@ globalThis.QubitChat=(()=>{
     }catch{}
     select(get(id)||list()[0])
   }
-  function save(context,question,result,requestId){
+  function save(context,question,result,requestId,prefs){
     const stored=get(active.id)
     if(!stored&&(active.entries.length||active.title))return
     const chat=stored||active
     const entry={question,answer:result.text,requestId,cards:result.cards.map(({type,id})=>({type,id}))}
     const count=fresh(chat)?Math.min(3,chat.count+1):1
     const updated=Date.now()
-    put({...chat,updated,entries:[...chat.entries,entry],context:QubitSearch.context(context),count,expires:updated+lifetime})
+    put({...chat,updated,searchDefaults:QubitSettings.filters(prefs),entries:[...chat.entries,entry],context:QubitSearch.context(context),count,expires:updated+lifetime})
     label()
     if(modal.open&&$('[data-a=newChat]'))manager()
   }
@@ -177,5 +177,5 @@ globalThis.QubitChat=(()=>{
     if(modal.open&&$('[data-a=newChat]'))manager()
   })
   return {mount,save,recent,forget,launcher,label,manager,action,create,list,
-    id:()=>active.id,history:()=>active.entries,context:()=>fresh(active)?QubitSearch.context(active.context):{}}
+    id:()=>active.id,history:()=>active.entries,context:()=>fresh(active)?QubitSettings.updateSearch(QubitSearch.context(active.context),active.searchDefaults,preferences.read()):{}}
 })()

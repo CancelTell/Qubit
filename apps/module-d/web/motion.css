@@ -208,9 +208,6 @@ body:has(.hero.chatting:not([hidden])) #toast:not(:empty) { top:14px; bottom:aut
     animation:none!important; transition:none!important;
   }
 }
-.still *::before, .still *::after, .still dialog::backdrop, .still details::details-content {
-  animation:none!important; transition:none!important
-}
 @media (forced-colors:active) {
   input[type=checkbox] { appearance:auto }
   input[type=checkbox]::before { display:none }

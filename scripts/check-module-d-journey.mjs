@@ -236,7 +236,6 @@ try {
   assert.equal(await page.locator('.turn').count(),0)
   await ask('Стажировка SQL')
   await page.waitForSelector('#answer [data-a="position:sql"]')
-  await click('settings')
   await click('resetDialog')
   assert.equal(await page.locator('.turn').count(),0)
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('qubit-dialog-v2')),null)

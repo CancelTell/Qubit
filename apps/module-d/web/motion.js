@@ -3,7 +3,7 @@ const QubitMotion = (() => {
   const root = document.documentElement
   try { root.classList.toggle('night', localStorage.getItem('qubit-palette') === 'dark') } catch {}
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const enabled = () => !reduced.matches && !root.classList.contains('still')
+  const enabled = () => !reduced.matches
   const ease = 'cubic-bezier(.2,.8,.2,1)'
   let trigger, origin, transition, flight
   const remember = el => {

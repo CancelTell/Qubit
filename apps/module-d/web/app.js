@@ -314,7 +314,8 @@ function home() {
     '<button type="submit" aria-label="'+prompt+'" class="dark">'+
     (sol?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg>':
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form></div>' +
-    (sol?'<div class="sol">'+QubitChat.launcher()+'<span>Sol<span class="sol-provider"> · Codex CLI</span></span><button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
+    '<div class="sol">'+(sol?QubitChat.launcher():'')+preferences.filterButton()+
+    (sol?'<span class="sol-name">Sol<span class="sol-provider"> · Codex CLI</span></span><button class="bare" data-a="solInfo">Что получит OpenAI?</button>':btn('resetDialog','Сбросить поиск','bare'))+'</div>'+
     '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut"></button>' +
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии','','search') +
     btn('suggest', 'События для студентов', '', 'events') +
@@ -1031,7 +1032,7 @@ async function ask(q,retry){
     await studio.reply(turn,requestId,r.tool)
     if(id!==agentId||!turn.isConnected)return
     QubitMotion.appear(answer,3)
-    QubitChat.save(memory,q,r,requestId)
+    QubitChat.save(memory,q,r,requestId,prefs)
     face.setAttribute('state',r.emotion)
     log.scrollTop=turn.offsetTop
   }catch(err){
@@ -1127,7 +1128,8 @@ document.addEventListener('click', async (e) => {
       case 'solInfo':
         pop('Спросить Sol','<p>При отправке OpenAI получит снимок, текст документа или выбранный фрагмент. Аудио распознаётся на устройстве. Проверьте расшифровку перед отправкой. Исходные файлы и запись остаются в браузере. OpenAI получит текущий вопрос, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Sol. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
         break
-      case 'resetUI': preferences.preview(QubitSettings.normalize());break
+      case 'resetUI': preferences.reset();break
+      case 'jobFilters': preferences.openFilters();break
       case 'undoUI': preferences.restore();break
       case 'memory':preferences.personal();break
       case 'chats':QubitChat.manager();break
@@ -1138,7 +1140,7 @@ document.addEventListener('click', async (e) => {
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
       case 'focusChat':
         $('#ask textarea').focus()
-        if (!preferences.read().still && !preferences.read().pause && !matchMedia('(prefers-reduced-motion: reduce)').matches && !target.getAnimations().length)
+        if (!preferences.read().pause && QubitMotion.enabled() && !target.getAnimations().length)
           target.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1)' }],
             { duration: 260, easing: 'ease-out' })
         break
@@ -1147,7 +1149,7 @@ document.addEventListener('click', async (e) => {
         navigationId++
         if (tab !== 'home') await QubitMotion.swap(() => show('home'))
         $('#ask textarea').focus({ preventScroll: true })
-        if (!preferences.read().still && !preferences.read().pause && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (!preferences.read().pause && QubitMotion.enabled()) {
           const image = $('header .logo qubit-agent')
           if (image.getAnimations().length) break
           image.setAttribute('state','happy')
