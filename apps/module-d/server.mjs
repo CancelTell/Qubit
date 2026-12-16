@@ -76,6 +76,11 @@ const fail = (msg, code = 400) => {
 const check = (ok, msg) => {
   if (!ok) fail(msg)
 }
+const sessionTtl = Math.max(50, Number(process.env.QUBIT_SESSION_MS || 28800000))
+function pruneSessions(now = Date.now()) {
+  for (const [id, item] of sessions) if (item.expires <= now) sessions.delete(id)
+}
+setInterval(pruneSessions, Math.min(sessionTtl, 60000)).unref()
 function seed(s) {
   const a = []
   for (let i = 0; i < 11; i++) {
@@ -188,6 +193,7 @@ function api(path, user, sid, b) {
             reg,
             warning,
             users: s.users.map(({ login, role }) => ({ login, role })),
+            activeSessions: sessions.size,
             requests: s.requests,
             log: s.log,
           }
@@ -224,9 +230,10 @@ function api(path, user, sid, b) {
   const u = s.users.find((a) => a.login === login)
   if (path === 'login') {
     check(u && pass.length <= 128 && u.key === hash(pass, u.salt), 'Проверьте логин и пароль')
+    pruneSessions()
     sessions.delete(sid)
     const id = token()
-    sessions.set(id, { login, role: u.role, expires: Date.now() + 28800000 })
+    sessions.set(id, { login, role: u.role, expires: Date.now() + sessionTtl })
     return { cookie: id }
   }
   if(path==='v1/revoke'){
@@ -243,6 +250,7 @@ function api(path, user, sid, b) {
     if (needed !== role) fail('Нет прав для этого действия', 403)
   }
   if (path === 'register' || path === 'create') {
+    if (path === 'create') guard('admin')
     check(/^[а-яёa-z0-9._@+-]{3,72}$/i.test(login) && !u, 'Логин занят или некорректен')
     if (path === 'register') {
       check(!s.requests.includes(login), 'Заявка уже ожидает рассмотрения')
@@ -250,12 +258,15 @@ function api(path, user, sid, b) {
       save(s)
       return {}
     }
-    guard('admin')
     check(
       (!hosted||pass.length>=12&&!pass.startsWith('Qubit12-')) && roles.includes(b.role) && pass.length >= 8 && pass.length <= 128,
       'Пароль от 8 до 128 символов. Выберите роль',
     )
     s.users.push(account(login, pass, b.role))
+    s.requests = s.requests.filter((x) => x !== login)
+  } else if (path === 'drop-request') {
+    guard('admin')
+    check(login && s.requests.includes(login), 'Заявка не найдена')
     s.requests = s.requests.filter((x) => x !== login)
   } else if (path === 'mode') {
     guard('admin')
@@ -380,6 +391,7 @@ http
           body += part
           if (body.length > 2000000) fail('Файл слишком большой')
         }
+        pruneSessions()
         const path=req.url.slice(5), b=JSON.parse(body)
         check(b&&typeof b==='object'&&!Array.isArray(b),'Ожидается объект JSON')
         if(path.startsWith('v1/assistant/')&&body.length>4096)fail('Слишком длинный запрос',413)
