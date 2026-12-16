@@ -14,3 +14,9 @@ dist/
 .data/
 *.sqlite*
 coverage/
+
+# Личные материалы для чата команды
+/module-d/Команда/
+/module-d/Битрикс24.md
+!/module-d/12-PO.zip
+!/module-d/Qubit-Developers.zip
