@@ -38,11 +38,6 @@ const short = (c) =>
   c.name
     .replace(/общество с ограниченной ответственностью/gi, 'ООО')
     .replace(/акционерное общество/gi, 'АО')
-const frames = Array.from({ length: 31 }, (_, i) => {
-  let a = new Image()
-  a.src = 'turn/' + i + '.webp'
-  return a
-})
 const pause = (n) => new Promise((r) => setTimeout(r, n))
 let S,
   tab = 'home',
@@ -96,78 +91,9 @@ function gate(reg = false) {
     btn(reg ? 'login' : 'register', reg ? 'Уже есть аккаунт? Войти' : 'Регистрация', 'bare') +
     btn('guest', 'Продолжить без входа', 'bare') +
     '</form></div>'
+  entry.mount()
 }
-async function welcome() {
-  notice('')
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const rect = $('.login').getBoundingClientRect()
-  app.inert = true
-  const layers = document.createElement('div')
-  layers.innerHTML =
-    '<div class="intro"><h1>Добро пожаловать</h1></div><img class="flight" alt="" src="turn/0.webp">'
-  document.body.append(layers)
-  const img = $('.flight'),
-    box = $('.intro'),
-    w = Math.min(370, innerWidth * 0.77)
-  const x = (innerWidth - w) / 2,
-    y = (innerHeight - w) / 2 + 48
-  img.style.cssText = 'width:' + w + 'px;left:' + x + 'px;top:' + y + 'px'
-  if (!reduced) {
-    const anim = img.animate(
-      [
-        { transform: 'translateY(-48px) scale(' + (rect.width * 1.6667) / w + ')' },
-        { transform: 'none' },
-      ],
-      { duration: 720, easing: 'cubic-bezier(.23,1,.32,1)' },
-    )
-    box
-      .querySelector('h1')
-      .animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], 850)
-    const start = performance.now()
-    await new Promise((resolve) => {
-      function tick(t) {
-        let n = Math.min(1, Math.max(0, (t - start) / 720))
-        img.src = frames[Math.round(30 * (1 - (1 - n) ** 3))].src
-        n < 1 ? requestAnimationFrame(tick) : resolve()
-      }
-      requestAnimationFrame(tick)
-    })
-    img.animate(
-      [{ transform: 'none' }, { transform: 'translateY(-12px)' }, { transform: 'none' }],
-      2250,
-    )
-    await pause(2260)
-  } else {
-    img.src = frames[30].src
-    await pause(3000)
-  }
-  show('home')
-  const logo = $('.logo img'),
-    to = logo.getBoundingClientRect()
-  if (!reduced) {
-    logo.style.visibility = 'hidden'
-    box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' })
-    await img.animate(
-      [
-        { transform: 'none' },
-        {
-          transform:
-            'translate(' +
-            (to.left + to.width / 2 - innerWidth / 2) +
-            'px,' +
-            (to.top + to.height / 2 - innerHeight / 2 - 48) +
-            'px) scale(' +
-            to.width / w +
-            ')',
-        },
-      ],
-      { duration: 480, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'forwards' },
-    ).finished
-    logo.style.visibility = ''
-  }
-  layers.remove()
-  app.inert = false
-}
+const welcome = entry.play
 function show(next = tab) {
   modal.close()
   agentId++
@@ -175,16 +101,23 @@ function show(next = tab) {
   const nav = (id, t) => btn(id, t, tab === id ? 'dark' : '')
   app.innerHTML =
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
-    '<header><button class="logo" title="Спросить Кубита" data-a="ask"><img src="listening.png" alt="Кубит"></button><nav>' +
-    nav('home', 'Главная') +
+    '<header><button class="logo" title="На главную" data-a="home"><img src="' +
+    entry.logo +
+    '" alt="Кубит · на главную"></button><nav>' +
+    nav('jobs', 'Вакансии') +
+    nav('internships', 'Стажировки') +
+    nav('portfolio', 'Портфолио') +
+    nav('practice', 'Практика') +
     nav('events', 'Мероприятия') +
     nav('companies', 'Компании') +
     '</nav><div class="actions">' +
+    btn('ask', 'Спросить', 'bare') +
     (S.user
       ? nav('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
       : btn('login', 'Войти')) +
     '</div></header><div id="body"></div>'
-  ;({ home, events, companies, work })[tab]()
+  if (career.tabs.includes(tab)) career.render(tab)
+  else ({ home, events, companies, work })[tab]()
   scrollTo(0, 0)
 }
 const eventRow = (e) =>
@@ -214,7 +147,7 @@ const coRow = (c) =>
   c.score.toFixed(1) +
   '</button>'
 const askForm = (value = '') =>
-  '<form id="ask" class="ask" style="max-width:100%"><input name="q" aria-label="Запрос Кубиту" placeholder="Спроси Кубита о мероприятиях и компаниях" value="' +
+  '<form id="ask" class="ask" style="max-width:100%"><input name="q" aria-label="Запрос Кубиту" placeholder="Спроси Кубита о стажировках, событиях и компаниях" value="' +
   esc(value) +
   '" required><div class="between"><small>Омская область</small><button aria-label="Найти" class="dark">↑</button></div></form>'
 function home() {
@@ -698,6 +631,7 @@ async function ask(q = '') {
         .map(coRow)
         .join('')
   }
+  result = career.assist(t) || result
   const ans = $('#answer')
   modal.querySelector('.line').outerHTML = result
     ? face(
@@ -727,6 +661,7 @@ document.addEventListener('submit', async (e) => {
   try {
     switch (f.getAttribute('id')) {
       case 'login':
+        if ($('.login [data-a=guest]:disabled')) break
         await call('login', b)
         await load()
         await welcome()
@@ -764,6 +699,7 @@ document.addEventListener('submit', async (e) => {
     }
   } catch (err) {
     error(err)
+    if (f.getAttribute('id') === 'login') f.elements.password.focus()
   } finally {
     if (button) button.disabled = false
   }
@@ -783,14 +719,25 @@ document.addEventListener('click', async (e) => {
         gate(a === 'register')
         break
       case 'guest':
-        await load()
-        await welcome()
+        if ($('.login .dark:disabled')) return
+        target.disabled = true
+        try {
+          await load()
+          await welcome()
+        } finally {
+          target.disabled = false
+        }
         break
       case 'exit':
         await call('logout')
         await load()
         gate()
         break
+      case 'jobs':
+      case 'internships':
+      case 'portfolio':
+      case 'practice':
+      case 'responses':
       case 'home':
       case 'events':
       case 'companies':
@@ -957,7 +904,7 @@ document.addEventListener('click', async (e) => {
         await update('import', { text: fileText }, 'Отправлено на модерацию')
         break
       case 'intern':
-        await ask('Найти стажировку')
+        show('internships')
         break
       case 'ask':
         await ask()

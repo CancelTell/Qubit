@@ -116,59 +116,93 @@ label textarea {
   outline: 2px solid #555;
   outline-offset: 2px;
 }
-.gate,
-.intro {
-  min-height: 100svh;
+
+.gate {
+  --side: min(464px, 94vw, max(386px, 82svh));
+  height: 100svh;
+  min-height: 360px;
   display: grid;
   place-items: center;
+  overflow: hidden;
+  background: white;
+  position: relative;
 }
-.gate {
-  background: #fcfcfc;
+.gate canvas,
+.gate .login,
+.greeting {
+  grid-area: 1 / 1;
+}
+.gate canvas {
+  width: calc(var(--side) * 1.68);
+  position: absolute;
+  pointer-events: none;
+}
+.gate.flight {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
 }
 .login {
-  width: min(466px, 94vw);
-  min-height: 466px;
-  padding: 48px clamp(28px, 5vw, 64px);
-  background: #eee;
-  border-radius: 52px;
+  position: relative;
+  width: var(--side);
+  height: var(--side);
+  padding: 0 12%;
   display: grid;
   align-content: center;
-  gap: 12px;
+  gap: 11px;
   text-align: center;
+  background: none;
+}
+.login {
+  padding-inline: calc(var(--side) * 0.132);
 }
 .login h1 {
-  font-size: 53px;
-  margin-bottom: 16px;
+  font-size: clamp(38px, 6vw, 54px);
+  margin-bottom: 13px;
 }
 .login input {
-  border: 0;
-  height: 46px;
+  border: 1px solid #0000000a;
+  height: 45px;
+  font-size: 14px;
+  background: #ffffffdb;
 }
 .login .dark {
-  margin-top: 6px;
-  height: 44px;
+  margin-top: 5px;
+  height: 43px;
 }
-.login .bare {
+.login .bare,
+.login p,
+.login .err {
   font-size: 13px;
 }
 .login p {
-  font-size: 14px;
+  max-width: 320px;
 }
-.intro {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  background: white;
-  pointer-events: none;
-}
-.intro h1 {
-  transform: translateY(-185px);
+.greeting {
+  position: absolute;
   text-align: center;
+  transform: translateY(calc(-1 * min(180px, 23vh)));
+  opacity: 0;
 }
-.flight {
-  position: fixed;
-  z-index: 7;
-  pointer-events: none;
+@media (max-width: 440px), (max-height: 490px) {
+  .login {
+    gap: 5px;
+    padding-inline: 10vw;
+  }
+  .login h1 {
+    margin-bottom: 3px;
+  }
+  .login input,
+  .login .dark {
+    height: 36px;
+  }
+  .login p,
+  .login .bare {
+    font-size: 12px;
+  }
+  .greeting {
+    font-size: 36px;
+  }
 }
 header {
   display: grid;
@@ -535,4 +569,106 @@ dialog .ask {
 dialog .row span {
   min-width: 0;
 }
-td:not(:nth-child(2)),th{white-space:nowrap;overflow-wrap:normal}td:last-child{min-width:88px}td:nth-child(2){min-width:255px}
+td:not(:nth-child(2)),
+th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+td:last-child {
+  min-width: 88px;
+}
+td:nth-child(2) {
+  min-width: 255px;
+}
+header nav button,
+header .actions button {
+  padding: 9px 13px;
+  font-size: 13px;
+}
+@media (max-width: 1150px) {
+  header {
+    grid-template-columns: auto 1fr;
+  }
+  nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+.careerColumns {
+  display: grid;
+  grid-template-columns: 0.87fr 1.4fr;
+  align-items: start;
+  gap: 22px;
+}
+.choice {
+  padding: 21px 24px;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 1px solid #e6e6e6;
+  border-radius: 20px;
+  background: white;
+}
+.choice.selected,
+.choice:hover {
+  background: #eee;
+}
+.choice h3 {
+  margin: 6px 0;
+}
+#jobSearch {
+  width: min(360px, 100%);
+}
+#format {
+  width: 205px;
+}
+.career article {
+  padding: 32px;
+}
+.career .box button:not(.dark, .bare) {
+  background: white;
+}
+.career .evidence {
+  border-left: 2px solid #aaa;
+  padding: 4px 16px;
+}
+.career .stack,
+.career p,
+dialog p {
+  overflow-wrap: anywhere;
+  align-content: start;
+}
+.career pre,
+dialog pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding: 18px;
+  border-radius: 15px;
+  line-height: 1.55;
+  background: #eee;
+  font-size: 14px;
+}
+.career a {
+  color: inherit;
+}
+.inlineCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inlineCheck input {
+  width: auto;
+  margin: 0;
+}
+#feedback .line span {
+  flex: 1;
+}
+@media (max-width: 800px) {
+  .careerColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .career article {
+    padding: 20px;
+  }
+}
