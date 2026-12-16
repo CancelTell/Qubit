@@ -1,0 +1,1167 @@
+const $ = (q) => document.querySelector(q),
+  app = $('#app'),
+  modal = $('dialog')
+const esc = (v) =>
+  String(v ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+const btn = (a, t, c = '') =>
+  '<button type="button" class="' + c + '" data-a="' + a + '">' + esc(t) + '</button>'
+const submit = (t) => '<button class="dark">' + t + '</button>'
+const field = (key, label, value = '', type = 'text', extra = '') =>
+  '<label>' +
+  label +
+  '<input name="' +
+  key +
+  '" type="' +
+  type +
+  '" value="' +
+  esc(value) +
+  '" ' +
+  extra +
+  '></label>'
+const fmt = (d) => d.split('-').reverse().join('.'),
+  dates = (e) => fmt(e.start) + (e.end === e.start ? '' : ' – ' + fmt(e.end))
+const roles = { admin: 'Администратор', moderator: 'Модератор', partner: 'Партнёр' }
+const names = [
+  'Всего событий',
+  'События за год',
+  'Дни мероприятий',
+  'Дни за год',
+  'Целевые аудитории',
+  'Типы событий',
+  'Месяцы активности за год',
+]
+const short = (c) =>
+  c.name
+    .replace(/общество с ограниченной ответственностью/gi, 'ООО')
+    .replace(/акционерное общество/gi, 'АО')
+let S,
+  tab = 'home',
+  form = {},
+  grid = false,
+  month,
+  query = '',
+  mode = 'login',
+  sub = 'users',
+  fileText = '',
+  timer,
+  navigationId = 0,
+  agentId = 0
+function notice(t) {
+  clearTimeout(timer)
+  $('#toast').textContent = t
+  timer = setTimeout(() => ($('#toast').textContent = ''), 4000)
+}
+let nativeSession=''
+const cacheKey='qubit-public-v1/'+QubitBuild.api
+async function call(path,b={},signal){
+  let r,v
+  try{
+    if(QubitBuild.snapshot&&!QubitBuild.api)throw Error('offline')
+    r=await fetch(QubitBuild.api+'/api/'+path,{
+      method:'POST',credentials:QubitBuild.api?'omit':'same-origin',redirect:'error',
+      signal:signal||AbortSignal.timeout(8000),
+      headers:{'Content-Type':'application/json',...(nativeSession?{Authorization:'Bearer '+nativeSession}:{})},
+      body:JSON.stringify(path.startsWith('v1/')?b:{demo:S?.demo,...b})
+    })
+    if(!r.headers.get('Content-Type')?.includes('application/json'))throw Error('offline')
+    v=await r.json()
+  }catch{
+    if(path==='state'){
+      const cached=QubitBuild.snapshot&&!QubitBuild.api ? QubitBuild.snapshot : JSON.parse(localStorage.getItem(cacheKey)||'null')||QubitBuild.snapshot
+      if(cached)return structuredClone(cached)
+    }
+    throw Error('Нет соединения с сервером Qubit. Доступен гостевой режим.')
+  }
+  if(!r.ok)throw Error(v.error||'Ошибка запроса')
+  if(QubitBuild.api&&r.headers.has('X-Qubit-Session'))nativeSession=r.headers.get('X-Qubit-Session')
+  if(path==='logout')nativeSession=''
+  if(path==='state'&&!v.demo){
+    const {events,companies,jobs,day,weights}=v
+    try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,demo:false,cached:day}))}catch{}
+  }
+  return v
+}
+async function load(request) {
+  const snapshot = await call('state')
+  if (request !== undefined && request !== navigationId) return
+  if(!snapshot.jobs)snapshot.jobs=QubitSearch.samples
+  if(S?.user && snapshot.cached){notice('Нет сети. Доступны открытые разделы и черновики.');return}
+  if(S&&(S.user?.login!==snapshot.user?.login||S.demo!==snapshot.demo)){
+    if(S.user&&S.user.login!==snapshot.user?.login)career.clear()
+    stopTurn()
+    memory={}
+    conversationId=crypto.randomUUID()
+  }
+  S = snapshot
+  preferences.paint()
+  if (S.demo) for (const event of S.events) event.title = event.title.replaceAll(' · ', ', ')
+  S.events.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
+}
+const company = (id) => S.companies.find((c) => c.inn === id)
+const topEvent = (e) => e.ids.some((id) => company(id)?.pos <= 10 && company(id).score>0)
+function gate(reg = false) {
+  modal.close()
+  navigationId++
+  agentId++
+  stopTurn()
+  QubitAssistant.cancel()
+  mode = reg ? 'register' : 'login'
+  app.innerHTML =
+    '<div class="gate"><form class="login" id="' +
+    mode +
+    '"><h1>' +
+    (reg ? 'Регистрация' : 'Вход') +
+    '</h1>' +
+    (reg
+      ? '<p>Оставьте логин. Администратор создаст аккаунт и передаст вам данные для входа.</p>'
+      : '') +
+    '<input aria-label="Логин" name="login" autocomplete="username" required placeholder="Логин или почта">' +
+    (reg
+      ? ''
+      : '<input aria-label="Пароль" type="password" autocomplete="current-password" name="password" placeholder="Пароль" required>') +
+    '<div class="err" role="alert"></div>' +
+    submit(reg ? 'Отправить заявку' : 'Войти') +
+    btn(reg ? 'login' : 'register', reg ? 'Уже есть аккаунт? Войти' : 'Регистрация', 'bare') +
+    btn('guest', 'Продолжить без входа', 'bare') +
+    '</form></div>'
+  entry.mount()
+  if (S.cached) {
+    $('.login h1').textContent = 'Qubit'
+    $('.login').querySelectorAll('input,button:not([data-a=guest])').forEach(el => el.remove())
+    $('.login .err').textContent = 'Автономная версия · ' + S.cached
+    $('.login [data-a=guest]').className = 'dark'
+    $('.login [data-a=guest]').textContent = 'Начать'
+  }
+}
+const welcome = entry.play
+function show(next = tab) {
+  modal.close()
+  navigationId++
+  agentId++
+  stopTurn()
+  QubitAssistant.cancel()
+  const changed = tab !== next
+  tab = next
+  const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached])
+  if (!$('header') || app.dataset.identity !== identity) {
+    app.dataset.identity = identity
+    mountShell()
+    preferences.paint()
+  }
+  for (const button of $('header').querySelectorAll('[data-a]')) {
+    if (button.dataset.a !== 'home') button.classList.toggle('dark', button.dataset.a === tab)
+    if (button.dataset.a === tab) button.setAttribute('aria-current', 'page')
+    else button.removeAttribute('aria-current')
+  }
+  $('.hero').hidden = tab !== 'home'
+  const face = $('.hero qubit-agent')
+  if (face.getAttribute('state') === 'thinking') face.setAttribute('state', 'listening')
+  $('#body').replaceChildren()
+  if (career.tabs.includes(tab)) career.render(tab)
+  else if (tab !== 'home') ({ events, companies, work })[tab]()
+  if(changed && !$('div.flight') && !history.state?.qubit && tab!=='home')history.pushState({qubit:true},'')
+  if (changed && !preferences.read().still && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const panel = tab === 'home' ? $('.hero') : $('#body')
+    panel.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 190, easing: 'cubic-bezier(.23,1,.32,1)' })
+  }
+  scrollTo(0, 0)
+}
+function mountShell() {
+  app.innerHTML =
+    (S.cached?'<div class="offline">Автономный режим · Данные на '+esc(S.cached)+'</div>':'')+
+    (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
+    '<header><button class="logo" title="На главную" data-a="home"><img src="' +
+    entry.logo +
+    '" alt="Кубит, на главную"></button><nav>' +
+    btn('jobs', 'Вакансии') +
+    btn('internships', 'Стажировки') +
+    btn('portfolio', 'Портфолио') +
+    btn('practice', 'Практика') +
+    btn('events', 'Мероприятия') +
+    btn('companies', 'Компании') +
+    '</nav><div class="actions">' +
+    btn('settings','Настройки','bare')+
+    (S.user
+      ? btn('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
+      : S.cached ? '' : btn('login', 'Войти')) +
+    '</div></header><div id="body"></div>'
+  home()
+}
+const eventRow = (e) =>
+  '<button class="row" data-a="event:' +
+  e.id +
+  '"><b class="num">' +
+  fmt(e.start).slice(0, 5) +
+  '</b><span>' +
+  esc(e.title) +
+  '<small>' +
+  esc(e.aud) +
+  ', ' +
+  e.start.slice(0, 4) +
+  '</small></span>' +
+  (topEvent(e) ? '<i class="tag">Особо рекомендуем</i>' : '') +
+  '↗</button>'
+const coRow = (c) =>
+  '<button class="row" data-a="co:' +
+  c.inn +
+  '"><b class="num">' +
+  String(c.pos).padStart(2, '0') +
+  '</b><span>' +
+  esc(short(c)) +
+  '<small>' +
+  c.v[0] +
+  ' мероприятий</small></span>' +
+  c.score.toFixed(1) +
+  '</button>'
+function home() {
+  let wave = ''
+  for (let j = 0; j < 39; j++)
+    wave +=
+      '<path d="M -35 ' +
+      (73 + j * 4.8) +
+      ' C 225 ' +
+      (277 - j * 6.6) +
+      ' 290 ' +
+      (65 + j * 7.7) +
+      ' 525 ' +
+      (329 + j * 2.7) +
+      ' M 913 ' +
+      (337 + j * 2) +
+      ' C 1110 ' +
+      (291 - j * 7.6) +
+      ' 1230 ' +
+      (-125 + j * 12.6) +
+      ' 1480 ' +
+      (196 - j * 3.1) +
+      '"/>'
+  $('#body').insertAdjacentHTML('beforebegin',
+    '<section class="hero" aria-label="Кубит"><svg aria-hidden="true" viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="#cacaca" stroke-width=".75">' +
+    wave +
+    '</svg><button class="logo companion" data-a="focusChat" aria-label="Задать вопрос Кубиту"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
+    '<div id="answer" role="log" aria-label="История диалога"></div>' +
+    '<form id="ask" class="ask"><input name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required>' +
+    '<div class="between"><small class="availability">Сейчас доступен локальный поиск</small><button aria-label="Отправить" class="dark">↑</button></div></form>' +
+    (['configured','verified'].includes(S.ai)?'<label class="inlineCheck"><input id="consentAI" type="checkbox">Передавать вопросы и фильтры GigaChat. Не вводите личные данные.</label>':'')+
+    '<div class="line">' +
+    btn('suggest', 'Найти стажировку') +
+    btn('suggest', 'События для студентов') +
+    btn('suggest', 'Как считают рейтинг?') +
+    '</div></section>')
+}
+modal.addEventListener('close', () => {
+  if (!modal.open) QubitAssistant.cancel()
+})
+function pop(title, html) {
+  QubitAssistant.cancel()
+  modal.innerHTML =
+    '<div class="stack"><div class="between"><h2>' +
+    esc(title) +
+    '</h2>' +
+    btn('close', 'Закрыть', 'bare') +
+    '</div>' +
+    html +
+    '<div class="err" role="alert"></div></div>'
+  if (!modal.open) modal.showModal()
+  modal.scrollTop = 0
+}
+const low = (v) => String(v ?? '').toLowerCase().replaceAll('ё', 'е')
+const has = (a, b) => low(a).includes(low(b || '').trim())
+function match(e) {
+  return (
+    ['title', 'no', 'org', 'kind', 'aud', 'desc', 'period'].every((k) => has(e[k], form[k])) &&
+    has([e.no, e.title, e.org, e.desc, e.aud, e.period, e.kind, e.ids, dates(e)], form.q) &&
+    (!form.from || e.end >= form.from) &&
+    (!form.to || e.start <= form.to) &&
+    (!form.top || topEvent(e))
+  )
+}
+function events() {
+  const matching = S.events.filter(match)
+  const past = matching.filter(e => e.end < S.day)
+  const ongoing = matching.filter(e => e.start < S.day && e.end >= S.day)
+  const list = [...past, ...matching.filter(e => e.start === S.day), ...ongoing,
+    ...matching.filter(e => e.start > S.day)]
+  const idx = past.length === list.length ? -1 : past.length
+  const lastEnd = list.reduce((last, e) => (e.end > last ? e.end : last), '')
+  const nearestDay = ongoing.length ? S.day : list[idx]?.start || lastEnd
+  const i = (k, t, ty) => field(k, t, form[k], ty)
+  $('#body').innerHTML =
+    '<main class="stack qb-calendar"><div class="between"><h1>Мероприятия</h1><div class="line">' +
+    btn('list', 'Список', grid ? '' : 'dark') +
+    btn('month', 'Календарь', grid ? 'dark' : '') +
+    '</div></div><form id="filter" class="stack"><div class="filters">' +
+    i('q', 'Поиск по всем полям') +
+    i('from', 'С даты', 'date') +
+    i('to', 'По дату', 'date') +
+    submit('Найти') +
+    '</div><details ' +
+    (form.expanded ? 'open' : '') +
+    '><summary>Все фильтры</summary><div class="split">' +
+    Object.entries({
+      no: 'Номер',
+      title: 'Название',
+      period: 'Сроки из плана',
+      aud: 'Участники',
+      desc: 'Описание',
+      org: 'Ответственные',
+      kind: 'Тип',
+    })
+      .map(([k, t]) => i(k, t))
+      .join('') +
+    '<label>Рекомендации<select name="top"><option value="">Все</option><option value="1" ' +
+    (form.top ? 'selected' : '') +
+    '>Только ТОП-10</option></select></label></div></details><div class="between"><small>Найдено событий, ' +
+    list.length +
+    '</small>' +
+    btn('reset', 'Сбросить фильтры', 'bare') +
+    '</div></form><div id="results"></div></main>'
+  const out = $('#results')
+  if (!grid) {
+    const rows = (arr) => arr.map(eventRow).join('')
+    out.innerHTML =
+      (idx > 0
+        ? '<details><summary>Ранее начавшиеся ' +
+          idx +
+          '</summary>' +
+          rows(list.slice(0, idx)) +
+          '</details>'
+        : '') +
+      rows(list.slice(Math.max(idx, 0))) +
+      (list.length ? '' : '<p>Совпадений нет. Измените период или запрос.</p>')
+  } else {
+    month = month || (nearestDay || S.day).slice(0, 7)
+    let d = new Date(month + '-01'),
+      html =
+        '<div class="between go">' +
+        btn('prev', '←') +
+        '<h2>' +
+        d.toLocaleDateString('ru', { month: 'long', year: 'numeric', timeZone: 'UTC' }) +
+        '</h2>' +
+        btn('next', '→') +
+        '</div><div class="grid">' +
+        ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((x) => '<small>' + x + '</small>').join('') +
+        '<div></div>'.repeat((d.getUTCDay() + 6) % 7)
+    for (
+      let n = 1;
+      n <= new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+      n++
+    ) {
+      const day = month + '-' + String(n).padStart(2, '0'),
+        arr = list.filter((e) => e.start <= day && e.end >= day)
+      html +=
+        '<button class="day ' +
+        (day === nearestDay ? 'active' : arr.length ? '' : 'empty') +
+        '" data-a="day:' +
+        day +
+        '">' +
+        n +
+        '<small>' +
+        (arr.length ? arr.length + ', ' + esc(arr[0].title) : '') +
+        '</small></button>'
+    }
+    out.innerHTML =
+      (list.length
+        ? '<div class="calendar-tools">' + btn('nearest', 'К ближайшему', 'bare') + '</div>'
+        : '<p>Совпадений нет. Измените период или запрос.</p>') +
+      html + '</div>'
+  }
+}
+function companies() {
+  $('#body').innerHTML =
+    '<main class="stack"><div class="between"><h1>Компании региона</h1>' +
+    btn('formula', 'Как считается рейтинг') +
+    '</div><p>' +
+    S.companies.length +
+    ' действующих организаций, Омская область, ' +
+    fmt(S.day) +
+    '</p>' +
+    (S.companies[0]?.score
+      ? ''
+      : '<p class="qb-rank-note">Пока нет учтённых мероприятий: при равных нулевых баллах порядок и первая десятка определены техническим правилом по возрастанию ИНН.</p>') +
+    '<input id="find" placeholder="Название компании или ИНН" aria-label="Найти компанию" value="' +
+    esc(query) +
+    '"><div id="ranking"></div></main>'
+  const paint = () => {
+    $('#ranking').innerHTML =
+      '<div class="scroll"><table><thead><tr><th>Место</th><th>Компания</th><th>События</th><th>За год</th><th>Дни</th><th>Балл</th></tr></thead><tbody>' +
+      S.companies
+        .filter((c) => has(c.name + c.inn + short(c), query))
+        .map(
+          (c) =>
+            '<tr data-a="co:' +
+            c.inn +
+            '"><td class="rank">' +
+            c.pos +
+            '</td><td>' +
+            btn('co:' + c.inn, short(c), 'bare') +
+            ' ' +
+            (c.pos <= 10 ? '<span class="tag">ТОП-10</span>' : '') +
+            '<br><small>ИНН ' +
+            c.inn +
+            '</small></td><td>' +
+            c.v[0] +
+            '</td><td>' +
+            c.v[1] +
+            '</td><td>' +
+            c.v[2] +
+            '</td><td><strong>' +
+            c.score.toFixed(2) +
+            '</strong></td></tr>',
+        )
+        .join('') +
+      '</tbody></table></div>'
+  }
+  $('#find').oninput = (e) => {
+    query = e.target.value
+    paint()
+  }
+  paint()
+}
+function work() {
+  if (!S.user) return show('home')
+  const role = S.user.role
+  let html = ''
+  if (role === 'admin') {
+    html =
+      '<div class="line">' +
+      Object.entries({
+        users: 'Пользователи',
+        registry: 'Реестр',
+        rating: 'Рейтинг',
+        log: 'История',
+      })
+        .map(([k, t]) => btn('sub:' + k, t, sub === k ? 'dark' : ''))
+        .join('') +
+      '</div>'
+    if (sub === 'users')
+      html +=
+        '<div class="split"><div class="stack box"><h2>Учётные записи</h2>' +
+        S.users
+          .map(
+            (u) =>
+              '<div class="between">' + esc(u.login) + '<small>' + roles[u.role] + '</small></div>',
+          )
+          .join('') +
+        '<h3>Заявки на регистрацию</h3>' +
+        (S.requests
+          .map(
+            (v, i) =>
+              '<div class="between">' +
+              btn('request:' + i, v + ' / оформить') +
+              '<button type="button" class="bare" data-drop-request="' +
+              esc(v) +
+              '">Снять</button></div>',
+          )
+          .join('') || '<p>Новых заявок нет</p>') +
+        '</div><form class="stack box" id="create"><h2>Новый пользователь</h2>' +
+        field('login', 'Логин', '', 'text', 'required') +
+        field('password', 'Пароль от 8 символов', '', 'password', 'required minlength="8"') +
+        '<label>Роль<select name="role"><option value="partner">Партнёр</option><option value="moderator">Модератор</option><option value="admin">Администратор</option></select></label>' +
+        submit('Создать аккаунт') +
+        '</form></div>'
+    if (sub === 'registry')
+      html +=
+        '<div class="box stack"><h2>Федеральный реестр</h2><p>Всего строк в файле ' +
+        S.reg.total +
+        '<br>Действуют с префиксом 55 · ' +
+        (S.reg.active55 ?? S.companies.length + S.reg.bad) +
+        '<br>Уникальных корректных ИНН · ' +
+        S.companies.length +
+        '<br>Повторов ИНН · ' +
+        (S.reg.duplicates ?? 0) +
+        '<br>Исключено при проверке · ' +
+        S.reg.bad +
+        '<br>Обновлено ' +
+        new Date(S.reg.time).toLocaleString('ru') +
+        '</p>' +
+        (S.reg.excluded?.length
+          ? '<div class="qb-rank-excluded"><h3>Исключённые записи (без автоисправления)</h3>' +
+            S.reg.excluded
+              .map(
+                (x) =>
+                  '<p><b>' +
+                  esc(x.inn || '—') +
+                  '</b> · ' +
+                  esc(x.name || 'Без названия') +
+                  '<br><small>' +
+                  esc(x.reason) +
+                  '</small></p>',
+              )
+              .join('') +
+            '</div>'
+          : '') +
+        '<p>Замените data/registry.csv в папке приложения. Сервер проверяет файл каждые 30 секунд. Если структура нарушена, остаётся последняя успешная версия.</p>' +
+        (S.warning ? '<div class="qb-rank-warn" role="alert">' + esc(S.warning) + '</div>' : '') +
+        btn('refresh', 'Проверить сейчас', 'dark') +
+        '</div><div class="box stack"><h2>Учебная демонстрация</h2><p>Показывает вымышленные события на базе реестра. Данные событий и веса независимы. Переключение действует для всех пользователей.</p>' +
+        btn('mode', S.demo ? 'Вернуться к исходному плану' : 'Включить учебный режим') +
+        '</div>'
+    if (sub === 'rating')
+      html +=
+        '<form id="weights" class="stack box"><h2>Веса показателей</h2>' +
+        names
+          .map(
+            (n, i) =>
+              '<label>' +
+              n +
+              ', <b>' +
+              S.weights[i] +
+              '%</b><input type="range" min="0" max="100" step="1" value="' +
+              S.weights[i] +
+              '"></label>',
+          )
+          .join('') +
+        '<div class="between"><b id="sum">Сумма 100%</b><div class="line">' +
+        '<button type="button" id="reset-weights">Исходные (15/25/10/15/15/10/10)</button>' +
+        submit('Сохранить и пересчитать') +
+        '</div></div><div id="weight-preview" class="qb-rank-preview"></div></form>'
+    if (sub === 'log') html += S.log.map((x) => '<p>' + esc(x) + '</p>').join('')
+  } else if (role === 'partner') {
+    html =
+      '<div class="box stack"><h2>Загрузка мероприятий</h2><p>CSV в UTF-8 или Windows-1251. Разделитель «;». Даты в формате ГГГГ-ММ-ДД. Несколько ИНН разделите запятыми. Если связи с компанией нет, оставьте inn пустым.</p><div>' +
+      btn('template', 'Скачать шаблон') +
+      '</div><input id="upload" type="file" accept=".csv" aria-label="CSV"><div id="preview" class="stack" aria-live="polite"></div></div><h2>Мои загрузки</h2>' +
+      (S.mine
+        .map(
+          (e) =>
+            '<div class="box">' +
+            esc(e.title) +
+            ', ' +
+            { published: 'Опубликовано', waiting: 'На рассмотрении', rejected: 'Отклонено' }[
+              e.status
+            ] +
+            '<p>' +
+            esc(e.reason) +
+            '</p></div>',
+        )
+        .join('') || '<p>Вы ещё не загружали мероприятия.</p>')
+  } else {
+    html =
+      '<div class="between"><h2>На рассмотрении</h2>' +
+      btn('new', 'Создать мероприятие', 'dark') +
+      '</div>' +
+      (S.queue
+        .filter((e) => e.status === 'waiting')
+        .map((e) => btn('edit:' + e.id, e.title + ', ' + dates(e), 'row'))
+        .join('') || '<p>Очередь пуста</p>') +
+      '<h2>Опубликовано</h2>' +
+      S.events.map((e) => btn('edit:' + e.id, e.title + ', ' + dates(e), 'row')).join('')
+  }
+  $('#body').innerHTML =
+    '<main class="stack"><div class="between"><h1>' +
+    roles[role] +
+    '</h1>' +
+    btn('work', 'Обновить') +
+    '</div>' +
+    html +
+    '</main>'
+  if ($('#weights')) {
+    const defaultWeights = [15, 25, 10, 15, 15, 10, 10]
+    const renderPreview = () => {
+      const inputs = Array.from(document.querySelectorAll('#weights [type=range]'))
+      const vals = inputs.map((x) => {
+        x.previousElementSibling.textContent = x.value + '%'
+        return +x.value
+      })
+      const sum = vals.reduce((a, b) => a + b, 0)
+      const sumEl = $('#sum')
+      sumEl.textContent = 'Сумма ' + sum + '%'
+      sumEl.className = sum === 100 ? '' : 'qb-rank-bad'
+      const box = $('#weight-preview')
+      if (!box) return
+      if (sum !== 100) {
+        box.innerHTML = '<small>Для сохранения сумма семи весов должна быть равна 100%.</small>'
+        return
+      }
+      const maxReal = vals.map((_, i) => Math.max(0, ...S.companies.map((c) => c.v[i])))
+      const sim = S.companies
+        .map((c) => ({
+          ...c,
+          nextScore: +c.v
+            .reduce((s, n, i) => s + (maxReal[i] ? (vals[i] * n) / maxReal[i] : 0), 0)
+            .toFixed(4),
+        }))
+        .sort((a, b) => b.nextScore - a.nextScore || b.v[1] - a.v[1] || a.inn.localeCompare(b.inn))
+        .map((c, i) => ({ ...c, nextPos: i + 1 }))
+      box.innerHTML =
+        '<h3>Сравнение ТОП-10 до сохранения</h3><div class="scroll"><table><thead><tr><th>Место</th><th>Компания</th><th>Было</th><th>Станет</th></tr></thead><tbody>' +
+        sim
+          .slice(0, 10)
+          .map(
+            (c) =>
+              '<tr><td>' +
+              c.pos +
+              ' → <b>' +
+              c.nextPos +
+              '</b></td><td>' +
+              esc(short(c)) +
+              '</td><td>' +
+              c.score.toFixed(2) +
+              '</td><td><b>' +
+              c.nextScore.toFixed(2) +
+              '</b></td></tr>',
+          )
+          .join('') +
+        '</tbody></table></div>'
+    }
+    $('#weights').oninput = renderPreview
+    $('#reset-weights').onclick = () => {
+      document.querySelectorAll('#weights [type=range]').forEach((x, i) => {
+        x.value = String(defaultWeights[i])
+      })
+      renderPreview()
+    }
+    renderPreview()
+  }
+  const input = $('#upload')
+  if (input) {
+    fileText = ''
+    input.onchange = async () => {
+      const p = $('#preview')
+      const file = input.files[0]
+      const current = () => input.isConnected && input.files[0] === file
+      fileText = ''
+      p.textContent = file ? 'Проверяем CSV…' : ''
+      if (!file) return
+      try {
+        if (file.size > 1900000) throw Error('Разделите CSV на файлы размером до 1,9 МБ')
+        const data = await file.arrayBuffer()
+        let text
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(data)
+        } catch {
+          text = new TextDecoder('windows-1251').decode(data)
+        }
+        if (!current()) return
+        const { preview } = await call('preview', { text })
+        if (!current()) return
+        fileText = text
+        p.innerHTML =
+          '<h3>Предпросмотр · ' + preview.length + '</h3>' +
+          preview
+            .map(
+              (x) =>
+                '<div class="stack"><small>Строка ' +
+                esc(x.line) +
+                ' · № ' +
+                esc(x.no) +
+                ' · ' +
+                esc(x.kind) +
+                '</small><b>' +
+                esc(x.title) +
+                '</b><p>' +
+                dates(x) +
+                ', ' +
+                esc(x.org) +
+                (x.ids.length ? ', ИНН ' + esc(x.ids.join(', ')) : '') +
+                '</p><p>' +
+                esc(x.aud) +
+                ', ' +
+                esc(x.desc) +
+                '</p></div>',
+            )
+            .join('') + btn('import', 'Отправить на модерацию', 'dark')
+      } catch (err) {
+        if (current()) p.textContent = err.message
+      }
+    }
+  }
+  if (role === 'admin' && sub === 'users')
+    document.querySelectorAll('[data-drop-request]').forEach((el) => {
+      el.onclick = async () => {
+        const targetLogin = el.dataset.dropRequest
+        if (!confirm('Снять заявку «' + targetLogin + '»? Существующие аккаунты не удаляются.'))
+          return
+        try {
+          await update('drop-request', { login: targetLogin }, 'Заявка снята')
+        } catch (err) {
+          error(err)
+        }
+      }
+    })
+}
+function edit(e = {}) {
+  pop(
+    e.id ? 'Карточка мероприятия' : 'Новое мероприятие',
+    '<form id="edit" class="stack"><input type="hidden" name="id" value="' +
+      (e.id || 0) +
+      '">' +
+      field('title', 'Название', e.title) +
+      '<div class="split">' +
+      field('no', 'Номер', e.no) +
+      field('kind', 'Тип', e.kind) +
+      field('start', 'Начало', e.start, 'date') +
+      field('end', 'Окончание', e.end, 'date') +
+      '</div>' +
+      field('aud', 'Участники через запятую', e.aud) +
+      '<label>Описание<textarea name="desc">' +
+      esc(e.desc) +
+      '</textarea></label>' +
+      field('org', 'Ответственные за реализацию', e.org) +
+      field('inn', 'ИНН из реестра через запятую, если есть', e.ids?.join(',')) +
+      '<div class="line">' +
+      submit(e.status === 'published' ? 'Сохранить изменения' : 'Одобрить и опубликовать') +
+      (e.status === 'waiting' ? btn('reject:' + e.id, 'Отклонить') : '') +
+      '</div></form>',
+  )
+}
+function template() {
+  const c = S.companies[10] || S.companies[0],
+    end = new Date(S.day),
+    start = new Date(+end - 6 * 86400000).toISOString().slice(0, 10)
+  const row = [
+    'Лаборатория данных',
+    start,
+    S.day,
+    'Студенты, Специалисты',
+    'Учебное событие для проверки рейтинга',
+    S.demo ? c.name : 'Учебный центр',
+    S.demo ? c.inn : '',
+    'Интенсив',
+    '801',
+  ]
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        '\ufefftitle;start;end;aud;desc;org;inn;kind;no\r\n' +
+          row.map((x) => '"' + x.replaceAll('"', '""') + '"').join(';'),
+      ],
+      { type: 'text/csv' },
+    ),
+  )
+  a.download = 'Qubit-template.csv'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+function openSection(section) {
+  if (section === 'events') {
+    form = {}
+    month = null
+  }
+  if (section === 'companies') query = ''
+  show(section)
+}
+const destinations = [
+  [/ваканс/, 'jobs'], [/стажиров/, 'internships'], [/портфоли/, 'portfolio'],
+  [/практик/, 'practice'], [/отклик/, 'responses'], [/календар|мероприят|событи/, 'events'],
+  [/рейтинг|компани/, 'companies'],
+]
+let memory={}, conversationId=crypto.randomUUID(), pendingTurn
+const labels={jobs:'Вакансии',internships:'Стажировки',portfolio:'Портфолио',practice:'Практика',responses:'Мои отклики',events:'Мероприятия',companies:'Компании',formula:'Разобрать формулу',more:'Показать ещё',contribution:'Описать личный вклад',settings:'Настройки'}
+function stopTurn(){
+  if(!pendingTurn)return
+  const {requestId,controller}=pendingTurn
+  controller.abort()
+  pendingTurn=null
+  call('v1/assistant/cancel',{requestId}).catch(()=>{})
+}
+function renderResult(r){
+  return '<p>'+esc(r.text)+'</p>'+r.cards.map(c=>{
+    if(c.type==='vacancy'){
+      const x=career.get(c.id)
+      return x?career.row('position:'+x.id,x.title,x.org+' · '+x.skill+' · '+QubitSearch.conditions(x)+' · '+(x.source||'Ваша запись')):''
+    }
+    const e=S.events.find(x=>String(x.id)===c.id)
+    if(c.type==='event'&&e)return eventRow(e)
+    if(c.type==='company'&&company(c.id))return coRow(company(c.id))
+    return ''
+  }).join('')+r.actions.map(a=>{
+    if(a.target==='draft'){
+      const x=memory.last?.[0]
+      return x&&career.get(x.id)?btn('draft:'+x.id,'Подготовить письмо'):''
+    }
+    return Object.hasOwn(labels,a.target)?btn(a.target,labels[a.target]):''
+  }).join('')
+}
+async function ask(q){
+  navigationId++
+  stopTurn()
+  QubitAssistant.cancel()
+  const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent'),t=low(q)
+  if(/начать заново|начнем заново/.test(t)){
+    log.replaceChildren()
+    memory={}
+    conversationId=crypto.randomUUID()
+  }
+  $('.hero').classList.add('chatting')
+  $('#ask input').value=''
+  const turn=document.createElement('article')
+  turn.className='turn'
+  const question='<p class="question">'+esc(q)+'</p>'
+  log.append(turn)
+  if(preferences.command(t)){turn.innerHTML=question;log.scrollTop=turn.offsetTop;return}
+  const prefs=preferences.read()
+  const local=QubitSearch.turn(q,memory,{...S,jobs:career.all(),prefs})
+  turn.innerHTML=question+renderResult(local)
+  log.scrollTop=turn.offsetTop
+  const route=/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&destinations.find(([rx])=>rx.test(t))
+  if(route){
+    if(route[1]==='events')grid=t.includes('календар')
+    openSection(route[1])
+    return
+  }
+  $('#ask input').focus({preventScroll:true})
+  if(S.cached){face.setAttribute('state',local.emotion);return}
+  const waiting=setTimeout(()=>{if(id===agentId&&turn.isConnected)face.setAttribute('state','thinking')},350)
+  let result=local
+  try{
+    if(QubitAssistant.connected){
+      const text=await QubitAssistant.explain(q)
+      if(id!==agentId)return
+      if(text){
+        const note=turn.querySelector('p + p')
+        note.className='note'
+        note.textContent=text
+        result={emotion:'focused'}
+      }
+    }else{
+      const requestId=crypto.randomUUID(),controller=new AbortController()
+      pendingTurn={controller,requestId}
+      const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:!!$('#consentAI')?.checked},AbortSignal.any([controller.signal,AbortSignal.timeout(10500)]))
+      if(id!==agentId||r.requestId!==requestId||!turn.isConnected)return
+      if(!local.cards.some(x=>x.type==='vacancy'&&!S.jobs.some(j=>j.id===x.id))){
+        result=r
+        if(r.cards.length){memory.last=r.cards;memory.type=r.cards[0].type;memory.filters=r.filters}
+        turn.innerHTML=question+renderResult(r)
+      }
+      $('.availability').textContent=r.mode==='ai'?'GigaChat · поиск по каталогу':'Сейчас доступен локальный поиск'
+    }
+  }catch{
+    if(id===agentId&&$('.availability'))$('.availability').textContent='Сейчас доступен локальный поиск'
+  }finally{
+    clearTimeout(waiting)
+    if(id===agentId&&turn.isConnected){pendingTurn=null;face.setAttribute('state',result.emotion)}
+  }
+}
+async function update(action, data = {}, note = 'Сохранено') {
+  await call(action, data)
+  await load()
+  show()
+  notice(note)
+}
+function error(e) {
+  let out = modal.open ? $('dialog .err') : $('.login .err')
+  if (out) out.textContent = e.message
+  else notice(e.message)
+}
+document.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const f = e.target,
+    b = Object.fromEntries(new FormData(f)),
+    button = e.submitter
+  if (button) button.disabled = true
+  try {
+    switch (f.getAttribute('id')) {
+      case 'login':
+        if ($('.login [data-a=guest]:disabled')) break
+        await call('login', b)
+        await load()
+        await welcome()
+        break
+      case 'register':
+        await call('register', b)
+        gate()
+        notice('Заявка передана администратору')
+        break
+      case 'ask':
+        if (b.q.trim()) ask(b.q.trim())
+        break
+      case 'filter':
+        if (b.from && b.to && b.from > b.to) throw Error('Проверьте границы периода')
+        form = { ...b, expanded: $('details').open }
+        month = null
+        show()
+        break
+      case 'edit':
+        await update('edit', { ...b, id: +b.id }, 'Изменения опубликованы')
+        break
+      case 'reject':
+        await update('reject', { ...b, id: +b.id }, 'Заявка отклонена')
+        break
+      case 'weights':
+        await update(
+          'weights',
+          { values: Array.from(f.querySelectorAll('input'), (x) => +x.value) },
+          'Рейтинг пересчитан',
+        )
+        break
+      case 'create':
+        await update('create', b, 'Аккаунт создан')
+        break
+    }
+  } catch (err) {
+    error(err)
+    if (f.getAttribute('id') === 'login') f.elements.password.focus()
+  } finally {
+    if (button) button.disabled = false
+  }
+})
+document.addEventListener('click', async (e) => {
+  const target = e.target.closest('[data-a]')
+  if (!target || target.disabled) return
+  const [a, k] = target.dataset.a.split(':')
+  try {
+    switch (a) {
+      case 'settings': preferences.open();break
+      case 'resetUI': preferences.preview(QubitSettings.normalize());break
+      case 'undoUI': preferences.restore();break
+      case 'memory':preferences.personal();break
+      case 'forget':preferences.forget();break
+      case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
+      case 'focusChat':
+        $('#ask input').focus()
+        if (!preferences.read().still && !matchMedia('(prefers-reduced-motion: reduce)').matches && !target.getAnimations().length)
+          target.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1)' }],
+            { duration: 260, easing: 'ease-out' })
+        break
+      case 'home':
+        navigationId++
+        if (tab !== 'home') show('home')
+        $('#ask input').focus({ preventScroll: true })
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const image = $('header .logo img')
+          if (image.getAnimations().length) break
+          image.animate(
+            ['none', 'rotate(-3deg) scale(1.015)', 'rotate(2deg)', 'rotate(-0.7deg)', 'none']
+              .map(transform => ({ transform, easing: 'ease-in-out' })),
+            720,
+          )
+        }
+        break
+      case 'close':
+        modal.close()
+        break
+      case 'register':
+      case 'login':
+        gate(a === 'register')
+        break
+      case 'guest':
+        if (target.disabled || $('.login .dark:disabled')) return
+        target.disabled = true
+        try {
+          await load()
+          await welcome()
+        } finally {
+          target.disabled = false
+        }
+        break
+      case 'exit':
+        await call('logout')
+        await load()
+        gate()
+        break
+      case 'jobs':
+      case 'internships':
+      case 'portfolio':
+      case 'practice':
+      case 'responses':
+      case 'events':
+      case 'companies':
+      case 'work':
+        notice('')
+        const request = ++navigationId
+        await load(request)
+        if (request === navigationId) openSection(a)
+        break
+      case 'event': {
+        const x = S.events.find((v) => v.id === +k)
+        pop(
+          'Мероприятие',
+          '<small>№ ' +
+            esc(x.no) +
+            ', ' +
+            esc(x.kind) +
+            ', ' +
+            esc(x.source) +
+            '</small><h3>' +
+            esc(x.title) +
+            '</h3>' +
+            (x.period ? '<small>Срок по плану · ' + esc(x.period) + '</small>' : '') +
+            '<b>' +
+            (x.datesEdited ? 'Уточнённые даты · ' : x.period && !/^\d/.test(x.period) ? 'Расчётные даты · ' : '') +
+            dates(x) +
+            '</b>' +
+            '<p>' +
+            esc(x.desc) +
+            '</p><div>Участники<p>' +
+            esc(x.aud) +
+            '</p></div><div>Ответственные<p>' +
+            esc(x.org) +
+            '</p></div>' +
+            x.ids
+              .filter(company)
+              .map((v) => coRow(company(v)))
+              .join('') +
+            (topEvent(x) ? '<div>Особо рекомендуем, организатор в ТОП-10</div>' : '') +
+            (S.user?.role === 'moderator' ? btn('edit:' + k, 'Изменить') : ''),
+        )
+        break
+      }
+      case 'co': {
+        const c = company(k)
+        const maxVals = names.map((_, i) => Math.max(0, ...S.companies.map((z) => z.v[i])))
+        const parts =
+          c.parts ||
+          c.v.map((n, i) => (maxVals[i] ? +((S.weights[i] * n) / maxVals[i]).toFixed(4) : 0))
+        pop(
+          'Место ' + c.pos + ', ' + c.score.toFixed(2) + ' балла',
+          '<h3>' +
+            esc(c.name) +
+            '</h3><p>ИНН ' +
+            k +
+            ', Действует, ' +
+            esc(c.date) +
+            '</p><div class="qb-rank-parts">' +
+            names
+              .map(
+                (n, i) =>
+                  '<div class="between"><span>' +
+                  n +
+                  '<br><small>' +
+                  c.v[i] +
+                  ' из ' +
+                  maxVals[i] +
+                  ', вес ' +
+                  S.weights[i] +
+                  '%</small></span><b>+' +
+                  parts[i].toFixed(2) +
+                  ' б.</b></div>',
+              )
+              .join('') +
+            '<div class="between qb-rank-total"><span>Итого (сумма 7 вкладов)</span><b>' +
+            c.score.toFixed(2) +
+            ' б.</b></div></div>' +
+            btn('formula', 'Формула рейтинга') +
+            '<h3>Мероприятия</h3>' +
+            (S.events
+              .filter((x) => x.ids.includes(k))
+              .map(eventRow)
+              .join('') || '<p>Пока нет опубликованных событий.</p>'),
+        )
+        break
+      }
+      case 'formula':
+        pop(
+          'Расчёт рейтинга',
+          '<p>Каждый показатель делим на максимум среди действующих компаний и умножаем на вес. Если максимум равен нулю, вклад равен нулю. Складываем семь результатов. Пример: 2 события при максимуме 4 и весе 15% дают 15 × 2 / 4 = 7,50 балла.</p>' +
+            names
+              .map(
+                (n, i) =>
+                  '<div class="between">' +
+                  n +
+                  '<b>' +
+                  S.weights[i] +
+                  '%, максимум ' +
+                  Math.max(0, ...S.companies.map((c) => c.v[i])) +
+                  '</b></div>',
+              )
+              .join('') +
+            '<p>Учитываем опубликованные события до сегодняшнего дня включительно. Дни считаются включительно. За год берём пересечения с последними 12 месяцами, включая дни на границах. При равенстве выше компания с большим числом событий за год, затем с меньшим ИНН.</p>',
+        )
+        break
+      case 'day': {
+        const selected = S.events.filter((v) => match(v) && v.start <= k && v.end >= k)
+        pop(
+          fmt(k),
+          selected.length
+            ? '<small>Найдено событий · ' + selected.length + '</small>' + selected.map(eventRow).join('')
+            : '<p>Нет мероприятий.</p>',
+        )
+        break
+      }
+      case 'list':
+      case 'month':
+        grid = a === 'month'
+        show()
+        break
+      case 'nearest':
+        month = null
+        events()
+        $('[data-a="nearest"]').focus()
+        break
+      case 'next':
+      case 'prev': {
+        let d = new Date(month + '-01')
+        d.setUTCMonth(d.getUTCMonth() + (a === 'next' ? 1 : -1))
+        month = d.toISOString().slice(0, 7)
+        events()
+        break
+      }
+      case 'reset':
+        form = {}
+        month = null
+        show()
+        break
+      case 'new':
+        edit()
+        break
+      case 'edit':
+        edit([...S.events, ...S.queue].find((v) => v.id === +k))
+        break
+      case 'reject':
+        pop(
+          'Отклонить заявку',
+          '<form class="stack" id="reject"><input type="hidden" name="id" value="' +
+            k +
+            '">' +
+            field('reason', 'Причина', '', 'text', 'required') +
+            submit('Отклонить') +
+            '</form>',
+        )
+        break
+      case 'sub':
+        notice('')
+        sub = k
+        show()
+        break
+      case 'request':
+        $('#create [name=login]').value = S.requests[k]
+        $('#create [name=password]').focus()
+        break
+      case 'mode':
+        await update('mode', {}, 'Режим изменён')
+        break
+      case 'refresh':
+        S = await call('refresh')
+        show()
+        break
+      case 'template':
+        template()
+        break
+      case 'import':
+        target.disabled = true
+        try {
+          await update('import', { text: fileText }, 'Отправлено на модерацию')
+        } finally {
+          target.disabled = false
+        }
+        break
+      case 'contribution': career.workForm({project:'Командный интернет-магазин',contribution:'Реализовал поиск по каталогу.'}); break
+      case 'more': ask('Покажи остальные'); break
+      case 'suggest':
+        ask(target.textContent)
+        break
+    }
+  } catch (err) {
+    error(err)
+  }
+})
+function goBack(){
+ if(modal.open)modal.close()
+ else if($('header')&&tab!=='home')show('home')
+}
+addEventListener('popstate',goBack)
+window.Capacitor?.Plugins.App?.addListener('backButton',()=>{if(tab==='home'&&!modal.open)window.Capacitor.Plugins.App.minimizeApp();else goBack()})
+addEventListener('DOMContentLoaded',()=>load()
+  .then(() => (S.user ? show(preferences.read().start) : gate()))
+  .catch(error))
+
+if(!QubitBuild.native&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+addEventListener('offline',()=>notice('Нет сети. Доступны локальные данные.'))
+addEventListener('online',()=>notice('Сеть восстановлена. Откройте раздел для обновления.'))
