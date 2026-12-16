@@ -33,7 +33,11 @@ export function createProvider(env=process.env,request=fetch){
       })
       if(r.status===401&&!i){if(token===current)token=null;continue}
       if(!r.ok)throw Error('http-'+r.status)
-      const data=await r.json(), call=data.choices?.[0]?.message?.function_call
+      const data=await r.json()
+      const raw=data.choices?.[0]?.message?.function_call
+      if(!raw || typeof raw!=='object' || Array.isArray(raw)) throw Error('invalid-tool')
+      const {id, ...call}=raw
+      if(id!==undefined && (typeof id!=='string'||id.length>128))throw Error('invalid-tool')
       if(!valid(call))throw Error('invalid-tool')
       success=true
       return {call,model:AI_MODEL,tokens:Number(data.usage?.total_tokens)||null}

@@ -16,7 +16,7 @@
     "test:api": "node --test apps/api/test/*.test.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "catalog:import": "node --env-file-if-exists=.env apps/api/src/catalog/import-cli.ts",
-    "qubit": "node --env-file-if-exists=.env apps/module-d/server.mjs",
+    "qubit": "node --env-file-if-exists=.env scripts/start-qubit.mjs",
     "test:qubit": "node --test apps/module-d/test.mjs apps/module-d/*.test.mjs",
     "test:ui": "node scripts/check-module-d-journey.mjs && node scripts/assistant-browser.mjs && node scripts/check-roles.mjs",
     "test:live": "node --env-file-if-exists=.env scripts/live.mjs",

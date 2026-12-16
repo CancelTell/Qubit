@@ -32,3 +32,12 @@ test('Защита от повтора, чужой роли и лишних по
  assert.match(lookup('Как импортировать CSV?').text,/csv.md/)
  assert.equal(lookup('секрет'),null)
 })
+test('Служебный id GigaChat не попадает в команду, лишние аргументы запрещены', async () => {
+  const call = { id: crypto.randomUUID(), name: 'searchVacancies', arguments: { skill: 'SQL' } }
+  const provider = createProvider(config, async url => url.includes('oauth')
+    ? Response.json({ access_token: 'fixture', expires_at: Date.now() + 120000 })
+    : Response.json({ choices: [{ message: { function_call: call } }] }))
+  assert.deepEqual((await provider.plan('SQL')).call, {name: call.name, arguments: call.arguments})
+  call.arguments.role = 'admin'
+  await assert.rejects(provider.plan('SQL'), /invalid-tool/)
+})
