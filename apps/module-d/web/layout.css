@@ -353,8 +353,8 @@ header .actions { grid-column:3 }
 .short-label {display:none}
 .career article.box {container:career-card / inline-size}
 @media (max-width:480px) {
-  :is(.career [data-a=manual],#practiceShortcut,dialog .example-links) .wide-label {display:none}
-  :is(.career [data-a=manual],#practiceShortcut,dialog .example-links) .short-label {display:inline}
+  :is(#practiceShortcut,dialog .example-links) .wide-label {display:none}
+  :is(#practiceShortcut,dialog .example-links) .short-label {display:inline}
 }
 @container career-card (max-width:415px) {
   .line .wide-label {display:none}
@@ -557,4 +557,67 @@ dialog:has(#job-filters) {width:min(460px,calc(100vw - 32px))}
 @container (max-width:288px) {
   .chat-tools .job-filter-button, .chat-tools .chat-switch {padding-inline:6px; gap:4px}
   .chat-tools button[data-a=aiInfo] {font-size:11px; flex:0 1 auto}
+}
+
+/* Keep the source switch and personal actions on the same row above the search. */
+.catalog-actions, .catalog-sources, .catalog-tools {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.catalog-actions {container:catalog / inline-size; justify-content:space-between}
+.catalog-tools {margin-left:auto}
+.catalog-sources {gap:2px; padding:4px; background:var(--soft); border-radius:17px}
+.catalog-actions button {
+  white-space:nowrap;
+  flex:none;
+  font-size:clamp(14px,1.08vw,16px);
+  height:44px;
+  padding:0 15px;
+}
+.catalog-sources button {border-radius:13px; border:0; box-shadow:none}
+.catalog-sources button:not(.dark) {background:transparent}
+.catalog-sources button:not(.dark):hover {background:var(--surface)}
+.career:has(.catalog-actions) > .between {flex-wrap:nowrap}
+.career:has(.catalog-actions) > .between .line {flex:none; padding:0 2px}
+.career .between .line button.catalog-refresh[data-a] {
+  display:grid;
+  place-items:center;
+  padding:0;
+  width:46px;
+  height:46px;
+  min-height:46px;
+  border-radius:50%;
+}
+#syncStatus {font-size:13px; color:var(--muted)}
+@media (prefers-reduced-motion:no-preference) {
+  .catalog-refresh[aria-busy=true] svg {animation:catalog-spin 1s linear infinite}
+}
+@keyframes catalog-spin {to {transform:rotate(360deg)}}
+@container catalog (max-width:885px) {
+  .catalog-actions button {font-size:14px; padding-inline:11px}
+  .catalog-actions .wide-label {display:none}
+  .catalog-actions .short-label {display:inline}
+}
+@container catalog (max-width:560px) {
+  .catalog-tools {gap:5px}
+  .catalog-tools button {border-radius:50%; width:44px; padding:0}
+  .catalog-tools button .short-label {display:none}
+  .catalog-tools .action-icon {width:19px; height:19px}
+  .catalog-sources button {height:40px}
+}
+@container catalog (max-width:350px) {
+  .catalog-sources {padding:3px}
+  .catalog-sources button {font-size:12px; padding-inline:6px}
+  .catalog-tools button {width:40px; height:40px}
+}
+@media (max-width:660px) {
+  #syncStatus {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  .career:has(.catalog-actions) > .between h1 {font-size:clamp(32px,10vw,50px)}
+  .career .between .line button.catalog-refresh[data-a] {width:42px; height:42px; min-height:42px}
+}
+
+@media (max-width:415px) {
+  #jobSearch::placeholder {font-size:min(1em,4.7vw)}
 }

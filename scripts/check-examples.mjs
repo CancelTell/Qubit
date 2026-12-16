@@ -60,6 +60,7 @@ try {
       if (
         req.method() === 'POST' &&
         req.url().includes('/api/') &&
+        !(req.url().endsWith('/v1/internships') && req.postDataJSON().refresh===false) &&
         !/\/api\/(state|v1\/sql)$/.test(req.url())
       )
         errors.push(req.url())
@@ -80,9 +81,10 @@ try {
     const showExamples = async (section) => {
       await click(section, 'header nav ')
       await page.waitForSelector('header nav [data-a="' + section + '"][aria-current=page]')
-      await page.waitForSelector('#position h2')
+      await page.waitForSelector('.catalog-actions')
       if (await page.locator('[data-a="source:examples"]:not(.dark)').count())
         await click('source:examples')
+      await page.waitForSelector('#position .role-brief')
       await page.waitForSelector('#position .role-brief')
       assert.equal(await page.locator('#options .choice').count(), 6)
       assert.equal(await page.locator('#position a').count(), 0)

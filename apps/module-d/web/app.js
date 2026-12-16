@@ -69,6 +69,10 @@ function notice(t) {
 }
 let nativeSession=''
 const cacheKey='qubit-public-v1/'+QubitBuild.api
+function cachePublicState(v){
+  const {events,companies,jobs,day,weights,projection,learning,jobSync}=v
+  try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,projection,learning,jobSync:jobSync&&{...jobSync,running:false},demo:false,cached:day}))}catch{}
+}
 async function call(path,b={},signal){
   let r,v
   try{
@@ -91,10 +95,7 @@ async function call(path,b={},signal){
   if(!r.ok)throw Object.assign(Error(v.error||'Ошибка запроса'),{status:r.status})
   if(QubitBuild.api&&r.headers.has('X-Qubit-Session'))nativeSession=r.headers.get('X-Qubit-Session')
   if(path==='logout')nativeSession=''
-  if(path==='state'&&!v.demo){
-    const {events,companies,jobs,day,weights,projection,learning}=v
-    try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,projection,learning,demo:false,cached:day}))}catch{}
-  }
+  if(path==='state'&&!v.demo)cachePublicState(v)
   return v
 }
 async function load(request) {

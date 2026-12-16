@@ -17,7 +17,7 @@ files = [
     "deploy/cubit.service", "deploy/cubit-ai.service", "deploy/cubit.conf", "deploy/update.sh",
     *["apps/module-d/" + name for name in (
         "web", "data/registry.csv", "data/plan.json", "system-v1.txt",
-        "catalog.mjs", "examples.mjs", "knowledge.mjs", "logic.mjs", "practice.mjs",
+        "catalog.mjs", "internships.mjs", "examples.mjs", "knowledge.mjs", "logic.mjs", "practice.mjs",
         "materials.mjs", "retrieval.mjs", "provider.mjs", "codex-worker.mjs", "server.mjs", "turn.mjs", "licenses.txt",
     )],
 ]

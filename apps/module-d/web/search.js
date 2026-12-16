@@ -16,6 +16,6 @@ globalThis.QubitSearch = (()=>{
       .map(({type,id})=>({type,id})):[]
     return {type:input.type,filters,last,offset:Number.isInteger(input.offset)&&input.offset>=0&&input.offset<=3000?input.offset:0}
   }
-  function conditions(x,includePay=true){return [x.format,x.hours?x.hours+' ч/нед.':'график не указан',...(includePay&&x.example&&x.pay?[x.pay.toLocaleString('ru-RU')+' ₽/мес. до вычета налогов']:[]),x.experience==null?'стаж не указан':x.experience?'стаж от '+x.experience+' г.':'без опыта'].join(' · ')}
+  function conditions(x,includePay=true){return [x.format==='Не указан'?'Формат не указан':x.format,x.hours?x.hours+' ч/нед.':x.schedule||'график не указан',...(includePay&&x.salary?[x.salary]:[]),...(includePay&&x.example&&x.pay?[x.pay.toLocaleString('ru-RU')+' ₽/мес. до вычета налогов']:[]),x.experience==null?'стаж не указан':x.experience?'стаж от '+x.experience+' г.':'без опыта'].join(' · ')}
   return {fields,conditions,context}
 })()

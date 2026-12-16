@@ -23,7 +23,7 @@ globalThis.QubitSettings=(()=>{
    return {...context,filters:values,offset:0}
  }
  function matches(job,{skill,region,hours}){
-   return (!skill || job.skill?.toLowerCase()===skill.toLowerCase()) &&
+   return (!skill || [job.skill,...(job.skills||[])].some(value=>value?.toLowerCase()===skill.toLowerCase())) &&
      (!region || job.region?.toLowerCase().includes(region.toLowerCase())) &&
      (!hours || (job.hours!=null && job.hours<=hours))
  }

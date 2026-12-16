@@ -32,3 +32,20 @@ test('Региональная выгрузка исключает повтор�
   await syncJobs(false, reply, target)
   assert.equal(JSON.parse(readFileSync(target))[0].section, 'jobs')
 })
+
+test('При поиске стажировок читаются все страницы омской выдачи, включая последнюю', async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'qubit-pages-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const seen=[]
+  const request=async url=>{
+    if(url.searchParams.get('text')!=='стажёр')return Response.json({meta:{total:0},results:{}})
+    const page=Number(url.searchParams.get('offset'))
+    seen.push(page)
+    const vacancy={id:String(page),company:{name:'Центр'},'job-name':'Стажёр SQL '+page,
+      region:{region_code:'5500000000000',name:'Омская область'},vac_url:'https://trudvsem.ru/vacancy/'+page}
+    return Response.json({meta:{limit:1,total:2},results:{vacancies:[{vacancy}]}})
+  }
+  const jobs=await syncJobs(false,request,join(dir,'jobs.json'))
+  assert.deepEqual(seen,[0,1])
+  assert.equal(jobs.length,2)
+})

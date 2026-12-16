@@ -73,7 +73,7 @@ export function find(message,m,s){
     if(/аналитик|разработ/.test(t))f.direction=t.match(/аналитик|разработ/)[0]
     if(/омск/.test(t))f.region='омск'
     rows=rows.filter(x=>{
-      if(f.section&&x.section!==f.section||f.skill&&lower(x.skill)!==lower(f.skill)||f.direction&&!lower(x.title).includes(f.direction)
+      if(f.section&&x.section!==f.section||f.skill&&![x.skill,...(x.skills||[])].some(v=>lower(v)===lower(f.skill))||f.direction&&!lower(x.title).includes(f.direction)
         ||f.region&&!lower(x.region).includes(f.region)||f.format&&x.format!==f.format||f.noHybrid&&!['Удалённо','В офисе'].includes(x.format))return false
       if(f.hours!=null&&x.hours==null||f.noExperience&&x.experience==null){unknown++;return false}
       return !(x.hours>f.hours||f.noExperience&&x.experience>0)

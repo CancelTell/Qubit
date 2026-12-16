@@ -44,6 +44,71 @@ const career = (() => {
     search = '',
     format = ''
   let priorSection, useExamples=false, linked
+  let syncing
+  function syncLabel(){
+    const {failed,checkedAt,running}=S.jobSync
+    if(running||syncing===S)return 'Обновляем…'
+    if(failed.length)return 'Часть источников недоступна'
+    return checkedAt?'Проверено '+new Date(checkedAt).toLocaleString('ru-RU',{
+      day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Проверить источники'
+  }
+  async function updateInternships(manual){
+    const snapshot=S
+    if(syncing===snapshot)return
+    syncing=snapshot
+    const previous=snapshot.jobSync.checkedAt
+    const button=$('[data-a=syncInternships]')
+    button.disabled=true
+    button.setAttribute('aria-busy','true')
+    $('#syncStatus').textContent=syncLabel()
+    let message,updated=false
+    try{
+      for(let attempt=0;attempt<32;attempt++){
+        const data=await call('v1/internships',{refresh:manual&&attempt===0})
+        if(snapshot!==S)return
+        if(!Array.isArray(data.jobs)||!data.jobSync)throw Error()
+        if(!data.jobSync.running){
+          snapshot.jobs=data.jobs
+          snapshot.jobSync=data.jobSync
+          cachePublicState(snapshot)
+          updated=true
+          const {failed,checkedAt}=data.jobSync
+          if(failed.length)message='Не удалось обновить '+failed.join(', ')+'. Сохранены доступные объявления.'
+          else if(manual)message=previous===checkedAt?'Показана последняя подборка. Новая проверка доступна через две минуты после предыдущей.':'Стажировки обновлены'
+          break
+        }
+        await new Promise(resolve=>setTimeout(resolve,attempt<3?850:2200))
+      }
+      if(!updated)throw Error()
+    }catch{
+      message='Не удалось обновить стажировки. Попробуйте ещё раз позже.'
+      snapshot.jobSync.running=false
+    }finally{
+      if(syncing===snapshot)syncing=undefined
+      if(snapshot===S&&tab==='internships'){
+        const active=document.activeElement, input=$('#jobSearch')
+        const top=$('#options')?.scrollTop||0
+        const range=active===input?[input.selectionStart,input.selectionEnd]:null
+        if(updated){
+          positions('internships')
+          $('#options').scrollTop=top
+          if(range){
+            $('#jobSearch').focus({preventScroll:true})
+            $('#jobSearch').setSelectionRange(...range)
+          }else if(manual&&!modal.open&&document.activeElement===document.body){
+            $('[data-a=syncInternships]').focus({preventScroll:true})
+          }
+          QubitMotion.appear($('#options'),3)
+        }else{
+          const retry=$('[data-a=syncInternships]')
+          retry.disabled=false
+          retry.removeAttribute('aria-busy')
+          $('#syncStatus').textContent=syncLabel()
+        }
+        if(message)notice(message)
+      }
+    }
+  }
   function positions(section) {
     if (section !== priorSection) {search = '';format = '';priorSection = section;useExamples=false}
     const base=all().filter(j=>j.section===section)
@@ -52,31 +117,47 @@ const career = (() => {
     for(const j of learning.jobs().filter(j=>j.section===section)){
       if(!examples.some(x=>x.team===j.team))examples.push(j)
     }
-    const training=examples.length>0&&(!actual.length||useExamples)
+    const live=section==='internships'&&S.jobSync
+    const training=examples.length>0&&(useExamples||(!actual.length&&!live))
     const list=training?examples:actual
     const rules=QubitSettings.filters(preferences.read())
-    const sources=actual.length&&examples.length?'<div class="line rank-switch">'+
-      btn('source:actual','Объявления · '+actual.length,training?'':'dark')+
-      btn('source:examples','Учебные примеры · '+examples.length,training?'dark':'')+'</div>':''
+    const sources=(actual.length||live)&&examples.length?'<div class="catalog-sources" role="group" aria-label="Источник позиций">'+
+      btn('source:actual','Объявления · '+actual.length,training?'':'dark',null,'Объявления')+
+      btn('source:examples','Учебные примеры · '+examples.length,training?'dark':'',null,'Примеры')+'</div>':''
+    const spinner=live&&(S.jobSync.running||syncing===S)
+    const update=live?'<small id="syncStatus" role="status">'+esc(syncLabel())+'</small>'+
+      '<button class="catalog-refresh" data-a="syncInternships" type="button" aria-label="Обновить стажировки" title="Обновить стажировки"'+
+      (spinner?' disabled aria-busy="true"':'')+'>'+QubitIcons.svg('rotate',20)+'</button>':''
     wrap(
       section === 'jobs' ? 'Вакансии' : 'Стажировки',
-      btn('manual', 'Ввести требования вручную', '', 'draw', 'Ввести вручную') + btn('responses', 'Мои отклики'),
-      sources+(training?'<p class="sample-note">Учебные примеры. Компании и условия вымышлены. Можно разобрать отбор, выполнить практику и сохранить черновик без отправки.</p>':'')+
-      '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
+      update,
+      '<div class="catalog-actions">'+sources+'<div class="catalog-tools">'+
+      btn('manual','Ввести требования вручную','','draw','Ввести вручную')+
+      btn('responses','Мои отклики','','mail','Отклики')+'</div></div>'+
+      (training?'<p class="sample-note">Учебные примеры. Компании и условия вымышлены. Можно разобрать отбор, выполнить практику и сохранить черновик без отправки.</p>':'')+
+      '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, навык, компания" value="' +
         esc(search) +
         '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select>'+preferences.filterButton()+'</div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
     )
-    document.querySelectorAll('[data-a^="source:"]').forEach(button=>button.onclick=()=>{
-      useExamples=button.dataset.a==='source:examples'
-      search=format=''
-      current=undefined
-      QubitMotion.swap(()=>positions(section))
+    if(live){
+      $('[data-a=syncInternships]').onclick=()=>updateInternships(true)
+      if(S.jobSync.running)void updateInternships(false)
+    }
+    document.querySelectorAll('.catalog-sources button').forEach(button=>{
+      button.setAttribute('aria-pressed',String(button.classList.contains('dark')))
+      button.onclick=()=>{
+        if(button.classList.contains('dark'))return
+        useExamples=button.dataset.a==='source:examples'
+        search=format=''
+        current=undefined
+        QubitMotion.swap(()=>positions(section))
+      }
     })
     const draw = () => {
       const items = list.filter(
         (j) =>
           QubitSettings.matches(j,rules) &&
-          has([j.title, j.org, j.skill, j.nice, j.desc, j.schedule, j.result, j.screening], search.trim()) &&
+          has([j.title, j.org, j.skill, j.nice, j.desc, j.schedule, j.result, j.screening, j.region, j.source], search.trim()) &&
           (!format || j.format === format),
       )
       const team = training && get(current)?.team
@@ -97,15 +178,16 @@ const career = (() => {
               ', '+esc(x.region||'Ваш регион')+' · '+esc(x.source||'Ваша запись')+'</small><h3>' +
               esc(x.title) +
               '</h3><small>' +
-              esc(x.format) +
+              esc(x.format==='Не указан'?'Формат не указан':x.format) +
               ', ' +
               esc(x.skill) +
               (x.hours?' · '+esc(x.hours)+' ч/нед.':'')+
-              (x.example&&x.pay?'</small><strong class="role-pay">'+esc(x.pay.toLocaleString('ru-RU'))+' ₽/мес.</strong>':'</small>')+
+              (x.salary?'</small><strong class="role-pay">'+esc(x.salary)+'</strong>':
+              x.example&&x.pay?'</small><strong class="role-pay">'+esc(x.pay.toLocaleString('ru-RU'))+' ₽/мес.</strong>':'</small>')+
               '</button>',
           )
           .join('') || (list.length ? '<p>Подходящих позиций нет. Измените условия поиска.</p>' + btn('clearFilters','Сбросить фильтры') :
-            '<p>'+(section==='internships'?'Стажировок пока нет.':'Вакансий пока нет.')+' Можно добавить требования и ссылку на объявление вручную.</p>'+
+            '<p>'+(spinner?'Загружаем стажировки…':(section==='internships'?'Стажировок пока нет.':'Вакансий пока нет.')+' Можно добавить требования и ссылку на объявление вручную.')+'</p>'+
             (section==='internships'?btn('jobs','Посмотреть вакансии'):''))
       const reset=$('[data-a=clearFilters]')
       if(reset)reset.onclick=()=>{
@@ -123,14 +205,15 @@ const career = (() => {
         '<article class="box stack"><small>' +
         (direct?'Открыто вне выбранных фильтров<br>':'')+esc(j.org) +
         ', ' +
-        esc(j.source||'Ваша запись')+' · '+esc(QubitSearch.conditions(j,false))+(j.published?'<br>Публикация '+esc(j.published)+' · Проверено '+esc(j.checked):'') +
+        esc(j.source||'Ваша запись')+(j.region&&j.region!==j.format?' · '+esc(j.region):'')+' · '+esc(QubitSearch.conditions(j,false))+
+        (j.checked?'<br>'+(/^\d{4}-\d{2}-\d{2}$/.test(j.published)?'Публикация '+esc(fmt(j.published))+' · ':'')+'Проверено '+esc(fmt(j.checked)):'') +
         '</small><h2>' +
         esc(j.title) +
-        '</h2><p>' +
+        '</h2>'+(j.salary?'<strong>'+esc(j.salary)+'</strong>':'')+'<p>' +
         esc(j.desc) +
         '</p>'+learning.jobDetails(j)+'<div class="between"><strong>' +
         esc(j.skill) +
-        '</strong><small>' + (j.source==='Работа России'?'По тексту вакансии':'Обязательно') + '</small></div>' +
+        '</strong><small>' + (j.source&&!j.example?'По тексту объявления':'Обязательно') + '</small></div>' +
         (j.nice
           ? '<div class="between"><strong>' +
             esc(j.nice) +

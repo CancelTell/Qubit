@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {fromHabr,fromYandex} from './internships.mjs'
 import {learningSet} from './examples.mjs'
 import {today} from './logic.mjs'
 import {pathToFileURL} from 'node:url'
@@ -39,7 +40,7 @@ export function merge(previous,rows,fixture=false){
  const items=[...index.values()]
  return {items,errors,duplicates,processed:seen.size}
 }
-export async function syncJobs(fixture=false,request=fetch,target=file){
+export async function regionalJobs(fixture=false,request=fetch){
   let rows=[]
   if(fixture){
     if(process.env.QUBIT_MODE==='production')throw Error('Рабочая база')
@@ -47,27 +48,86 @@ export async function syncJobs(fixture=false,request=fetch,target=file){
   }else{
     for(const text of ['SQL','программист','тестировщик','стажер','стажёр','стажировка']){
       const url=new URL('https://opendata.trudvsem.ru/api/v1/vacancies/region/5500000000000')
-      url.search=new URLSearchParams({text,limit:100})
-      const r=await request(url,{signal:AbortSignal.timeout(45000),redirect:'error'})
-      if(!r.ok)throw Error('Источник недоступен')
-      const data=await r.json()
-      const batch=data.results?.vacancies
-      if(!Array.isArray(batch)&&data.meta?.total!==0)throw Error('Неверный формат')
-      for(const row of batch||[]){
-        const v=row.vacancy
-        if(v?.region?.region_code!=='5500000000000')continue
-        if(!/программ|разработ|информационн.{1,4} технолог|тестиров|системн.{1,4} админ|аналитик|\bIT\b|\bSQL\b|\bPython\b|\bJavaScript\b/i.test([v['job-name'],v.category?.specialisation,v.requirements].join(' ')))continue
-        rows.push(row)
+      for(let offset=0;;offset++){
+        url.search=new URLSearchParams({text,limit:100,offset})
+        const r=await request(url,{signal:AbortSignal.timeout(45000),redirect:'error'})
+        if(!r.ok)throw Error('Источник недоступен')
+        const data=await r.json()
+        const batch=data.results?.vacancies
+        const total=data.meta?.total, limit=data.meta?.limit??100
+        if(!Array.isArray(batch)&&total!==0)throw Error('Неверный формат')
+        for(const row of batch||[]){
+          const v=row.vacancy
+          if(v?.region?.region_code!=='5500000000000')continue
+          if(!/программ|разработ|информационн.{1,4} технолог|тестиров|системн.{1,4} админ|аналитик|\bIT\b|\bSQL\b|\bPython\b|\bJavaScript\b/i.test([v['job-name'],v.category?.specialisation,v.requirements].join(' ')))continue
+          rows.push(row)
+        }
+        if(total==null || (offset+1)*limit>=total)break
+        if(!batch?.length || !Number.isInteger(limit) || limit<1 || offset>=99)throw Error('Неполная выдача')
       }
     }
   }
   const {items,...report}=merge([],rows,fixture)
   if(report.errors.length||!items.length)throw Error('Неполная выгрузка. Сохранена предыдущая версия')
+  return items.filter(j=>!j.archived)
+}
+export function writeCatalog(target,items){
   const tmp=target instanceof URL?new URL('catalog.tmp',target):target+'.tmp'
   fs.writeFileSync(tmp,JSON.stringify(items))
   fs.renameSync(tmp,target)
-  console.log('Каталог обновлён',report,'Вакансии и стажировки',items.length)
+}
+export async function syncJobs(fixture=false,request=fetch,target=file){
+  const items=await regionalJobs(fixture,request)
+  writeCatalog(target,items)
   return items
 }
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
-  await syncJobs(process.argv.includes('--fixture'))
+const providers={'Работа России':()=>regionalJobs(), 'Хабр Карьера':fromHabr, 'Young&&Yandex':fromYandex}
+export function createCatalog({target=file,now=Date.now,sources=providers,publicOnly=true}={}){
+  let items=[]
+  try{
+    const rows=JSON.parse(fs.readFileSync(target,'utf8'))
+    items=rows.filter(j=>!j.archived && (!publicOnly||Object.hasOwn(sources,j.source)))
+  }catch(err){
+    if(err.code!=='ENOENT')console.warn('Каталог не прочитан')
+  }
+  let checkedAt=null,revision=0
+  const pending=new Map(), started=new Map(),failed=new Set()
+  const regional='Работа России'
+  const status=()=>({running:[...pending.keys()].some(k=>k!==regional),checkedAt,failed:[...failed],revision})
+  const rank=j=>/омск/i.test(j.region)?0:j.format==='Удалённо'?1:2
+  function refresh(manual=false){
+    const tasks=Object.entries(sources).map(([name,read])=>{
+      // The regional API is shared with vacancies and runs on its own daily schedule.
+      if(manual&&name===regional)return
+      if(pending.has(name))return pending.get(name)
+      if(now()-(started.get(name)??-Infinity)<120000)return
+      started.set(name,now())
+      const task=Promise.resolve().then(()=>read()).then(batch=>{
+        const combined=[...items.filter(j=>j.source!==name),...batch]
+        const next=[...new Map(combined.map(j=>[j.id,j])).values()]
+        next.sort((a,b)=>rank(a)-rank(b)||(b.published||'').localeCompare(a.published||'')||a.id.localeCompare(b.id))
+        writeCatalog(target,next)
+        items=next
+        if(name!==regional)checkedAt=new Date(now()).toISOString()
+        failed.delete(name)
+        revision++
+      }).catch(()=>{
+        failed.add(name)
+        console.warn('Не обновлён источник',name)
+      }).finally(()=>pending.delete(name))
+      pending.set(name,task)
+      return task
+    })
+    return Promise.all(tasks)
+  }
+  return {items:()=>items,refresh,status}
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  if(process.argv.includes('--fixture'))await syncJobs(true)
+  else{
+    const catalog=createCatalog()
+    await catalog.refresh()
+    console.log('Вакансии и стажировки',catalog.items().length,catalog.status())
+    if(catalog.status().failed.length)process.exitCode=1
+  }
+}

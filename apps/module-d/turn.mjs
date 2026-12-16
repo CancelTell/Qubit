@@ -23,8 +23,8 @@ function facts(cards,state){
   return cards.map(c=>{
     const row=sources[c.type].find(x=>String(x.inn||x.id)===c.id)||training[c.type]?.find(x=>x.id===c.id)
     if(!row)return null
-    const {name,title,org,skill,format,start,end,aud,score,example,hours,region,experience,pay,schedule,time,place,field,screening}=row
-    return Object.fromEntries(Object.entries({name,title,org,skill,format,start,end,aud,score,example,hours,region,experience,pay,schedule,time,place,field,screening})
+    const {name,title,org,skill,skills,salary,format,start,end,aud,score,example,hours,region,experience,pay,schedule,time,place,field,screening}=row
+    return Object.fromEntries(Object.entries({name,title,org,skill,skills,salary,format,start,end,aud,score,example,hours,region,experience,pay,schedule,time,place,field,screening})
       .filter(([,v])=>v!=null).map(([k,v])=>[k,String(v).slice(0,160)]))
   }).filter(Boolean)
 }

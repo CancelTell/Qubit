@@ -1,6 +1,6 @@
-import {file as catalogPath,syncJobs} from './catalog.mjs'
+import {createCatalog} from './catalog.mjs'
 import {verify} from './practice.mjs'
-import {withInternships,projection,learningSet} from './examples.mjs'
+import {projection,learningSet} from './examples.mjs'
 import './web/settings.js'
 const confirmations=new Map()
 import {assistant,diagnostic} from './turn.mjs'
@@ -163,7 +163,8 @@ function api(path, user, sid, b) {
       hosted,
       day,
       learning: learningSet(day),
-      jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : withInternships(catalog()),
+      jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : catalog.items(),
+      jobSync: canRefresh && !s.demo ? catalog.status() : undefined,
       projection: s.demo ? null : projection(list,pub,w),
       ai: diagnostic(),
       events: pub.map(({ owner, ...e }) => e),
@@ -173,6 +174,12 @@ function api(path, user, sid, b) {
       ...(role === 'moderator' ? { queue: events.filter((e) => e.status !== 'published') } : {}),
       ...(role === 'partner' ? { mine: events.filter((e) => e.owner === user.login) } : {}),
     }
+  }
+  if(path==='v1/internships'){
+    if(!sid||!canRefresh||s.demo)fail('Обновление недоступно',403)
+    check(typeof b.refresh==='boolean'&&Object.keys(b).length===1,'Передайте признак обновления')
+    if(b.refresh)void catalog.refresh(true)
+    return {jobs:catalog.items(),jobSync:catalog.status()}
   }
   if(path==='v1/sql')return {passed:verify(b.solution)}
   if(['v1/profile','v1/preview','v1/confirm'].includes(path)){
@@ -302,15 +309,13 @@ function api(path, user, sid, b) {
   save(s)
   return {}
 }
-function catalog(){
-  try{return JSON.parse(fs.readFileSync(catalogPath,'utf8')).filter(x=>!x.archived&&(!hosted||x.source==='Работа России'))}catch{return []}
-}
-if(hosted && process.env.QUBIT_SYNC_JOBS==='1'){
+const catalog=createCatalog({publicOnly:hosted})
+const canRefresh=!useSamples && (process.env.QUBIT_SYNC_JOBS==='1'||(!hosted&&process.env.QUBIT_SYNC_JOBS!=='0'))
+if(canRefresh&&process.env.QUBIT_SYNC_JOBS==='1'){
   async function updateCatalog(){
-    let next=86400000
-    try { await syncJobs() }
-    catch { console.warn('Каталог недоступен, повтор через 30 минут'); next=1800000 }
-    setTimeout(updateCatalog,next).unref()
+    await catalog.refresh()
+    const {failed}=catalog.status()
+    setTimeout(updateCatalog,failed.length?1800000:86400000).unref()
   }
   void updateCatalog()
 }
