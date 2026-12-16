@@ -57,6 +57,11 @@ function notice(t) {
 }
 let nativeSession=''
 const cacheKey='qubit-public-v1/'+QubitBuild.api
+const hasBridge=()=>!!(QubitBuild.bridge&&window.QubitBridge)
+function syncAssistant(){
+  const on=hasBridge()&&!!$('#consentAI')?.checked
+  QubitAssistant.connect(on?((q,{signal})=>QubitBridge.ask({url:QubitBuild.bridge.url,key:QubitBuild.bridge.key},q,signal)):null)
+}
 async function call(path,b={},signal){
   let r,v
   try{
@@ -246,13 +251,20 @@ function home() {
     '<div id="answer" role="log" aria-label="История диалога"></div>' +
     '<form id="ask" class="ask"><input name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required>' +
     '<div class="between"><small class="availability">Сейчас доступен локальный поиск</small><button aria-label="Отправить" class="dark">↑</button></div></form>' +
-    (['configured','verified'].includes(S.ai)?'<label class="inlineCheck"><input id="consentAI" type="checkbox">Передавать вопросы и фильтры GigaChat. Не вводите личные данные.</label>':'')+
+    ((['configured','verified'].includes(S.ai)||hasBridge())?'<label class="inlineCheck"><input id="consentAI" type="checkbox">Передавать вопросы и фильтры GigaChat. Не вводите личные данные.</label>':'')+
     '<div class="line">' +
     btn('suggest', 'Найти стажировку') +
     btn('suggest', 'События для студентов') +
     btn('suggest', 'Как считают рейтинг?') +
     '</div></section>')
+  syncAssistant()
 }
+document.addEventListener('change', (e) => {
+  if (e.target?.id !== 'consentAI') return
+  syncAssistant()
+  const a = $('.availability')
+  if (a) a.textContent = e.target.checked && hasBridge() ? 'GigaChat · поиск по каталогу' : 'Сейчас доступен локальный поиск'
+})
 modal.addEventListener('close', () => {
   if (!modal.open) QubitAssistant.cancel()
 })
@@ -807,7 +819,7 @@ async function ask(q){
     return
   }
   $('#ask input').focus({preventScroll:true})
-  if(S.cached){face.setAttribute('state',local.emotion);return}
+  if(S.cached&&!QubitAssistant.connected){face.setAttribute('state',local.emotion);return}
   const waiting=setTimeout(()=>{if(id===agentId&&turn.isConnected)face.setAttribute('state','thinking')},350)
   let result=local
   try{
