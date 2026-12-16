@@ -25,12 +25,37 @@ button {
   cursor: pointer;
   font-size: 14px;
   line-height: 1.35;
-  transition: background 0.15s;
+  transition: background-color .24s, box-shadow .24s, transform .22s;
 }
-button:hover {
+button:not(.bare, .logo, .row, .choice, .day, .dark) {
+  background: linear-gradient(165deg, #ffffffc9, #eeeeee9c), #f1f1f180;
+  box-shadow: inset 0 0 0 1px #17171714, inset 0 2px 1px #fff9;
+  backdrop-filter: blur(9px);
+}
+button:not(.bare, .logo, .row, .choice, .day, .dark):hover {
+  background-color: #d7d7d7;
+}
+button:not(.logo) {
+  position: relative;
+}
+button:not(.logo)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 20%, #8883, transparent 80%);
+  opacity: 0;
+  transition: opacity .42s;
+}
+button:not(.logo):active::after {
+  opacity: 1;
+  transition-duration: .06s;
+}
+button:where(:not(.logo)):hover {
   background: #e8e8e8;
 }
-button:active {
+button:not(.logo, .row):active {
   transform: scale(0.982);
 }
 .dark,
@@ -226,23 +251,18 @@ nav,
 .actions {
   justify-content: flex-end;
 }
-.logo,
-.logo:hover {
+.logo {
   padding: 0;
   display: grid;
   place-items: center;
   background: transparent;
-  width: 66px;
-  height: 66px;
+  width: 84px;
+  height: 84px;
 }
 .logo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transition: transform 0.2s;
-}
-.logo:hover img {
-  transform: translateY(-4px) rotate(5deg);
 }
 main {
   width: min(1090px, 91vw);
@@ -275,9 +295,16 @@ main {
   border-radius: 21px;
   background: #fcfcfc;
   text-align: left;
+  transition: border-color .2s;
+}
+.ask:focus-within {
+  border-color: #777;
+}
+.ask input:focus-visible {
+  outline: none;
 }
 .ask input {
-  padding: 5px 0 16px;
+  padding: 5px 0 12px;
   border: 0;
   background: none;
   font-size: 16px;
@@ -291,13 +318,14 @@ main {
 .hero .line {
   justify-content: center;
 }
-.hero .line button {
+.hero .line button, .suggestions button {
+  padding: 9px 13px;
   font-size: 13px;
 }
 .home {
   margin-top: 20px;
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 7vw;
 }
 .home h2 {
@@ -310,10 +338,11 @@ main {
   display: flex;
   gap: 22px;
   align-items: center;
-  padding: 18px 0;
-  border-radius: 0;
+  padding: 15px 16px;
+  margin-bottom: 8px;
+  border-radius: 15px;
   text-align: left;
-  border-top: 1px solid #e6e6e6;
+  border: 1px solid #e6e6e6;
   background: white;
   width: 100%;
   font-size: 15px;
@@ -511,8 +540,8 @@ input[type="range"] {
     grid-template-columns: 1fr;
   }
   .logo {
-    width: 52px;
-    height: 52px;
+    width: 64px;
+    height: 64px;
   }
   .grid {
     gap: 2px;
@@ -670,5 +699,65 @@ dialog pre {
   }
   .career article {
     padding: 20px;
+  }
+}
+.criteria, .reaction {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.criteria span + span {
+  border-left: 1px solid #ccc;
+  padding-left: 14px;
+}
+qubit-agent {
+  filter: grayscale(1);
+  flex: none;
+  width: 84px;
+}
+.reaction qubit-agent {
+  width: clamp(80px, 17vw, 112px);
+}
+#answer > * {
+  animation: open .32s ease-out;
+}
+#answer .note {
+  white-space: pre-wrap;
+  margin-bottom: 16px;
+}
+.hero .line, .ask, .row span, .careerColumns > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  header {
+    padding: 10px 4vw;
+    gap: 8px;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  header nav button {
+    padding: 10px 2px;
+    font-size: clamp(11px, 3.2vw, 13px);
+  }
+  .hero h1 {
+    font-size: clamp(38px, 10vw, 54px);
+  }
+  .hero .line, .suggestions {
+    gap: 6px;
+    justify-content: center;
+  }
+  .hero .line button, .suggestions button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .row {
+    padding: 12px;
+  }
+  #format {
+    width: 100%;
   }
 }

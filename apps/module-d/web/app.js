@@ -67,6 +67,7 @@ async function call(path, b = {}) {
 }
 async function load() {
   S = await call('state')
+  if (S.demo) for (const event of S.events) event.title = event.title.replaceAll(' · ', ', ')
   S.events.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
 }
 const company = (id) => S.companies.find((c) => c.inn === id)
@@ -103,7 +104,7 @@ function show(next = tab) {
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
     '<header><button class="logo" title="На главную" data-a="home"><img src="' +
     entry.logo +
-    '" alt="Кубит · на главную"></button><nav>' +
+    '" alt="Кубит, на главную"></button><nav>' +
     nav('jobs', 'Вакансии') +
     nav('internships', 'Стажировки') +
     nav('portfolio', 'Портфолио') +
@@ -111,7 +112,6 @@ function show(next = tab) {
     nav('events', 'Мероприятия') +
     nav('companies', 'Компании') +
     '</nav><div class="actions">' +
-    btn('ask', 'Спросить', 'bare') +
     (S.user
       ? nav('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
       : btn('login', 'Войти')) +
@@ -129,7 +129,7 @@ const eventRow = (e) =>
   esc(e.title) +
   '<small>' +
   esc(e.aud) +
-  ' · ' +
+  ', ' +
   e.start.slice(0, 4) +
   '</small></span>' +
   (topEvent(e) ? '<i class="tag">Особо рекомендуем</i>' : '') +
@@ -146,8 +146,8 @@ const coRow = (c) =>
   ' мероприятий</small></span>' +
   c.score.toFixed(1) +
   '</button>'
-const askForm = (value = '') =>
-  '<form id="ask" class="ask" style="max-width:100%"><input name="q" aria-label="Запрос Кубиту" placeholder="Спроси Кубита о стажировках, событиях и компаниях" value="' +
+const askForm = (value = '', id = 'ask') =>
+  '<form id="' + id + '" class="ask"><input name="q" spellcheck="false" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" value="' +
   esc(value) +
   '" required><div class="between"><small>Омская область</small><button aria-label="Найти" class="dark">↑</button></div></form>'
 function home() {
@@ -197,7 +197,11 @@ function home() {
       : '<small>Пока нет учтённых мероприятий. При равенстве баллов порядок определяется по ИНН.</small>') +
     '</div></main>'
 }
+modal.addEventListener('close', () => {
+  if (!modal.open) QubitAssistant.cancel()
+})
 function pop(title, html) {
+  QubitAssistant.cancel()
   modal.innerHTML =
     '<div class="stack"><div class="between"><h2>' +
     esc(title) +
@@ -250,7 +254,7 @@ function events() {
       .join('') +
     '<label>Рекомендации<select name="top"><option value="">Все</option><option value="1" ' +
     (form.top ? 'selected' : '') +
-    '>Только ТОП-10</option></select></label></div></details><div class="between"><small>Найдено событий · ' +
+    '>Только ТОП-10</option></select></label></div></details><div class="between"><small>Найдено событий, ' +
     list.length +
     '</small>' +
     btn('reset', 'Сбросить фильтры', 'bare') +
@@ -260,7 +264,7 @@ function events() {
     const rows = (arr) => arr.map(eventRow).join('')
     out.innerHTML =
       (idx > 0
-        ? '<details><summary>Ранее начавшиеся · ' +
+        ? '<details><summary>Ранее начавшиеся ' +
           idx +
           '</summary>' +
           rows(list.slice(0, idx)) +
@@ -296,7 +300,7 @@ function events() {
         '">' +
         n +
         '<small>' +
-        (arr.length ? arr.length + ' · ' + esc(arr[0].title) : '') +
+        (arr.length ? arr.length + ', ' + esc(arr[0].title) : '') +
         '</small></button>'
     }
     out.innerHTML = html + '</div>'
@@ -308,7 +312,7 @@ function companies() {
     btn('formula', 'Как считается рейтинг') +
     '</div><p>' +
     S.companies.length +
-    ' действующих организаций · Омская область · ' +
+    ' действующих организаций, Омская область, ' +
     fmt(S.day) +
     '</p><input id="find" placeholder="Название компании или ИНН" aria-label="Найти компанию" value="' +
     esc(query) +
@@ -375,7 +379,7 @@ function work() {
           )
           .join('') +
         '<h3>Заявки на регистрацию</h3>' +
-        (S.requests.map((v, i) => btn('request:' + i, v + ' · оформить')).join('') ||
+        (S.requests.map((v, i) => btn('request:' + i, v + ' / оформить')).join('') ||
           '<p>Новых заявок нет</p>') +
         '</div><form class="stack box" id="create"><h2>Новый пользователь</h2>' +
         field('login', 'Логин', '', 'text', 'required') +
@@ -385,13 +389,13 @@ function work() {
         '</form></div>'
     if (sub === 'registry')
       html +=
-        '<div class="box stack"><h2>Федеральный реестр</h2><p>Обработано строк · ' +
+        '<div class="box stack"><h2>Федеральный реестр</h2><p>Всего строк в файле ' +
         S.reg.total +
-        '<br>Действуют в регионе · ' +
+        '<br>Действуют в регионе ' +
         S.companies.length +
-        '<br>На проверке из-за ИНН · ' +
+        '<br>На проверке из-за ИНН ' +
         S.reg.bad +
-        '<br>Обновлено · ' +
+        '<br>Обновлено ' +
         new Date(S.reg.time).toLocaleString('ru') +
         '</p><p>Замените data/registry.csv в папке приложения. Сервер проверяет файл каждые 30 секунд. Если структура нарушена, остаётся последняя успешная версия.</p><b>' +
         esc(S.warning) +
@@ -408,7 +412,7 @@ function work() {
             (n, i) =>
               '<label>' +
               n +
-              ' · <b>' +
+              ', <b>' +
               S.weights[i] +
               '%</b><input type="range" min="0" max="100" step="1" value="' +
               S.weights[i] +
@@ -429,7 +433,7 @@ function work() {
           (e) =>
             '<div class="box">' +
             esc(e.title) +
-            ' · ' +
+            ', ' +
             { published: 'Опубликовано', waiting: 'На рассмотрении', rejected: 'Отклонено' }[
               e.status
             ] +
@@ -445,10 +449,10 @@ function work() {
       '</div>' +
       (S.queue
         .filter((e) => e.status === 'waiting')
-        .map((e) => btn('edit:' + e.id, e.title + ' · ' + dates(e), 'row'))
+        .map((e) => btn('edit:' + e.id, e.title + ', ' + dates(e), 'row'))
         .join('') || '<p>Очередь пуста</p>') +
       '<h2>Опубликовано</h2>' +
-      S.events.map((e) => btn('edit:' + e.id, e.title + ' · ' + dates(e), 'row')).join('')
+      S.events.map((e) => btn('edit:' + e.id, e.title + ', ' + dates(e), 'row')).join('')
   }
   $('#body').innerHTML =
     '<main class="stack"><div class="between"><h1>' +
@@ -490,13 +494,13 @@ function work() {
                 esc(x.title) +
                 '</h3><p>' +
                 dates(x) +
-                ' · ' +
+                ', ' +
                 esc(x.org) +
-                ' · ' +
+                ', ' +
                 esc(x.ids.join(', ')) +
                 '</p><p>' +
                 esc(x.aud) +
-                ' · ' +
+                ', ' +
                 esc(x.desc) +
                 '</p></div>',
             )
@@ -560,29 +564,35 @@ function template() {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
-async function ask(q = '') {
+async function ask(q) {
   const id = ++agentId
-  const face = (f, t) =>
-    '<div class="line"><img src="' + f + '.png" alt="Кубит"><p>' + esc(t) + '</p></div>'
   pop(
     'Кубит',
-    face(
-      q ? 'thinking' : 'listening',
-      q ? 'Сверяю с календарём и реестром…' : 'Что хочешь узнать?',
-    ) +
-      askForm(q) +
-      '<div class="line">' +
+    '<div class="reaction"><qubit-agent state="thinking"></qubit-agent>' +
+      '<p role="status">Ищу совпадения…</p></div>' +
+      askForm(q, 'followup') +
+      '<div class="line suggestions">' +
       btn('hint:0', 'События для школьников') +
       btn('hint:1', 'Компании для студентов') +
       btn('hint:2', 'Как считают рейтинг?') +
       '</div><div id="answer"></div>',
   )
-  if (!q) {
-    $('#ask input').focus()
-    return
-  }
-  await pause(450)
-  if (id !== agentId || !modal.open || !$('#answer')) return
+  const ans = $('#answer')
+  const face = modal.querySelector('qubit-agent')
+  const active = () => id === agentId && modal.open && ans.isConnected
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  modal.scrollTop = 0
+  $('#followup input').focus({ preventScroll: true })
+  $('#followup input').select()
+  QubitAssistant.explain(q).then(text => {
+    if (!active() || !text) return
+    const note = document.createElement('p')
+    note.className = 'note'
+    note.textContent = text
+    ans.prepend(note)
+  })
+  if (!reduced) await pause(280)
+  if (!active()) return
   let t = low(q),
     aud = /школь|школ|класс/.test(t)
       ? /школь|школ|кл\.|общеобразоват/
@@ -632,14 +642,20 @@ async function ask(q = '') {
         .join('')
   }
   result = career.assist(t) || result
-  const ans = $('#answer')
-  modal.querySelector('.line').outerHTML = result
-    ? face(
-        result.includes('formula') ? 'focused' : 'happy',
-        result.includes('formula') ? 'Покажу, как складывается балл.' : 'Вот что удалось найти.',
-      )
-    : face('unsure', 'Совпадений нет. Попробуем другой запрос?')
-  ans.innerHTML = result || btn('events', 'Открыть весь календарь')
+  const formula = result.includes('formula')
+  modal.querySelector('.reaction p').textContent = !result
+    ? 'Совпадений нет. Попробуем другой запрос?'
+    : formula ? 'Покажу, как складывается балл.' : 'Вот что удалось найти.'
+  ans.insertAdjacentHTML('beforeend', result || btn('events', 'Открыть весь календарь'))
+  const react = () => {
+    if (!active()) return
+    face.setAttribute('state', !result ? 'unsure' : formula ? 'focused' : 'happy')
+    if (!reduced) setTimeout(() => {
+      if (active()) face.setAttribute('state', 'listening')
+    }, 4000)
+  }
+  if (reduced) react()
+  else setTimeout(react, 1800)
 }
 async function update(action, data = {}, note = 'Сохранено') {
   await call(action, data)
@@ -672,7 +688,8 @@ document.addEventListener('submit', async (e) => {
         notice('Заявка передана администратору')
         break
       case 'ask':
-        await ask(b.q)
+      case 'followup':
+        if (b.q.trim()) await ask(b.q.trim())
         break
       case 'filter':
         if (b.from && b.to && b.from > b.to) throw Error('Проверьте границы периода')
@@ -710,6 +727,21 @@ document.addEventListener('click', async (e) => {
   const [a, k] = target.dataset.a.split(':')
   try {
     switch (a) {
+      case 'home':
+        if (tab !== 'home') {
+          await load()
+          show('home')
+        }
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const image = $('.logo img')
+          image.getAnimations().forEach(animation => animation.cancel())
+          image.animate(
+            ['none', 'rotate(-3deg) scale(1.015)', 'rotate(2deg)', 'rotate(-0.7deg)', 'none']
+              .map(transform => ({ transform, easing: 'ease-in-out' })),
+            720,
+          )
+        }
+        break
       case 'close':
         modal.close()
         agentId++
@@ -738,7 +770,6 @@ document.addEventListener('click', async (e) => {
       case 'portfolio':
       case 'practice':
       case 'responses':
-      case 'home':
       case 'events':
       case 'companies':
       case 'work':
@@ -757,16 +788,16 @@ document.addEventListener('click', async (e) => {
           'Мероприятие',
           '<small>№ ' +
             esc(x.no) +
-            ' · ' +
+            ', ' +
             esc(x.kind) +
-            ' · ' +
+            ', ' +
             esc(x.source) +
             '</small><h3>' +
             esc(x.title) +
             '</h3><b>' +
             dates(x) +
             '</b>' +
-            (x.period ? '<small>По плану · ' + esc(x.period) + '</small>' : '') +
+            (x.period ? '<small>По плану, ' + esc(x.period) + '</small>' : '') +
             '<p>' +
             esc(x.desc) +
             '</p><div>Участники<p>' +
@@ -778,7 +809,7 @@ document.addEventListener('click', async (e) => {
               .filter(company)
               .map((v) => coRow(company(v)))
               .join('') +
-            (topEvent(x) ? '<div>Особо рекомендуем · организатор в ТОП-10</div>' : '') +
+            (topEvent(x) ? '<div>Особо рекомендуем, организатор в ТОП-10</div>' : '') +
             (S.user?.role === 'moderator' ? btn('edit:' + k, 'Изменить') : ''),
         )
         break
@@ -786,12 +817,12 @@ document.addEventListener('click', async (e) => {
       case 'co': {
         const c = company(k)
         pop(
-          'Место ' + c.pos + ' · ' + c.score.toFixed(2) + ' балла',
+          'Место ' + c.pos + ', ' + c.score.toFixed(2) + ' балла',
           '<h3>' +
             esc(c.name) +
             '</h3><p>ИНН ' +
             k +
-            ' · Действует · ' +
+            ', Действует, ' +
             esc(c.date) +
             '</p>' +
             names
@@ -803,7 +834,7 @@ document.addEventListener('click', async (e) => {
                   c.v[i] +
                   ' из ' +
                   Math.max(...S.companies.map((z) => z.v[i])) +
-                  ' · вес ' +
+                  ', вес ' +
                   S.weights[i] +
                   '%</b></div>',
               )
@@ -828,7 +859,7 @@ document.addEventListener('click', async (e) => {
                   n +
                   '<b>' +
                   S.weights[i] +
-                  '% · максимум ' +
+                  '%, максимум ' +
                   Math.max(...S.companies.map((c) => c.v[i])) +
                   '</b></div>',
               )
@@ -905,9 +936,6 @@ document.addEventListener('click', async (e) => {
         break
       case 'intern':
         show('internships')
-        break
-      case 'ask':
-        await ask()
         break
       case 'hint':
         await ask(['События для школьников', 'Компании для студентов', 'Как считают рейтинг?'][+k])

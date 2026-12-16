@@ -107,7 +107,7 @@ const career = (() => {
       local +
       '</main>'
   }
-  const link = (j) => row('position:' + j.id, j.title, j.org + ' · ' + j.skill + ' · ' + j.format)
+  const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format)
   let current,
     search = '',
     format = '',
@@ -119,7 +119,7 @@ const career = (() => {
       btn('manual', 'Ввести требования вручную') + btn('responses', 'Мои отклики'),
       '<div class="line"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
         esc(search) +
-        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small>Омск · Без опыта</small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
+        '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small class="criteria"><span>Омск</span><span>Без опыта</span></small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
     )
     const draw = () => {
       const items = list.filter(
@@ -138,11 +138,11 @@ const career = (() => {
               x.id +
               '"><small>' +
               esc(x.org) +
-              ' · Омск</small><h3>' +
+              ', Омск</small><h3>' +
               esc(x.title) +
               '</h3><small>' +
               esc(x.format) +
-              ' · ' +
+              ', ' +
               esc(x.skill) +
               '</small></button>',
           )
@@ -156,7 +156,7 @@ const career = (() => {
       $('#position').innerHTML =
         '<article class="box stack"><small>' +
         esc(j.org) +
-        ' · ' +
+        ', ' +
         (j.url ? 'Ваш источник' : 'Учебный пример') +
         '</small><h2>' +
         esc(j.title) +
@@ -168,7 +168,7 @@ const career = (() => {
         (j.nice
           ? '<div class="between"><strong>' +
             esc(j.nice) +
-            '</strong><small>Желательно · ' +
+            '</strong><small>Желательно, ' +
             (example(j.nice) ? 'есть пример' : 'нет примера') +
             '</small></div>'
           : '') +
@@ -178,7 +178,7 @@ const career = (() => {
             esc(w.project) +
             '</strong><p>' +
             esc(w.contribution) +
-            '</p><small>Есть пример · навык ещё не проверен</small>'
+            '</p><small>Есть пример, навык ещё не проверен</small>'
           : '<p>Покажите на примере работы, как вы применяли ' + esc(j.skill) + '.</p>') +
         '</div><div class="line">' +
         btn('draft:' + j.id, 'Собрать отклик', 'dark') +
@@ -209,7 +209,7 @@ const career = (() => {
               (w) =>
                 '<article class="box stack"><div class="between"><small>' +
                 esc(w.skill) +
-                ' · Версия ' +
+                ', Версия ' +
                 w.version +
                 '</small>' +
                 btn('revise:' + w.id, 'Изменить') +
@@ -257,7 +257,7 @@ const career = (() => {
         ) +
         fieldText('contribution', 'Мой вклад', w.contribution) +
         fieldText('check', 'Как проверить результат', w.check) +
-        fieldText('code', 'Фрагмент кода или работы · по желанию', w.code, false) +
+        fieldText('code', 'Фрагмент кода или работы, по желанию', w.code, false) +
         '<label>Прикрепить текст из файла .sql или .txt до 2 500 символов<input id="fragment" type="file" accept=".txt,.sql"></label>' +
         send('Сохранить и сопоставить') +
         '</form>',
@@ -282,7 +282,7 @@ const career = (() => {
         j.id +
         '"><h3>' +
         esc(j.title) +
-        ' · ' +
+        ', ' +
         esc(j.org) +
         '</h3>' +
         fieldText(
@@ -328,7 +328,7 @@ const career = (() => {
               return (
                 '<article class="box stack"><small>' +
                 esc(j.org) +
-                ' · ' +
+                ', ' +
                 esc(j.skill) +
                 '</small><h2>' +
                 esc(j.title) +
@@ -338,7 +338,7 @@ const career = (() => {
                 (d.work
                   ? '<details><summary>' +
                     esc(d.work.project) +
-                    ' · Версия ' +
+                    ', Версия ' +
                     d.work.version +
                     '</summary><pre>' +
                     esc(d.work.code || d.work.contribution) +
@@ -354,12 +354,12 @@ const career = (() => {
                   : '<small>Учебная позиция без внешней отправки</small>') +
                 '</div>' +
                 (d.sent
-                  ? '<strong>Отправка подтверждена студентом · ' +
+                  ? '<strong>Отправка подтверждена студентом, ' +
                     fmt(d.sent) +
                     '</strong>' +
                     (last
                       ? d.history
-                          .map((x) => '<p>' + esc(x.what) + ' · ' + fmt(x.date) + '</p>')
+                          .map((x) => '<p>' + esc(x.what) + ', ' + fmt(x.date) + '</p>')
                           .join('')
                       : '<p>Исход неизвестен</p>') +
                     '<div class="line">' +
@@ -423,7 +423,7 @@ const career = (() => {
         title +
         '</h2><pre>' +
         code +
-        '</pre><small>Тренировка с Кубитом · ' +
+        '</pre><small>Тренировка с Кубитом, ' +
         name +
         '</small></div><div class="box stack"><h3>' +
         q +
@@ -435,7 +435,7 @@ const career = (() => {
         attempts
           .map(
             (v) =>
-              '<details><summary>Решение сохранено · ожидает проверки</summary><pre>' +
+              '<details><summary>Решение сохранено, ожидает проверки</summary><pre>' +
               esc(v.solution) +
               '</pre><p>' +
               esc(v.reason) +
@@ -459,7 +459,7 @@ const career = (() => {
       (j) => j.section === category && (!word || has([j.skill, j.title, j.nice], word)),
     )
     return rows.length
-      ? '<small>Карьерный раздел · учебные примеры и ваши записи</small>' + rows.map(link).join('')
+      ? '<small>Карьерный раздел, учебные примеры и ваши записи</small>' + rows.map(link).join('')
       : btn(category, 'Посмотреть все позиции')
   }
   document.addEventListener('click', async (e) => {
@@ -509,7 +509,7 @@ const career = (() => {
             field('org', 'Организация') +
             field('url', 'Ссылка на источник', 'https://', 'url', 'required') +
             field('skill', 'Обязательный навык') +
-            field('nice', 'Желательный навык · по желанию') +
+            field('nice', 'Желательный навык, по желанию') +
             fieldText('desc', 'Требования') +
             send('Сохранить для себя') +
             '</form>',
@@ -592,9 +592,9 @@ const career = (() => {
         const hint = action === 'hintTask',
           right = +k === x[5]
         $('#feedback').innerHTML =
-          '<div class="line"><img width="58" alt="Кубит" src="' +
-          (hint ? 'focused' : right ? 'happy' : 'thinking') +
-          '.png"><span>' +
+          '<div class="line"><qubit-agent state="' +
+          (hint ? 'focused' : right ? 'happy' : 'surprised') +
+          '"></qubit-agent><span>' +
           (hint ? x[6] : right ? 'Верно. ' + x[7] : 'Попробуйте ещё раз.') +
           '</span></div>'
         break
