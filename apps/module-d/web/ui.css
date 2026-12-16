@@ -270,8 +270,10 @@ select option:checked::after, .qb-menu [aria-selected=true]::after {
   select option, .qb-menu [role=option] { min-height: 46px }
 }
 textarea {
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
   min-height: 84px;
+  overflow-wrap: anywhere;
 }
 label input,
 label select,
@@ -463,9 +465,7 @@ main {
   border: none !important;
   outline: none;
   box-shadow: none;
-  resize: none;
-  overflow-y: hidden;
-  overflow-wrap: anywhere;
+  overflow-y: auto;
 }
 header .actions .gear, .ask button {
   display: grid;

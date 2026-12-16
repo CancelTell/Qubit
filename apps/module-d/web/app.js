@@ -309,6 +309,7 @@ function pop(title, html) {
     html +
     '<div class="err" role="alert"></div></div>'
   if (!modal.open) modal.showModal()
+  if (!nativeTextSizing) modal.querySelectorAll('textarea').forEach(fitTextarea)
   modal.scrollTop = 0
 }
 const low = (v) => String(v ?? '').toLowerCase().replaceAll('ё', 'е')
@@ -823,21 +824,34 @@ function renderResult(r){
     return Object.hasOwn(labels,a.target)?btn(a.target,labels[a.target]):''
   }).join('')
 }
-function fitQuestion() {
-  const box = $('#ask textarea')
-  if (!box) return
-  const limit = parseFloat(getComputedStyle(box).lineHeight) * 4
+const nativeTextSizing = CSS.supports('field-sizing: content')
+function fitTextarea(box) {
+  if (nativeTextSizing || !box.clientWidth) return
+  // Measure wrapped lines without a scrollbar. CSS still supplies the minimum
+  // height in forms and the four-line limit in chat.
+  const top = modal.scrollTop
   box.style.height = 'auto'
-  box.style.height = Math.min(box.scrollHeight, limit) + 'px'
-  box.style.overflowY = box.scrollHeight > Math.ceil(limit) ? 'auto' : 'hidden'
+  box.style.overflowY = 'hidden'
+  box.style.height = box.scrollHeight + (box.offsetHeight - box.clientHeight) + 'px'
+  box.style.overflowY = ''
+  modal.scrollTop = top
+}
+if (!nativeTextSizing) {
+  const reflow = () => document.querySelectorAll('textarea').forEach(fitTextarea)
+  window.addEventListener('resize', reflow)
+  document.fonts.ready.then(reflow)
+}
+function clearQuestion() {
+  const box = $('#ask textarea')
+  box.value = ''
+  box.style.height = ''
 }
 document.addEventListener('input', e => {
-  if (e.target.matches('#ask textarea')) {
-    fitQuestion()
-    if(!pendingTurn)$('.hero qubit-agent').setAttribute('state',e.target.value.trim()?'focused':'listening')
-  }
+  if (!e.target.matches('textarea')) return
+  fitTextarea(e.target)
+  if (e.target.matches('#ask textarea') && !pendingTurn)
+    $('.hero qubit-agent').setAttribute('state',e.target.value.trim()?'focused':'listening')
 })
-window.addEventListener('resize', fitQuestion)
 document.addEventListener('keydown', e => {
   if (e.target.matches('#ask textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault()
@@ -849,11 +863,10 @@ async function ask(q){
   navigationId++
   stopTurn()
   const t=low(q)
-  if(/начать заново|начнем заново/.test(t)){resetDialog();$('#ask textarea').value='';fitQuestion();return}
+  if(/начать заново|начнем заново/.test(t)){resetDialog();clearQuestion();return}
   const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
   $('.hero').classList.add('chatting')
-  $('#ask textarea').value=''
-  fitQuestion()
+  clearQuestion()
   const turn=document.createElement('article')
   turn.className='turn'
   const question='<p class="question">'+esc(q)+'</p>'

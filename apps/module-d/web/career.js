@@ -212,9 +212,11 @@ const career = (() => {
       if (!f) return
       if (f.size > 10000 || !/[.](sql|txt)$/i.test(f.name))
         return error(Error('Выберите небольшой файл .sql или .txt'))
+      const code = $('#example textarea[name=code]')
       const value = await f.text()
       if (value.length > 2500) return error(Error('Выберите фрагмент до 2 500 символов'))
-      $('#example textarea[name=code]').value = value
+      code.value = value
+      fitTextarea(code)
     }
   }
   function draft(j) {
