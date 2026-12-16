@@ -1,3 +1,4 @@
+import {samples} from './samples.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createProvider} from './provider.mjs'
@@ -23,7 +24,7 @@ test('Отключение, нет параметров, 429, 5xx, JSON, инс�
 })
 test('Защита от повтора, чужой роли и лишних полей',async()=>{
  const b={message:'Стажировка SQL',requestId:'r',conversationId:'c'}
- const state={jobs:QubitSearch.samples,events:[],companies:[]}
+ const state={jobs:samples,events:[],companies:[]}
  const run=body=>assistant('turn',body,'guest',null,state)
  await assert.rejects(run({...b,role:'admin'}))
  assert.equal((await run(b)).cards[0].id,'sql')

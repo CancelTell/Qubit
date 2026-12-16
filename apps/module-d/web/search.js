@@ -1,74 +1,4 @@
 globalThis.QubitSearch = (()=>{
-  const samples = [
-    [
-      'sql',
-      'Стажёр по базам данных',
-      'Слой',
-      'SQL',
-      'Docker',
-      'Гибрид',
-      'Найти повторы в электронном архиве и объяснить выбор ключа.',
-    ],
-    [
-      'web',
-      'Стажёр по веб-разработке',
-      'Орбита',
-      'JavaScript',
-      'Git',
-      'Удалённо',
-      'Собрать форму, которая не создаёт дубликатов при повторном нажатии.',
-    ],
-    [
-      'qa',
-      'Стажёр по тестированию',
-      'Точка',
-      'Тестирование',
-      'SQL',
-      'В офисе',
-      'Проверить фильтры календаря, в том числе события на границе месяца.',
-    ],
-    [
-      'analyst',
-      'Младший аналитик',
-      'Слой',
-      'SQL',
-      'Python',
-      'Гибрид',
-      'Проверить выгрузку и составить отчёт по уникальным документам.',
-    ],
-    [
-      'frontend',
-      'Начинающий веб-разработчик',
-      'Орбита',
-      'JavaScript',
-      'CSS',
-      'Удалённо',
-      'Реализовать форму записи и обработать повторную отправку.',
-    ],
-    [
-      'tester',
-      'Младший тестировщик',
-      'Точка',
-      'Тестирование',
-      'Git',
-      'В офисе',
-      'Подготовить контрольные примеры для календаря мероприятий.',
-    ],
-  ].map(([id, title, org, skill, nice, format, desc], i) => ({
-    id,
-    title,
-    org,
-    skill,
-    nice,
-    format,
-    desc,
-    section: i < 3 ? 'internships' : 'jobs',
-  }))
-
-  samples.push({...samples[0],id:'remote-sql',title:'Помощник аналитика',org:'Вектор',format:'Удалённо',section:'jobs',desc:'Проверить поиск товаров и исключить повторы. Принимаем учебные проекты.'})
-  for(const j of samples) Object.assign(j,{region:'Омск',source:'Учебный пример',
-    hours:({sql:20,'remote-sql':20,web:16,frontend:40,qa:20})[j.id],
-    experience:j.id==='analyst'?1:0})
   const tools=['searchVacancies','searchEvents','searchCompanies','explainRanking','suggestPractice','getPortfolioSummary','prepareDraft','compareRequirements','getVacancy','getEvent','navigate','previewPreferences']
   const routes={jobs:/ваканс/,internships:/стажиров/,portfolio:/портфоли/,practice:/практик/,responses:/отклик/,events:/календар|мероприяти|событи/,companies:/компани|рейтинг/,settings:/настройк/}
   const fields={skill:['SQL','JavaScript','Python','Тестирование','NoSQL'],format:['Удалённо','Гибрид','В офисе'],section:['jobs','internships'],audience:['школь','студ','взрос'],period:['week','month'],target:Object.keys(routes),index:[1,2,3]}
@@ -144,7 +74,7 @@ globalThis.QubitSearch = (()=>{
       if(/аналитик|разработ/.test(t))f.direction=t.match(/аналитик|разработ/)[0]
       if(/омск/.test(t))f.region='омск'
       rows=rows.filter(x=>{
-        if(f.section&&x.section!==f.section||f.skill&&x.skill!==f.skill||f.direction&&!lower(x.title).includes(f.direction)
+        if(f.section&&x.section!==f.section||f.skill&&lower(x.skill)!==lower(f.skill)||f.direction&&!lower(x.title).includes(f.direction)
           ||f.region&&!lower(x.region).includes(f.region)||f.format&&x.format!==f.format||f.noHybrid&&!['Удалённо','В офисе'].includes(x.format))return false
         if(f.hours!=null&&x.hours==null||f.noExperience&&x.experience==null){unknown++;return false}
         return !(x.hours>f.hours||f.noExperience&&x.experience>0)
@@ -168,5 +98,5 @@ globalThis.QubitSearch = (()=>{
     return reply([summary,m.last.length?'Найдено вариантов — '+rows.length+'.':'Точных совпадений нет. Попробуй изменить одно условие.'].filter(Boolean).join(' '),m.last.length?'happy':'unsure',m.last,rows.length>m.offset+3?[{type:'navigate',target:'more'}]:[])
   }
   function conditions(x){return [x.format,x.hours?x.hours+' ч/нед.':'график не указан',x.experience==null?'стаж не указан':x.experience?'стаж от '+x.experience+' г.':'без опыта'].join(' · ')}
-  return {turn,samples,conditions,tools,functions,valid}
+  return {turn,conditions,tools,functions,valid}
 })()

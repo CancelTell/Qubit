@@ -1,6 +1,6 @@
 **
-!package.json
-!package-lock.json
+!deploy/
+!deploy/package*.json
 !apps/
 !apps/module-d/
 !apps/module-d/*.mjs
@@ -10,3 +10,5 @@
 !apps/module-d/data/plan.json
 !apps/module-d/web/**
 **/*.test.mjs
+**/test.mjs
+**/samples.mjs

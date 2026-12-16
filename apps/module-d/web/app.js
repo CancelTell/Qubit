@@ -96,7 +96,11 @@ async function load(request) {
   if(!snapshot.jobs)snapshot.jobs=[]
   if(S?.user && snapshot.cached){notice('Нет сети. Доступны открытые разделы и черновики.');return}
   if(S&&(S.user?.login!==snapshot.user?.login||S.demo!==snapshot.demo)){
-    if(S.user&&S.user.login!==snapshot.user?.login)career.clear()
+    if(S.user&&S.user.login!==snapshot.user?.login){
+      career.clear()
+      sub='users'
+      fileText=''
+    }
     stopTurn()
     memory={}
     conversationId=crypto.randomUUID()
@@ -531,7 +535,7 @@ function work() {
     if (sub === 'log') html += S.log.map((x) => '<p>' + esc(x) + '</p>').join('')
   } else if (role === 'partner') {
     html =
-      '<div class="box stack"><h2>Загрузка мероприятий</h2><p>CSV в UTF-8 или Windows-1251. Разделитель «;». Даты в формате ГГГГ-ММ-ДД. Несколько ИНН разделите запятыми. Если связи с компанией нет, оставьте inn пустым.</p><div>' +
+      '<div class="box stack"><h2>Загрузка мероприятий</h2><p>Скачайте шаблон и добавьте строки под заголовком. Поля start и end задайте в формате ГГГГ-ММ-ДД. CSV в UTF-8 или Windows-1251. Разделитель «;». Несколько ИНН разделите запятыми. Если связи с компанией нет, оставьте inn пустым.</p><div>' +
       btn('template', 'Скачать шаблон') +
       '</div><input id="upload" type="file" accept=".csv" aria-label="CSV"><div id="preview" class="stack" aria-live="polite"></div></div><h2>Мои загрузки</h2>' +
       (S.mine
@@ -738,7 +742,7 @@ function template() {
     new Blob(
       [
         '\ufefftitle;start;end;aud;desc;org;inn;kind;no\r\n' +
-          row.map((x) => '"' + x.replaceAll('"', '""') + '"').join(';'),
+          (S.demo ? row.map((x) => '"' + x.replaceAll('"', '""') + '"').join(';') : ''),
       ],
       { type: 'text/csv' },
     ),
@@ -1168,7 +1172,7 @@ document.addEventListener('click', async (e) => {
           target.disabled = false
         }
         break
-      case 'contribution': career.workForm({project:'Командный интернет-магазин',contribution:'Реализовал поиск по каталогу.'}); break
+      case 'contribution': career.workForm(); break
       case 'more': ask('Покажи остальные'); break
       case 'suggest':
         ask(target.textContent)

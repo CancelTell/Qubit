@@ -1,9 +1,10 @@
+import {samples} from './samples.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import './web/search.js'
 import { createProvider } from './provider.mjs'
 const engine=globalThis.QubitSearch
-const state={day:'2026-12-16', events:[{id:7,start:'2027-01-03',end:'2027-01-04',aud:'Школьники'}], companies:[], jobs:engine.samples}
+const state={day:'2026-12-16', events:[{id:7,start:'2027-01-03',end:'2027-01-04',aud:'Школьники'}], companies:[], jobs:samples}
 test('Часы, формат, порядок и смена темы',()=>{
   const memory={}
   const ask=q=>engine.turn(q,memory,state)

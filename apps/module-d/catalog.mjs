@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import {pathToFileURL} from 'node:url'
-const file=new URL('data/catalog.json',import.meta.url)
+export const file=process.env.QUBIT_CATALOG||new URL('data/catalog.json',import.meta.url)
 const clean=v=>String(v||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,1000)
 export function merge(previous,rows,fixture=false){
  const index=new Map(previous.map(x=>[x.id,x])),errors=[],seen=new Set()
@@ -13,17 +13,17 @@ export function merge(previous,rows,fixture=false){
    if(seen.has(id)){duplicates++;continue}
    const title=clean(x.title||x['job-name']), org=clean(fixture?x.org:x.company?.name)
    const region=clean(fixture?x.region:x.region?.name)
-   const desc=clean(x.duty||x.desc), required=clean(x.requirement?.qualification)
+   const desc=clean(x.duty||x.desc), required=clean(x.requirements || x.requirement?.qualification)
    const url=fixture?null:new URL(x.vac_url)
    if(!title||!org||!region||url&&(!['trudvsem.ru','www.trudvsem.ru'].includes(url.hostname)||url.username||url.password||url.port||!['http:','https:'].includes(url.protocol)))throw Error()
    if(url)url.protocol='https:'
-   const skill=fixture?clean(x.skill):required.match(/\b(SQL|JavaScript|Python|Java)\b/i)?.[0]||'Уточните у работодателя'
+   const skill=fixture?clean(x.skill):['SQL','JavaScript','Python','Java','1С','PHP','C#','DevOps','Linux','Тестирование'].find(v=>new RegExp('(?:^|[^a-z])'+v+'(?:$|[^a-z])','i').test(title+' '+required))||'Уточните у работодателя'
    const item={id,title,org,region,desc:[desc,required].join(' ').trim(),skill,nice:clean(x.nice),
      section:/стаж[её]р|стажиров/i.test(title)?'internships':'jobs',
      format:/удал[её]н|дистанцион/i.test(x.schedule)?'Удалённо':'Не указан',
      experience:Number.isInteger(x.requirement?.experience)?x.requirement.experience:null,
      source:fixture?'Учебная выгрузка':'Работа России',url:url?.href||'',
-     published:clean(x['creation-date'])||'нет даты',checked:new Date().toISOString().slice(0,10),
+     published:clean(x['creation-date']).slice(0,10)||'нет даты',checked:new Date().toISOString().slice(0,10),
      archived:x.archived===true}
    index.set(id,item);seen.add(id)
   }catch{errors.push(i+1)}
@@ -31,21 +31,35 @@ export function merge(previous,rows,fixture=false){
  const items=[...index.values()]
  return {items,errors,duplicates,processed:seen.size}
 }
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
- const fixture=process.argv.includes('--fixture')
- let rows
- if(fixture)rows=JSON.parse(fs.readFileSync(new URL('data/fixture.json',import.meta.url)))
- else{
-   const r=await fetch('https://opendata.trudvsem.ru/api/v1/vacancies/region/5500000000000?text=SQL&limit=100',{signal:AbortSignal.timeout(15000),redirect:'error'})
-   if(!r.ok)throw Error('Источник недоступен. Каталог сохранён.')
-   rows=(await r.json()).results.vacancies
- }
- if(!Array.isArray(rows))throw Error('Неверный формат')
- const {items,...report}=merge(fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):[],rows,fixture)
- const tmp=new URL('data/catalog.tmp',import.meta.url)
- fs.writeFileSync(tmp,JSON.stringify(items))
- fs.renameSync(tmp,file)
- const active=items.filter(x=>!x.archived)
- console.log({fixture,...report,active:active.length,SQL:active.filter(x=>x.skill==='SQL').length})
- if(report.errors.length)process.exitCode=1
+export async function syncJobs(fixture=false,request=fetch,target=file){
+  let rows=[]
+  if(fixture){
+    if(process.env.QUBIT_MODE==='production')throw Error('Рабочая база')
+    rows=JSON.parse(fs.readFileSync(new URL('data/fixture.json',import.meta.url)))
+  }else{
+    for(const text of ['SQL','программист','тестировщик','стажер','стажёр','стажировка']){
+      const url=new URL('https://opendata.trudvsem.ru/api/v1/vacancies/region/5500000000000')
+      url.search=new URLSearchParams({text,limit:100})
+      const r=await request(url,{signal:AbortSignal.timeout(45000),redirect:'error'})
+      if(!r.ok)throw Error('Источник недоступен')
+      const data=await r.json()
+      const batch=data.results?.vacancies
+      if(!Array.isArray(batch)&&data.meta?.total!==0)throw Error('Неверный формат')
+      for(const row of batch||[]){
+        const v=row.vacancy
+        if(v?.region?.region_code!=='5500000000000')continue
+        if(text.startsWith('стаж')&&!/программ|данных|цифров|разработ|информат|технич|тестиров|системн|аналитик|IT\b|\bSQL\b/i.test([v['job-name'],v.category?.specialisation,v.requirements,v.duty].join(' ')))continue
+        rows.push(row)
+      }
+    }
+  }
+  const {items,...report}=merge([],rows,fixture)
+  if(report.errors.length||!items.length)throw Error('Неполная выгрузка. Сохранена предыдущая версия')
+  const tmp=target instanceof URL?new URL('catalog.tmp',target):target+'.tmp'
+  fs.writeFileSync(tmp,JSON.stringify(items))
+  fs.renameSync(tmp,target)
+  console.log('Каталог обновлён',report,'Вакансии и стажировки',items.length)
+  return items
 }
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
+  await syncJobs(process.argv.includes('--fixture'))

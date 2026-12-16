@@ -9,7 +9,7 @@ const career = (() => {
   const save = (data) => sessionStorage.setItem(key(), JSON.stringify(data))
   const all = () => [...read().manual, ...S.jobs]
   const get = (id) => all().find((j) => j.id === id)
-  const example = (skill) => read().works.find((w) => low(w.skill) === low(skill))
+  const example = (skill) => read().works.find((w,i,all) => low(w.skill) === low(skill) && all.findIndex(x=>x.id===w.id)===i)
   const fieldText = (name, label, value = '', required = true) =>
     '<label>' +
     label +
@@ -144,7 +144,7 @@ const career = (() => {
                 ', Версия ' +
                 w.version +
                 '</small>' +
-                btn('revise:' + w.id, 'Изменить') +
+                '<div class="line">' + btn('revise:' + w.id, 'Изменить') + btn('removeWork:' + w.id, 'Удалить','bare') + '</div>' +
                 '</div><h2>' +
                 esc(w.project) +
                 '</h2><div><strong>Мой вклад</strong><p>' +
@@ -169,7 +169,7 @@ const career = (() => {
             )
             .join('')
         : '<article class="box stack"><h2>Что в проекте сделали вы?</h2><p>Опишите свою часть работы и способ проверить результат. Например, приложите SQL-запрос, который находит дубли в реестре.</p><div>' +
-            btn('sample', 'Попробовать на примере архива') +
+            btn('addWork', 'Описать свой проект') +
             '</div></article>',
     )
   }
@@ -222,17 +222,7 @@ const career = (() => {
           'body',
           'Сопроводительное письмо',
           d?.body ||
-            'Здравствуйте! Меня интересует позиция «' +
-              j.title +
-              '».' +
-              (w
-                ? ' В проекте «' +
-                  w.project +
-                  '» моя часть работы — ' +
-                  w.contribution +
-                  ' Проверка результата — ' +
-                  w.check
-                : ''),
+            'Здравствуйте! Меня интересует позиция «' + j.title + '».',
         ) +
         (w
           ? '<label class="inlineCheck"><input type="checkbox" name="attach" value="yes" ' +
@@ -284,7 +274,7 @@ const career = (() => {
                   ? '<a rel="noopener noreferrer" target="_blank" href="' +
                     esc(j.url) +
                     '">Перейти к вакансии ↗</a>'
-                  : '<small>Учебная позиция без внешней отправки</small>') +
+                  : '<small>У этой записи нет ссылки на площадку</small>') +
                 '</div>' +
                 (d.sent
                   ? '<strong>Отправка подтверждена студентом, ' +
@@ -315,12 +305,12 @@ const career = (() => {
     [
       'SQL',
       'Где настоящий дубль?',
-      '1   А-102    Договор\n2   А-105    Договор\n3   А-102    Договор\n4   А-108    Заявка',
-      'Номер уникален в пределах реестра. Какие строки повторяются?',
-      ['Строки 1 и 2', 'Строки 1 и 3', 'Все договоры'],
+      '1   А-102    Договор\n2   А-105    Договор\n3   А-102    Договор\n4   А-108    Заявка\n5   А-109    Акт\n6   А-110    Счёт\n7   А-111    Приказ\n8   А-112    Письмо\n9   А-113    Отчёт\n10  А-114    Протокол\n11  А-115    Описание\n12  А-108    Заявка',
+      'Номер уникален в пределах реестра. Какие пары строк повторяются?',
+      ['Строки 1 и 2', '1 и 3, 4 и 12', 'Все договоры'],
       1,
       'Сравните номера документов.',
-      'А-102 встречается дважды. Название не определяет документ.',
+      'А-102 и А-108 повторяются. Остаётся 10 уникальных номеров. Название не определяет документ.',
       'Номера уникальны только внутри филиала. В Омске два акта Б-07, в Таре Б-07 и Б-09. Таблица archive(branch, doc_id). Выберите оба столбца через DISTINCT или GROUP BY без дублей и объясните ключ.',
     ],
     [
@@ -391,7 +381,7 @@ const career = (() => {
         'manual',
         'addWork',
         'revise',
-        'sample',
+        'removeWork',
         'previewWork',
         'draft',
         'sent',
@@ -437,14 +427,12 @@ const career = (() => {
       case 'addWork':
         workForm()
         break
-      case 'sample':
-        workForm({
-          project: 'Электронный архив',
-          skill: 'SQL',
-          contribution: 'Нашёл повторяющиеся номера документов.',
-          check: 'Для номеров 1, 1, 2, 2, 3 запрос возвращает две группы.',
-          code: 'SELECT doc_id, COUNT(*) FROM archive GROUP BY doc_id HAVING COUNT(*) > 1;',
-        })
+      case 'removeWork':
+        if(confirm('Удалить все версии этой работы из подборки? Сохранённые отклики останутся без изменений.')){
+          data.works=data.works.filter(item=>item.id!==k)
+          save(data)
+          portfolio()
+        }
         break
       case 'revise':
         workForm(w)
@@ -477,7 +465,7 @@ const career = (() => {
             k +
             '">' +
             (confirm
-              ? '<p>Подтверждайте только после отправки письма. Для учебной позиции это имитация.</p>'
+              ? '<p>Подтверждайте только после отправки письма. Переход по ссылке сам по себе не означает отправку.</p>'
               : '<label>Событие<select name="what"><option>Приглашение</option><option>Отказ</option><option>Выход на стажировку</option><option>Выход на работу</option></select></label>') +
             field(
               'date',

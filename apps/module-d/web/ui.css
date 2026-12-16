@@ -237,7 +237,7 @@ label textarea {
 }
 header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(84px, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   padding: 20px 4vw;
   gap: 12px;
@@ -256,6 +256,7 @@ nav,
 }
 .actions {
   justify-content: flex-end;
+  flex-wrap: nowrap;
 }
 .logo {
   padding: 0;
@@ -854,7 +855,8 @@ qubit-agent {
 
 }
 
-html {--scale:1;color-scheme:light}
+html {--scale:1;color-scheme:light;scrollbar-gutter:stable}
+@media (max-width: 600px) {html{scrollbar-gutter:auto} header .actions{flex-wrap:wrap}}
 body, input, select, textarea {font-size:calc(15px * var(--scale))}
 button, header nav button {font-size:calc(14px * var(--scale))}
 label,small {font-size:calc(13px * var(--scale))}

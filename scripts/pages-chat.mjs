@@ -1,3 +1,4 @@
+import {samples} from '../apps/module-d/samples.mjs'
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import tls from 'node:tls'
@@ -15,7 +16,7 @@ if(ai.status!=='configured')throw Error('Проверьте .env')
 const read=file=>JSON.parse(readFileSync(file,'utf8'))
 const key=await crypto.subtle.importKey('jwk',read('.data/bridge/privateKey.json'),{name:'ECDH',namedCurve:'P-256'},false,['deriveKey'])
 const events=read('apps/module-d/data/plan.json').filter(e=>e.status==='published')
-const jobs=QubitSearch.samples
+const jobs=samples
 function context(q){
  const r=QubitSearch.turn(q,{}, {day:today(),jobs,events,companies:[]})
  return JSON.stringify({summary:r.text,cards:r.cards.map(c=>{

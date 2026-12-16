@@ -1,3 +1,4 @@
+import {file as catalogPath,syncJobs} from './catalog.mjs'
 import {verify} from './practice.mjs'
 import './web/settings.js'
 const confirmations=new Map()
@@ -14,6 +15,7 @@ let host
 const mode=process.env.QUBIT_MODE||'local'
 const hosted=mode==='production'
 if(!['test','local','production'].includes(mode))throw Error('QUBIT_MODE')
+const samples=hosted?[]:(await import('./samples.mjs')).samples
 const origin=process.env.PUBLIC_API_URL
 const adminPassword=process.env.QUBIT_ADMIN_PASSWORD
 if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||!process.env.DATABASE_URL||!adminPassword||adminPassword.length<16||adminPassword.includes('Qubit12-')||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
@@ -189,7 +191,7 @@ function api(path, user, sid, b) {
       user,
       hosted,
       day: today(),
-      jobs: [...(hosted?[]:globalThis.QubitSearch.samples),...(s.demo?[]:catalog())],
+      jobs: [...samples,...(s.demo?[]:catalog())],
       ai: diagnostic(),
       events: pub.map(({ owner, ...e }) => e),
       companies,
@@ -358,7 +360,16 @@ function api(path, user, sid, b) {
   return {}
 }
 function catalog(){
-  try{return JSON.parse(fs.readFileSync('data/catalog.json','utf8')).filter(x=>!x.archived&&(!hosted||x.source==='Работа России'))}catch{return []}
+  try{return JSON.parse(fs.readFileSync(catalogPath,'utf8')).filter(x=>!x.archived&&(!hosted||x.source==='Работа России'))}catch{return []}
+}
+if(hosted && process.env.QUBIT_SYNC_JOBS==='1'){
+  async function updateCatalog(){
+    let next=86400000
+    try { await syncJobs() }
+    catch { console.warn('Каталог недоступен, повтор через 30 минут'); next=1800000 }
+    setTimeout(updateCatalog,next).unref()
+  }
+  void updateCatalog()
 }
 const authHits=new Map()
 setInterval(()=>{
