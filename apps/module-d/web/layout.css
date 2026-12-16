@@ -285,3 +285,21 @@ header .actions { grid-column:3 }
 @media (max-width:370px) {
   #goalForm .line button, .practice .next-step .line button {font-size:12px;padding-inline:7px}
 }
+
+.sample-note {
+  padding:13px 17px;
+  background:var(--well);
+  border-radius:15px;
+  color:var(--muted);
+  font-size:calc(14px * var(--scale));
+}
+.rank-switch + .sample-note {margin-top:-10px}
+
+/* The full breakdown is also available on the company card. */
+@media (max-width:760px) {
+  #ranking :is(td,th):nth-child(n+3):not(:last-child) {display:none}
+  #ranking :is(td,th) {min-width:0;padding:13px 5px}
+  #ranking :is(td,th):first-child {padding-left:0}
+  #ranking :is(td,th):last-child {padding-right:0}
+  #ranking button {overflow-wrap:anywhere}
+}

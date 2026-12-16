@@ -1,70 +1,9 @@
-// The three exercise banks are local. Match a goal against example phrases by
-// character n-gram TF-IDF cosine similarity, including inflected Russian words.
 globalThis.QubitPath = (() => {
-  const examples = [
-    ['sql запросы к таблице', 'анализ данных аналитика', 'база данных базы данных базами данных',
-     'работать с данными и таблицами', 'дубли и дубликаты записей', 'убрать повторы в таблицах', 'аналитик данных', 'запрос к реестру документов'],
-    ['javascript js джаваскрипт', 'фронтенд frontend разработка интерфейсов', 'обработка событий нажатия кнопок',
-     'защита от двойной отправки формы', 'писать код на js', 'код для веб страницы', 'разрабатывать сайты на javascript', 'обработать сетевую ошибку'],
-    ['qa тестирование тестировать сайты', 'тестировщик тесты тест кейсы', 'проверять качество программы',
-     'поиск багов и ошибок', 'тесты приложений', 'проверить граничные значения и даты', 'проверка календаря'],
-  ]
-  function grams(text) {
-    const words = text.toLowerCase().replaceAll('ё','е').match(/[а-яa-z0-9]+/g) || []
-    const counts = new Map()
-    for (const word of words) {
-      if (word.length < 2) continue
-      const token = '^'+word+'$'
-      for (let i=0; i<=token.length-3; i++) {
-        const part = token.slice(i,i+3)
-        counts.set(part,(counts.get(part)||0)+1)
-      }
-    }
-    return counts
-  }
-  const phrases = examples.flatMap((list,topic)=>list.map(t=>({topic,terms:grams(t),words:t.split(' ')})))
-  const counts = new Map()
-  for (const {terms} of phrases)
-    for (const key of terms.keys()) counts.set(key,(counts.get(key)||0)+1)
-  function vector(terms) {
-    let length=0
-    const values=new Map()
-    for (const [key,count] of terms) {
-      if (!counts.has(key)) continue
-      const weight=(1+Math.log(count))*Math.log((phrases.length+1)/(counts.get(key)+1))
-      values.set(key,weight)
-      length+=weight*weight
-    }
-    for (const [key,value] of values) values.set(key,value/Math.sqrt(length))
-    return values
-  }
-  for (const item of phrases) item.weights=vector(item.terms)
-  function recommend(goal) {
-    const result = new Set()
-    for (const part of goal.toLowerCase().split(/[,;+\n]|(?:\s+(?:и|затем|потом)\s+)/)) {
-      if (!part.trim()) continue
-      const explicit=[/\bsql\b|postgresql|mysql|sqlite|ску[эе]л/, /javascript|\bjs\b|фронтенд|джаваскрипт/, /тестир|тест-кейс|\bqa\b/]
-        .map((rx,i)=>[part.search(rx),i]).filter(([at])=>at>=0).sort((a,b)=>a[0]-b[0])
-      if (explicit.length) {
-        for (const [,i] of explicit) result.add(i)
-        continue
-      }
-      if (/\bnosql\b/.test(part)) continue
-      const query=vector(grams(part))
-      let best=.31, topic
-      for (const phrase of phrases) {
-        if (!phrase.words.some(word=>word.length>=4 && part.includes(word.slice(0,word.length>7?6:4)))) continue
-        let score=0, overlap=0
-        for (const [term,value] of query) {
-          if (!phrase.weights.has(term)) continue
-          score+=value*phrase.weights.get(term)
-          overlap++
-        }
-        if (overlap>=4 && score>best) { best=score; topic=phrase.topic }
-      }
-      if (topic!==undefined) result.add(topic)
-    }
-    return [...result]
+  const keys=['sql','js','qa']
+  // Manual catalog lookup only. The order follows explicit skill names in the form.
+  function namedBlocks(goal) {
+    return [...new Set([...goal.toLowerCase().matchAll(/\bsql\b|\bjavascript\b|\bjs\b|\bqa\b|тестирован[а-я]*/g)]
+      .map(([name])=>name==='sql'?0:name.startsWith('j')?1:2))]
   }
 
   const exercises = [
@@ -119,14 +58,15 @@ globalThis.QubitPath = (() => {
       data.attempts.map(v=>'<article class="box"><h3>'+exercises[v.topic][0]+'</h3><p>'+
         verification(v)+'</p><pre>'+esc(v.solution)+'</pre><p>'+esc(v.reason)+'</p></article>').join('')+'</details>'
     function builder(goal='', selected=[], feedback='', editing=false) {
-      const data=read()
+      const data=read(), sol=solAvailable()
       section('Практика', data.plan ? btn('resumePlan','Вернуться к плану') : '',
         '<p class="guide">Выберите навык, разберите пример и решите задачу. Свою работу можно добавить в портфолио или скачать.</p>'+
         '<div class="path-grid" id="practiceBuilder"><form id="goalForm" class="box stack">'+
         '<div class="path-head"><qubit-agent state="listening" aria-hidden="true"></qubit-agent><h2>Чему хотите научиться?</h2></div>'+
-        '<label>Опишите цель<textarea maxlength="300" name="goal" placeholder="Например, хочу научиться искать дубли в таблицах">'+esc(goal)+'</textarea></label>'+
-        '<div class="line">'+send('Подобрать с Кубитом')+btn('starter','Пока не знаю','bare')+'</div>'+
-        '<small>Кубит подбирает задания на этом устройстве. Текст цели остаётся в этой вкладке.</small></form>'+
+        '<label>Опишите цель<textarea maxlength="300" name="goal" placeholder="Например, хочу научиться искать дубли с помощью SQL">'+esc(goal)+'</textarea></label>'+
+        '<div class="line">'+send(sol?'Подобрать с Sol':'Найти блоки')+btn('starter','Пока не знаю','bare')+'</div>'+
+        '<small>'+(sol?'При подборе Sol получит текст цели через OpenAI. Решения и черновики не передаются.':
+          'Введите названия навыков по порядку или выберите блоки вручную. Цель сохранится в этой вкладке.')+'</small></form>'+
         '<section class="stack path-blocks"><h2>Блоки практики</h2><p id="pathStatus" aria-live="polite"></p>'+
         blocks.map((b,i)=>'<button type="button" class="row block" data-a="block:'+i+'"><span><small>'+
           exercises[i][0]+'</small><strong>'+b.title+'</strong></span><i aria-hidden="true"></i></button>').join('')+
@@ -138,7 +78,7 @@ globalThis.QubitPath = (() => {
       const refresh=(text='')=>{
         $('#pathStatus').textContent=text || (order.length ?
           'Сначала — '+blocks[order[0]].result+'. Нажмите на выбранный блок, чтобы убрать его.' :
-          'Выберите один или несколько блоков в нужном порядке. Или попросите Кубита подобрать их.')
+          'Выберите один или несколько блоков в нужном порядке.')
         document.querySelectorAll('.block[data-a]').forEach((el,i)=>{
           const index=order.indexOf(i)
           el.setAttribute('aria-pressed',String(index!==-1))
@@ -154,7 +94,7 @@ globalThis.QubitPath = (() => {
         QubitMotion.appear($('#pathStatus'),3)
         if (matchMedia('(max-width:760px)').matches) $('.path-blocks').scrollIntoView({block:'start',behavior:QubitMotion.enabled()?'smooth':'instant'})
       }
-      form.onsubmit=e=>{
+      form.onsubmit=async e=>{
         e.preventDefault()
         e.stopPropagation()
         const text=form.elements.goal.value.trim()
@@ -164,9 +104,37 @@ globalThis.QubitPath = (() => {
           form.elements.goal.reportValidity()
           return
         }
-        const list=recommend(text)
-        suggest(list,list.length?'Кубит предлагает начать с блока «'+blocks[list[0]].title+'». Можно изменить выбор.':
-          'Такого задания пока нет. Выберите один из трёх доступных блоков или уточните цель.')
+        if (!sol) {
+          const list=namedBlocks(text)
+          suggest(list,list.length?'Блоки найдены по названию навыка. Можно изменить порядок.':
+            'Введите SQL, JavaScript или тестирование. Также можно выбрать блоки вручную.')
+          return
+        }
+        if(pendingTurn)return
+        const controller=new AbortController(), requestId=crypto.randomUUID()
+        pendingTurn={controller,requestId}
+        const submit=form.querySelector('button[type=submit]')
+        const face=form.querySelector('qubit-agent')
+        const before=order
+        face.setAttribute('state','thinking')
+        submit.disabled=true
+        submit.textContent='Sol подбирает…'
+        try{
+          const reply=await call('v1/assistant/turn',{conversationId,requestId,message:text,allowAI:true,screen:'practice'},
+            AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
+          if(!form.isConnected||controller.signal.aborted||form.elements.goal.value.trim()!==text||order!==before)return
+          if(reply.mode!=='ai'||reply.requestId!==requestId)throw Error('Sol')
+          const list=reply.topics.map(k=>keys.indexOf(k))
+          suggest(list,list.length?'Sol предлагает начать с блока «'+blocks[list[0]].title+'». Можно изменить выбор.':
+            'Sol не нашёл подходящих блоков. Уточните цель или выберите навык вручную.')
+        }catch(err){
+          if(form.isConnected&&!controller.signal.aborted)notice(solError(err))
+        }finally{
+          if(pendingTurn?.requestId===requestId)pendingTurn=null
+          if(face.getAttribute('state')==='thinking')face.setAttribute('state','listening')
+          submit.disabled=false
+          submit.textContent='Подобрать с Sol'
+        }
       }
       form.elements.goal.oninput=e=>e.target.setCustomValidity('')
       $('[data-a=starter]').onclick=()=>{
@@ -181,6 +149,7 @@ globalThis.QubitPath = (() => {
       })
       $('[data-a=beginPlan]').onclick=()=>{
         if (!order.length) return
+        stopTurn()
         const steps=order.map(topic=>(editing && data.plan.steps.find(s=>s.topic===topic)) || {topic})
         const pending=steps.findIndex(s=>!data.attempts.some(a=>a.id && a.id===s.attempt && a.checked!==false))
         const plan={goal:form.elements.goal.value.trim(),index:Math.max(pending,0),steps}
@@ -346,10 +315,10 @@ globalThis.QubitPath = (() => {
     }
     function fromGoal(goal) {
       show('practice')
-      const list=recommend(goal)
-      builder(goal,list,list.length?'Сначала — '+blocks[list[0]].result+'. Измените выбор или начните практику.':'Выберите один из доступных блоков или уточните цель.')
+      builder(goal.slice(0,300))
+      $('#goalForm').requestSubmit()
     }
     return {render,fromSkill,fromGoal,advance,nextTopic}
   }
-  return {create,recommend}
+  return {create}
 })()

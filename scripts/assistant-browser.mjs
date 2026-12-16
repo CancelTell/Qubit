@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const server=spawn(process.execPath,['apps/module-d/server.mjs'],{env:{...process.env,PORT:'3549',QUBIT_MODE:'test',AI_ENABLED:'false'}})
+const server=spawn(process.execPath,['apps/module-d/server.mjs'],{env:{...process.env,PORT:'3549',QUBIT_MODE:'test',AI_ENABLED:'true',AI_PROVIDER:'codex'}})
 server.stderr.pipe(process.stderr)
 await once(server.stdout,'data')
 const browser=await chromium.launch({channel:'chrome'})
@@ -22,13 +22,12 @@ for(const width of [1440,320]){
    await page.screenshot({path:'dist/proof/'+n+'-'+width+'.png',fullPage:true})
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),n+' '+width)
  }
+ let assistantCalls=0
+ page.on('request',req=>{if(req.url().includes('/v1/assistant/'))assistantCalls++})
  const ask=async q=>{
-  const response=page.waitForResponse(r=>r.url().endsWith('/turn'))
   await page.fill('#ask textarea',q)
   await page.press('#ask textarea','Enter')
-  const r=await response
-  assert.equal(r.status(),200)
-  return r.json()
+  return page.locator('#answer .turn')
  }
  await page.goto(base)
  await page.waitForSelector('#login')
@@ -62,12 +61,12 @@ for(const width of [1440,320]){
  assert.ok(heights.slice(1,4).every((h,i)=>h>heights[i]) && heights[4]===heights[3])
  await input.fill('')
  const a=await ask('Я студент второго курса в Омске, знаю SQL, могу работать 20 часов в неделю')
- assert.equal(a.mode,'local')
- assert.equal(a.cards[1].id,'remote-sql')
- assert.equal((await ask('Почему второй вариант подходит лучше?')).cards[0].id,a.cards[1].id)
+ assert.equal(await a.locator('[data-a="position:remote-sql"]').count(),1)
+ assert.equal(await (await ask('Почему второй вариант подходит лучше?')).locator('.row').count(),1)
  const b=await ask('Только удалённо')
- assert.equal(b.filters.hours,20)
- assert.deepEqual(b.cards,[a.cards[1]])
+ assert.match(await b.innerText(),/20 ч/)
+ assert.equal(await b.locator('.row').count(),1)
+ assert.equal(await b.locator('[data-a="position:remote-sql"]').count(),1)
  await snap('chat')
  for(const [w,h] of [[320,568],[568,320],[844,390],[390,844],[768,1024],[1024,600],[1151,710],[1280,720],[1440,900],[1920,1080]]){
    await page.setViewportSize({width:w,height:h})
@@ -82,7 +81,7 @@ for(const width of [1440,320]){
  await page.waitForSelector('#position h2')
  await snap('jobs')
  await click('home')
- assert.equal(await page.locator('.turn').count(),3)
+ assert.equal(await page.locator('.turn').count(),1)
  await page.fill('#ask textarea','Открой календарь')
  await page.press('#ask textarea','Enter')
  await page.waitForSelector('.qb-calendar')
@@ -93,8 +92,8 @@ for(const width of [1440,320]){
    await snap(tab)
  }
  await click('home')
- assert.match((await ask('Покажи мероприятия для школьников в следующем месяце')).text,/\d{4}-\d{2}-01/)
- assert.equal((await ask('Как считается рейтинг?')).actions[0].target,'formula')
+ assert.match(await (await ask('Покажи мероприятия для школьников в следующем месяце')).innerText(),/\d{4}-\d{2}-01/)
+ assert.equal(await (await ask('Как считается рейтинг?')).locator('[data-a=formula]').count(),1)
  const customize=async()=>{
    await page.fill('#ask textarea','Включи тёмную тему, увеличь шрифт и поставь практику первой')
    await page.press('#ask textarea','Enter')
@@ -120,7 +119,57 @@ for(const width of [1440,320]){
  await page.click('#accept')
  await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--scale')==='1')
  assert.deepEqual(errors,[])
+ assert.equal(assistantCalls,0)
  console.log('Chrome',width,'OK')
  await page.close()
 }
+// Signed-in flow: no synthesized answer while waiting, after a cancel, or on an error.
+const page=await browser.newPage({reducedMotion:'reduce'})
+page.setDefaultTimeout(7500)
+const errors=[]
+page.on('pageerror',err=>errors.push(err.message))
+await page.goto(base)
+await page.fill('#login [name=login]','admin')
+await page.fill('#login [name=password]','Qubit12-admin')
+await page.click('#login .dark')
+await page.waitForSelector('#ask textarea[placeholder="Спросить Sol"]')
+let release
+const pause=new Promise(r=>{release=r})
+const requests=[]
+await page.route('**/v1/assistant/turn',async route=>{
+ const data=route.request().postDataJSON()
+ requests.push(data)
+ if(data.message==='События для школьников'){
+   await pause
+   return route.abort().catch(()=>{})
+ }
+ if(data.message==='Ошибка')return route.fulfill({status:503,json:{error:'unavailable'}})
+ return route.fulfill({json:{requestId:data.requestId,mode:'ai',text:'<b>SQL</b>',cards:[],actions:[],emotion:'focused',topics:['js','sql']}})
+})
+const submit=async q=>{
+ await page.fill('#ask textarea',q)
+ await page.press('#ask textarea','Enter')
+}
+await submit('События для школьников')
+await page.waitForSelector('.thinking')
+assert.equal(await page.locator('#answer .row').count(),0)
+const cancel=page.waitForRequest('**/v1/assistant/cancel')
+await submit('Как считают рейтинг?')
+await cancel
+release()
+await page.waitForSelector('#answer .note')
+assert.equal(await page.textContent('#answer .note'),'<b>SQL</b>')
+assert.equal(await page.locator('#answer .note b').count(),0)
+await submit('Ошибка')
+await page.waitForSelector('[data-a=retrySol]')
+assert.match(await page.locator('.turn:last-child').innerText(),/Sol не ответил/)
+assert.equal(requests.at(-1).recent.length,1)
+await submit('Составь план практики по веб-разработке и данным')
+await page.waitForSelector('[data-a="block:1"][aria-pressed=true]')
+assert.equal(await page.innerText('[data-a="block:0"] i'),'2')
+assert.ok(requests.every(x=>x.allowAI===true))
+assert.equal(requests.at(-1).screen,'practice')
+assert.equal(requests.at(-1).recent,undefined)
+assert.deepEqual(errors,[])
+console.log('Sol · отмена, ошибка без подмены, контекст и план проверены')
 }finally{await browser.close();server.kill()}

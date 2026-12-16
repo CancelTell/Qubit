@@ -1,5 +1,6 @@
 import {file as catalogPath,syncJobs} from './catalog.mjs'
 import {verify} from './practice.mjs'
+import {withInternships,projection} from './examples.mjs'
 import './web/settings.js'
 const confirmations=new Map()
 import {assistant,diagnostic,availability} from './turn.mjs'
@@ -164,7 +165,8 @@ function api(path, user, sid, b) {
       user,
       hosted,
       day: today(),
-      jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : catalog(),
+      jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : withInternships(catalog()),
+      projection: s.demo ? null : projection(list,pub,w),
       ai: availability(user),
       events: pub.map(({ owner, ...e }) => e),
       companies,

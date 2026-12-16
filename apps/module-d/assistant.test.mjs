@@ -7,7 +7,7 @@ const engine=globalThis.QubitSearch
 const state={day:'2026-12-16', events:[{id:7,start:'2027-01-03',end:'2027-01-04',aud:'Школьники'}], companies:[], jobs:samples}
 test('Часы, формат, порядок и смена темы',()=>{
   const memory={}
-  const ask=q=>engine.turn(q,memory,state)
+  const ask=q=>engine.find(q,memory,state)
   const a=ask('Я студент второго курса в Омске, знаю SQL, могу работать 20 часов в неделю')
   assert.deepEqual(a.cards.map(c=>c.id),['sql','remote-sql'])
   assert.deepEqual(ask('Почему второй вариант подходит лучше?').cards,[a.cards[1]])
@@ -58,7 +58,7 @@ test('SQL на других ключах и пустых данных',async()=>
 })
 
 test('В пустой подборке стажировок доступен переход к вакансиям',()=>{
- const result=engine.turn('Найди стажировку',{}, {...state,jobs:[]})
+ const result=engine.find('Найди стажировку',{}, {...state,jobs:[]})
  assert.equal(result.cards.length,0)
  assert.equal(result.actions[0].target,'jobs')
 })

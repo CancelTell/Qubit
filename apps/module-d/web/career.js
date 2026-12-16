@@ -50,6 +50,7 @@ const career = (() => {
     wrap(
       section === 'jobs' ? 'Вакансии' : 'Стажировки',
       btn('manual', 'Ввести требования вручную') + btn('responses', 'Мои отклики'),
+      (list.some(j=>j.example)?'<p class="sample-note">В подборке «Работы России» пока нет стажировок. Ниже есть учебные примеры с вымышленными компаниями. На них можно потренироваться и собрать портфолио.</p>':'')+
       '<div class="jobFilters"><input id="jobSearch" aria-label="Поиск позиций" placeholder="Должность, компания или навык" value="' +
         esc(search) +
         '"><select id="format" aria-label="Формат работы"><option value="">Любой формат</option><option>В офисе</option><option>Удалённо</option><option>Гибрид</option></select><small class="criteria"><span>Условия в карточке</span></small></div><div class="careerColumns"><div id="options"></div><div id="position"></div></div>',
@@ -119,7 +120,7 @@ const career = (() => {
           : j.skill==='Уточните у работодателя' ? '<p>Сверьте требования с объявлением и выберите работу для отклика.</p>' : '<p>Покажите на примере работы, как вы применяли ' + esc(j.skill) + '.</p>') +
         '</div><div class="line">' +
         (j.url ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(j.url) + '">Открыть объявление ↗</a>' : '') +
-        btn('draft:' + j.id, 'Собрать отклик', 'dark') +
+        btn('draft:' + j.id, j.example?'Учебный отклик':'Собрать отклик', 'dark') +
         btn(w ? 'revise:' + w.id : 'addWork', w ? 'Изменить пример' : 'Добавить свой пример') +
         btn('train:' + j.id, 'К практике', 'bare') +
         '</div></article>' + btn('backToPositions','К списку', 'backPositions')
@@ -248,7 +249,8 @@ const career = (() => {
             w.version +
             '</label>'
           : '<small>Вы можете добавить пример в портфолио.</small>') +
-        '<small>Письмо сохранится у вас. Отправка на площадке выполняется вручную.</small>' +
+        (j.example?'<small>Учебная стажировка. Письмо останется в этой вкладке, отправка недоступна.</small>':
+          '<small>Письмо сохранится у вас. Отправка на площадке выполняется вручную.</small>') +
         send('Сохранить черновик') +
         '</form>',
     )
@@ -267,7 +269,7 @@ const career = (() => {
                 '<article class="box stack"><small>' +
                 esc(j.org) +
                 ', ' +
-                esc(j.skill) +
+                esc(j.skill) + (j.example?' · Учебный пример':'') +
                 '</small><h2>' +
                 esc(j.title) +
                 '</h2><p>' +
@@ -291,7 +293,9 @@ const career = (() => {
                     '">Перейти к вакансии ↗</a>'
                   : '<small>У этой записи нет ссылки на площадку</small>') +
                 '</div>' +
-                (d.sent
+                (j.example
+                  ? '<strong>Учебный черновик без отправки</strong><div class="line">'+btn('draft:'+j.id,'Изменить черновик')+btn('train:'+j.id,'К практике','dark')+'</div>'
+                  : d.sent
                   ? '<strong>Отправка подтверждена студентом, ' +
                     fmt(d.sent) +
                     '</strong>' +
@@ -347,7 +351,7 @@ const career = (() => {
       return
     const data = read(),
       w = data.works.find((x) => x.id === k),
-      j = get(k),
+      j = get(k) || data.drafts[k]?.job,
       d = data.drafts[k]
     switch (action) {
       case 'position':
@@ -415,6 +419,7 @@ const career = (() => {
         break
       case 'sent':
       case 'outcome': {
+        if (d?.job.example) return
         const confirm = action === 'sent'
         pop(
           confirm ? 'Подтвердить отправку' : 'Событие отклика',
@@ -439,7 +444,7 @@ const career = (() => {
         break
       }
       case 'train':
-        await QubitMotion.swap(()=>path.fromSkill(j?.skill))
+        await QubitMotion.swap(()=>path.fromSkill(j?.skill ?? d?.job.skill))
         break
       case 'continuePlan': await path.advance();break
       case 'practiceSkill':
@@ -505,7 +510,7 @@ const career = (() => {
       } else {
         next = 'responses'
         if (id === 'draft') {
-          const j = get(b.job)
+          const j = get(b.job) || d?.job
           data.drafts[b.job] = {
             job: j,requirement:j.skill,created:d?.created||new Date().toISOString(),training:!j.url||!!S.demo,
             body: b.body,

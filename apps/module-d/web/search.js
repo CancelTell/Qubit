@@ -27,34 +27,29 @@ globalThis.QubitSearch = (()=>{
     else d.setUTCMonth(d.getUTCMonth()+1,0)
     return {from,to:d.toISOString().slice(0,10)}
   }
-  function turn(message,m,s){
+  function find(message,m,s){
     const t=lower(message)
-    const reply=(text,emotion='focused',cards=[],actions=[])=>({text:s.prefs?.short?text.split('. ')[0]:text,emotion,cards,actions,requiresConfirmation:false})
-    const link=(target,text)=>reply(text,'focused',[],[{type:'navigate',target}])
-    const missing=()=>reply('Такого варианта в последней подборке нет.','unsure')
-    if(/одобри|модератор|выдай|пароль|измени роль|секрет|опубликуй/.test(t))return reply('В чате это действие недоступно.','unsure')
-    if(/начать заново|начнем заново/.test(t)){
-      for(const k of Object.keys(m))delete m[k]
-      return reply('Начнём заново. Какие условия важны?','listening')
-    }
+    const matches=(text,emotion='focused',cards=[],actions=[])=>({text:s.prefs?.short?text.split('. ')[0]:text,emotion,cards,actions,requiresConfirmation:false})
+    const link=(target,text)=>matches(text,'focused',[],[{type:'navigate',target}])
+    const missing=()=>matches('Нет такого номера в подборке.','unsure')
+    if(/одобри|модератор|выдай|пароль|измени роль|секрет|опубликуй/.test(t))return matches('Нет доступных действий.','unsure')
     const route=Object.keys(routes).find(k=>routes[k].test(t))
-    if(/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&route)return link(route,'Открыть раздел')
-    if(/^(привет|здравствуй(те)?|что ты умеешь)[!?. ]*$/.test(t))return reply('Помогу найти стажировку, проверить требования и описать свою работу.','surprised')
-    if(/как|формул|почему/.test(t)&&/рейтинг|балл/.test(t))
-      return link('formula','Учитываем опубликованные события до сегодняшнего дня. Каждый из семи показателей делим на его максимум, умножаем на вес и переводим сумму в шкалу 0–100. При равенстве сравниваем число событий за год, затем ИНН. Нулевые баллы не говорят о качестве работодателя.')
-    if(/делал поиск|поиск в командном|моя часть/.test(t))return link('contribution','Опиши только свою часть проекта. Учебная работа не заменяет обязательный коммерческий стаж.')
-    if(/ответа пока нет|перешел на сайт|отправил|отказ/.test(t))return link('responses','Переход не подтверждает отправку. Отметь её в «Моих откликах», если отправил письмо. Без ответа исход неизвестен. Пока можно потренироваться.')
-    if(/задач|упражнен|практик|подсказк/.test(t))return link('practice','В «Практике» есть задания по SQL, JavaScript и тестированию. Опиши свою цель или выбери блоки. После задания можно добавить решение в портфолио.')
-    if(/портфоли/.test(t))return link('portfolio','Личный вклад и версии работ доступны на этом устройстве.')
-    if(/отклик/.test(t))return link(m.last?.[0]?.type==='vacancy'?'draft':'responses','Проверь требования и выбери пример для письма. Отправка вручную.')
-    if(/сравни.*требован/.test(t))return link('jobs','Проверь обязательные требования отдельно от желательных. Учитывай указанный стаж.')
+    if(/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&route)return link(route,'Раздел Qubit')
+    if(/^(привет|здравствуй(те)?|что ты умеешь)[!?. ]*$/.test(t))return matches('Поиск по вакансиям, компаниям и событиям.','surprised')
+    if(/как|формул|почему/.test(t)&&/рейтинг|балл/.test(t))return link('formula','Рейтинг компаний')
+    if(/делал поиск|поиск в командном|моя часть/.test(t))return link('contribution','Портфолио')
+    if(/ответа пока нет|перешел на сайт|отправил|отказ/.test(t))return link('responses','Отклики')
+    if(/задач|упражнен|практик|подсказк/.test(t))return link('practice','SQL, JavaScript и тестирование')
+    if(/портфоли/.test(t))return link('portfolio','Личные работы')
+    if(/отклик/.test(t))return link(m.last?.[0]?.type==='vacancy'?'draft':'responses','Отклики')
+    if(/сравни.*требован/.test(t))return link('jobs','Требования к кандидатам')
     const index=/втор/.test(t)&&!/курс/.test(t)?2:/трет/.test(t)?3:/перв.*вариант/.test(t)?1:null
     const list={vacancy:s.jobs,event:s.events,company:s.companies}
     const lookup=c=>c&&list[c.type]?.find(x=>String(x.inn||x.id)===c.id)
     if(index){
       const c=m.last?.[index-1], x=lookup(c)
       if(!x)return missing()
-      return reply(c.type==='vacancy'?'Вариант '+index+' · '+x.org+'. Обязательно — '+x.skill+', желательно — '+(x.nice||'не указано')+'. '+conditions(x)+'. Оснований считать его лучше без сравнения условий нет.':x.title||x.name,'focused',[c])
+      return matches(c.type==='vacancy'?'Вариант '+index+' · '+x.org+'. Обязательно — '+x.skill+', желательно — '+(x.nice||'не указано')+'. '+conditions(x)+'.':x.title||x.name,'focused',[c])
     }
     const event=/мероприяти|календар|событи|школьник|следующ.*(недел|месяц)/.test(t)
     const company=/компани|рейтинг|организац|инн|\d{10}/.test(t)
@@ -62,7 +57,17 @@ globalThis.QubitSearch = (()=>{
     const format=/удален|дистанцион|без поездок/.test(t)?'Удалённо':/офис/.test(t)?'В офисе':/гибрид/.test(t)?'Гибрид':null
     const more=/остальн|еще вариант/.test(t)
     const type=more?m.type:event?'event':company?'company':skill||format||/стажир|ваканс|работ|час|аналитик|разработ|опыта/.test(t)?'vacancy':null
-    if(!type)return reply('Уточни запрос, например «Вакансии SQL» или «События для студентов».','unsure')
+    if(!type){
+      const ids=[]
+      const term=t.trim()
+      for(const [kind,items] of Object.entries(list)){
+        for(const x of items)if(lower([x.title,x.org,x.name,x.skill,x.inn,x.desc].filter(Boolean).join(' ')).includes(term)){
+          ids.push({type:kind,id:String(x.inn||x.id)})
+        }
+      }
+      return ids.length?matches('Совпадений в каталоге · '+ids.length,'happy',ids.slice(0,3)):
+        matches('Совпадений нет. Например, «Стажировки SQL» или «События для студентов».','unsure')
+    }
     if(m.type!==type)Object.assign(m,{type,filters:type==='vacancy'?{...(s.prefs?.skill?{skill:s.prefs.skill}:{}),...(s.prefs?.hours?{hours:s.prefs.hours}:{}),...(s.prefs?.region?{region:lower(s.prefs.region)}:{})}:{},last:[]})
     const f=m.filters
     let rows=list[type],summary='',unknown=0
@@ -85,7 +90,7 @@ globalThis.QubitSearch = (()=>{
         if(f.hours!=null&&x.hours==null||f.noExperience&&x.experience==null){unknown++;return false}
         return !(x.hours>f.hours||f.noExperience&&x.experience>0)
       }).sort((a,b)=>Number(b.skill===f.skill)-Number(a.skill===f.skill)||Number(!!b.url)-Number(!!a.url)||String(b.published||'').localeCompare(a.published||''))
-      summary=[f.skill,f.format,f.hours!=null?f.hours+' ч/нед. максимум':'',unknown?'Неясные условия у '+unknown+' позиций, они исключены.':''].filter(Boolean).join(' · ')
+      summary=[rows.some(j=>j.example)?'Есть учебные примеры':'',f.skill,f.format,f.hours!=null?f.hours+' ч/нед. максимум':'',unknown?'Неясные условия у '+unknown+' позиций, они исключены.':''].filter(Boolean).join(' · ')
     }else if(type==='event'){
       const aud=t.match(/школь|студ|взрос/)?.[0]
       if(aud)f.audience=aud
@@ -108,8 +113,8 @@ globalThis.QubitSearch = (()=>{
     }
     m.offset=more?(m.offset||0)+3:0
     m.last=rows.slice(m.offset,m.offset+3).map(x=>({type,id:String(x.inn||x.id)}))
-    return reply([summary,m.last.length?'Найдено вариантов — '+rows.length+'.':'Точных совпадений нет. Попробуй изменить одно условие.'].filter(Boolean).join(' '),m.last.length?'happy':'unsure',m.last,rows.length>m.offset+3?[{type:'navigate',target:'more'}]:[])
+    return matches([summary,m.last.length?'Найдено вариантов — '+rows.length+'.':'Точных совпадений нет.'].filter(Boolean).join(' '),m.last.length?'happy':'unsure',m.last,rows.length>m.offset+3?[{type:'navigate',target:'more'}]:[])
   }
   function conditions(x){return [x.format,x.hours?x.hours+' ч/нед.':'график не указан',x.experience==null?'стаж не указан':x.experience?'стаж от '+x.experience+' г.':'без опыта'].join(' · ')}
-  return {turn,conditions,context}
+  return {find,conditions,context}
 })()

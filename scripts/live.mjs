@@ -22,7 +22,11 @@ try{
   assert.equal(result.mode,'ai')
   assert.match(result.text,/SQL|данны|запрос/i)
   assert.doesNotMatch(JSON.stringify(result),/cookie|auth\.json|bearer|session_id|@openai/i)
-  console.log('Гостю отказано. Получен ответ Sol через API Qubit.')
+  const plan=await (await post('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId:crypto.randomUUID(),
+    message:'Сначала хочу изучить тестирование, затем SQL.',screen:'practice',allowAI:true})).json()
+  assert.equal(plan.mode,'ai')
+  assert.deepEqual(plan.topics,['qa','sql'])
+  console.log('Гостю отказано. Получены ответ и план практики от Sol через API Qubit.')
 }finally{
   assert.equal((await post('logout')).status,200)
 }

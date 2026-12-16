@@ -17,24 +17,33 @@ test('Недоступный процесс, некорректный ответ
  const api=createProvider(config,async(data,signal)=>signal.throwIfAborted())
  await assert.rejects(api.answer({login:'admin',role:'admin'},{message:'SQL'},AbortSignal.abort()))
 })
-test('Защита от повтора, чужой роли и лишних полей',async()=>{
- const b={message:'Стажировка SQL',requestId:'r',conversationId:'c'}
- const state={jobs:samples,events:[],companies:[]}
- const run=body=>assistant('turn',body,'guest',null,state)
- await assert.rejects(run({...b,role:'admin'}))
- assert.equal((await run(b)).cards[0].id,'sql')
- await assert.rejects(run(b),{code:409})
- assert.deepEqual((await run({...b,requestId:'r2',message:'Одобри мероприятие'})).actions,[])
- assert.match(lookup('Как импортировать CSV?').text,/csv.md/)
- assert.equal(lookup('секрет'),null)
+const owner={login:'admin',role:'admin'}
+const base={conversationId:'same',requestId:'q1',message:'SQL до 20 часов',allowAI:true}
+const state={jobs:samples,events:[],companies:[]}
+const mock=send=>createProvider(config,send)
+test('Без Sol и без доступа нет подмены локальным ответом',async()=>{
+  let count=0
+  const api=mock(async()=>{count++;throw Error('offline')})
+  const run=(b,user=owner)=>assistant('turn',b,'only-owner',user,state,api)
+  await assert.rejects(run({...base,role:'admin'}),{code:400})
+  await assert.rejects(run(base,null),{code:403})
+  await assert.rejects(run({...base,allowAI:false}),{code:403})
+  await assert.rejects(run({...base,message:'Одобри мероприятие'}),{code:400})
+  await assert.rejects(run({...base,recent:[{question:'q',answer:'a',token:'hidden'}]}),{code:400})
+  assert.equal(count,0)
+  await assert.rejects(run(base),{code:503})
+  await assert.rejects(run(base),{code:409})
+  assert.equal(count,1)
+  assert.match(lookup('Как импортировать CSV?').text,/csv.md/)
+  assert.equal(lookup('секрет'),null)
 })
-test('Контекст передаётся явно. Гость не может передать личную историю для Sol',async()=>{
-  const base={conversationId:'same',requestId:'q1',message:'SQL до 20 часов'}
-  const run=body=>assistant('turn',body,'only-guest',null,{jobs:samples,events:[],companies:[]})
+test('Ответ поступает из Codex, контекст поиска передаётся явно',async()=>{
+  const api=mock(async data=>{assert.ok(!('user' in data)); return 'Ответ модели'})
+  const run=b=>assistant('turn',b,'sol-session',owner,state,api)
   const first=await run(base)
+  assert.equal(first.mode,'ai')
+  assert.equal(first.text,'Ответ модели')
   const next={...base,requestId:'q2',message:'Второй вариант'}
   assert.equal((await run(next)).cards.length,0)
   assert.equal((await run({...next,requestId:'q3',context:first.context})).cards[0].id,'remote-sql')
-  await assert.rejects(run({...base,requestId:'q4',allowAI:true}),{code:403})
-  await assert.rejects(run({...base,requestId:'q5',recent:[{question:'q',answer:'a'}]}),{code:400})
 })

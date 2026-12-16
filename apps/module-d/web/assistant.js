@@ -21,7 +21,7 @@ globalThis.QubitChat=(()=>{
       const data=JSON.parse(sessionStorage.getItem(key))
       if(!data||data.scope!==scope(s)||!Number.isFinite(data.expires)||data.expires<Date.now()){clear();return {}}
       arm(data.expires)
-      entries=data.entries.slice(-limit).filter(e=>typeof e.question==='string'&&typeof e.answer==='string')
+      entries=data.entries.slice(-limit).filter(e=>e.ai && typeof e.question==='string'&&typeof e.answer==='string')
       return QubitSearch.context(data.context)
     }catch{clear();return {}}
   }

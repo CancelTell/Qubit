@@ -83,12 +83,12 @@ async function call(path,b={},signal){
     }
     throw Error('Нет соединения с сервером Qubit. Доступен гостевой режим.')
   }
-  if(!r.ok)throw Error(v.error||'Ошибка запроса')
+  if(!r.ok)throw Object.assign(Error(v.error||'Ошибка запроса'),{status:r.status})
   if(QubitBuild.api&&r.headers.has('X-Qubit-Session'))nativeSession=r.headers.get('X-Qubit-Session')
   if(path==='logout')nativeSession=''
   if(path==='state'&&!v.demo){
-    const {events,companies,jobs,day,weights}=v
-    try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,demo:false,cached:day}))}catch{}
+    const {events,companies,jobs,day,weights,projection}=v
+    try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,projection,demo:false,cached:day}))}catch{}
   }
   return v
 }
@@ -114,8 +114,21 @@ async function load(request) {
   if (S.demo) for (const event of S.events) event.title = event.title.replaceAll(' · ', ', ')
   S.events.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
 }
-const company = (id) => S.companies.find((c) => c.inn === id)
-const topEvent = (e) => e.ids.some((id) => company(id)?.pos <= 10)
+// The public illustration never supplies IDs to the moderator form.
+let showProjection=true
+const projection=()=>showProjection ? S.projection : null
+const ranked=()=>projection()?.companies || S.companies
+const eventIds=e=>projection()?.links[e.id] || e.ids
+const company = (id) => ranked().find((c) => c.inn === id)
+const topEvent = (e) => eventIds(e).some((id) => company(id)?.pos <= 10)
+const illustrativeNote=()=>projection()
+  ? '<p class="sample-note">Пример на '+fmt(S.projection.day)+'. ИНН выбраны случайно. Участие компаний в мероприятиях не подтверждено.</p>' : ''
+function ratingSwitch(){
+  if(!S.projection)return ''
+  return '<div class="line rank-switch" aria-label="Вариант расчёта">'+
+    btn('rating:preview','Пример рейтинга',showProjection?'dark':'')+
+    btn('rating:actual','На сегодня',showProjection?'':'dark')+'</div>'+illustrativeNote()
+}
 function gate(reg = false) {
   modal.close()
   navigationId++
@@ -225,7 +238,7 @@ const eventRow = (e) =>
   ', ' +
   e.start.slice(0, 4) +
   '</small></span>' +
-  (topEvent(e) ? '<i class="tag">Особо рекомендуем</i>' : '') +
+  (topEvent(e) ? '<i class="tag">'+(projection()?'Пример ТОП-10':'Особо рекомендуем')+'</i>' : '') +
   '↗</button>'
 const coRow = (c) =>
   '<button class="row" data-a="co:' +
@@ -236,10 +249,13 @@ const coRow = (c) =>
   esc(short(c)) +
   '<small>' +
   c.v[0] +
-  ' мероприятий</small></span>' +
+  ' мероприятий'+(projection()?' · Пример рейтинга':'')+'</small></span>' +
   c.score.toFixed(1) +
   '</button>'
+const solAvailable=()=>!S.cached && ['configured','verified'].includes(S.ai)
 function home() {
+  const sol=solAvailable()
+  const prompt=sol?'Спросить Sol':'Поиск по каталогу'
   let wave = ''
   for (let j = 0; j < 39; j++)
     wave +=
@@ -263,21 +279,24 @@ function home() {
   $('#body').insertAdjacentHTML('beforebegin',
     '<section class="hero" aria-label="Кубит"><svg aria-hidden="true" viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="#cacaca" stroke-width=".75">' +
     wave +
-    '</svg><button class="logo companion" data-a="focusChat" aria-label="Задать вопрос Кубиту"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
-    '<div id="answer" role="log" aria-label="История диалога"></div>' +
-    '<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="Запрос Кубиту" placeholder="Спроси Кубита" required></textarea>' +
-    '<button type="submit" aria-label="Отправить" class="dark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg></button></form>' +
-    (['configured','verified'].includes(S.ai)?'<div class="sol"><label class="inlineCheck"><input id="consentAI" type="checkbox">Спросить Sol</label><button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
+    '</svg><button class="logo companion" data-a="focusChat" aria-label="'+prompt+'"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
+    '<div id="answer" role="log" aria-label="'+(sol?'История диалога':'Результаты поиска')+'"></div>' +
+    '<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="'+prompt+'" placeholder="'+prompt+'" required></textarea>' +
+    '<button type="submit" aria-label="'+prompt+'" class="dark">'+
+    (sol?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 3.6 18 20.1c-.3 1.2-1 1.4-2 .8l-5.7-4.2-2.7 2.6.4-4.6L18.3 5.8c.5-.5-.1-.7-.7-.3L5.1 13.4 1.3 12c-1.2-.4-1.2-1.1.1-1.6l18.7-7.3c.9-.4 1.8-.2 1.6.5Z"/></svg>':
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>')+'</button></form>' +
+    (sol?'<div class="sol">Sol · Codex CLI<button class="bare" data-a="solInfo">Что получит OpenAI?</button></div>':'')+
     '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut">Начать практику</button>' +
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии') +
     btn('suggest', 'События для студентов') +
     '</div></section>')
-  memory=QubitChat.restore(S)
+  memory=sol?QubitChat.restore(S):{}
+  if(!sol)QubitChat.clear()
   const log=$('#answer')
   for(const entry of QubitChat.history()){
     const item=document.createElement('article')
     item.className='turn'
-    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><p>'+esc(entry.answer)+'</p>'
+    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><small>Sol</small><p class="note">'+esc(entry.answer)+'</p>'
     log.append(item)
   }
   if(log.childElementCount){
@@ -297,13 +316,6 @@ function resetDialog(){
   })
   $('.hero qubit-agent')?.setAttribute('state','listening')
 }
-document.addEventListener('change',e=>{
-  if(e.target.id==='consentAI'&&!e.target.checked){
-    agentId++
-    stopTurn()
-    $('.hero qubit-agent').setAttribute('state','listening')
-  }
-})
 // The dialog also receives clicks on its backdrop. Ignore padding and drags
 // that start inside a form and end outside the window.
 function onBackdrop(event) {
@@ -361,7 +373,7 @@ const has = (a, b) => low(a).includes(low(b || '').trim())
 function match(e) {
   return (
     ['title', 'no', 'org', 'kind', 'aud', 'desc', 'period'].every((k) => has(e[k], form[k])) &&
-    has([e.no, e.title, e.org, e.desc, e.aud, e.period, e.kind, e.ids, dates(e)], form.q) &&
+    has([e.no, e.title, e.org, e.desc, e.aud, e.period, e.kind, eventIds(e), dates(e)], form.q) &&
     (!form.from || e.end >= form.from) &&
     (!form.to || e.start <= form.to) &&
     (!form.top || topEvent(e))
@@ -381,7 +393,7 @@ function events() {
     '<main class="stack qb-calendar"><div class="between"><h1>Мероприятия</h1><div class="line">' +
     btn('list', 'Список', grid ? '' : 'dark') +
     btn('month', 'Календарь', grid ? 'dark' : '') +
-    '</div></div><form id="filter" class="stack"><div class="filters">' +
+    '</div></div>'+ratingSwitch()+'<form id="filter" class="stack"><div class="filters">' +
     i('q', 'Поиск по всем полям') +
     i('from', 'С даты', 'date') +
     i('to', 'По дату', 'date') +
@@ -466,8 +478,8 @@ function companies() {
     S.companies.length +
     ' действующих организаций, Омская область, ' +
     fmt(S.day) +
-    '</p>' +
-    (S.companies[0]?.score
+    '</p>' + ratingSwitch() +
+    (ranked()[0]?.score
       ? ''
       : '<p class="qb-rank-note">Пока нет учтённых мероприятий: при равных нулевых баллах порядок и первая десятка определены техническим правилом по возрастанию ИНН.</p>') +
     '<input id="find" placeholder="Название компании или ИНН" aria-label="Найти компанию" value="' +
@@ -476,7 +488,7 @@ function companies() {
   const paint = () => {
     $('#ranking').innerHTML =
       '<div class="scroll"><table><thead><tr><th>Место</th><th>Компания</th><th>События</th><th>За год</th><th>Дни</th><th>Балл</th></tr></thead><tbody>' +
-      S.companies
+      ranked()
         .filter((c) => has(c.name + c.inn + short(c), query))
         .map(
           (c) =>
@@ -845,7 +857,7 @@ function stopTurn(){
   if(!pendingTurn)return
   const {requestId,controller}=pendingTurn
   const thinking=$('#answer .thinking')
-  if(thinking){thinking.textContent=pendingTurn.fallback;thinking.className=''}
+  if(thinking){thinking.textContent='Запрос отменён.';thinking.className=''}
   controller.abort()
   pendingTurn=null
   call('v1/assistant/cancel',{requestId}).catch(()=>{})
@@ -915,10 +927,12 @@ async function ask(q){
     return
   }
   const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
+  const sol=solAvailable()
   const turn=document.createElement('article')
   turn.className='turn'
   const question='<p class="question">'+esc(q)+'</p>'
   QubitMotion.layout('.hero .companion, .hero .ask, .hero .sol', () => {
+    if(!sol)log.replaceChildren()
     log.append(turn)
     $('.hero').classList.add('chatting')
     clearQuestion()
@@ -926,60 +940,63 @@ async function ask(q){
   while(log.childElementCount>6)log.firstElementChild.remove()
   const requestId=crypto.randomUUID()
   if(preferences.command(t)){
-    turn.innerHTML=question
+    turn.remove()
+    if(!log.childElementCount)$('.hero').classList.remove('chatting')
     face.setAttribute('state','listening')
-    log.scrollTop=turn.offsetTop
     return
   }
-  const prefs=preferences.read(), context=QubitSearch.context(memory)
-  const local=QubitSearch.turn(q,memory,{...S,jobs:career.all(),prefs})
-  const allowAI=!!$('#consentAI')?.checked && !S.cached
-  const recent=allowAI?QubitChat.recent():undefined
-  const render=r=>{
-    turn.innerHTML=question+renderResult(r)
-    if(r.mode==='ai')turn.querySelector('p + p').className='note'
-    if(r.mode==='ai'||allowAI)QubitMotion.appear(turn.querySelector('p + p'),3)
-    QubitChat.save(S,memory,q,r,requestId)
-  }
-  render(local)
-  log.scrollTop=turn.offsetTop
   const route=/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&destinations.find(([rx])=>rx.test(t))
   if(route){
+    turn.remove()
+    if(!log.childElementCount)$('.hero').classList.remove('chatting')
     if(route[1]==='events')grid=t.includes('календар')
     face.setAttribute('state','listening')
     await QubitMotion.swap(() => { if (id===agentId) openSection(route[1]) })
     return
   }
   $('#ask textarea').focus({preventScroll:true})
-  const privateCard=local.cards.some(x=>x.type==='vacancy'&&!S.jobs.some(j=>j.id===x.id))
-  if(S.cached||privateCard){face.setAttribute('state',local.emotion);return}
+  const prefs=preferences.read()
+  if(!sol){
+    const results=QubitSearch.find(q,memory,{...S,jobs:career.all(),companies:ranked(),prefs})
+    turn.innerHTML='<small>Поиск по каталогу · '+esc(q)+'</small>'+renderResult(results)
+    face.setAttribute('state',results.emotion)
+    log.scrollTop=0
+    return
+  }
   const controller=new AbortController()
-  pendingTurn={controller,requestId,fallback:local.text}
-  let result=local
+  pendingTurn={controller,requestId}
   face.setAttribute('state','thinking')
-  if(allowAI){
-    turn.querySelector('p + p').textContent='Кубит думает…'
-    turn.querySelector('p + p').className='thinking'
-  }
+  turn.innerHTML=question+'<p class="thinking">Sol подбирает ответ…</p>'
+  log.scrollTop=turn.offsetTop
   try{
-    const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,context,recent,
-      screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI},
-      AbortSignal.any([controller.signal,AbortSignal.timeout(allowAI?50000:8500)]))
-    if(id!==agentId||r.requestId!==requestId||!turn.isConnected)return
-    result=r
-    if(r.context)memory=QubitSearch.context(r.context)
-    render(r)
-    if(r.mode==='ai')turn.querySelector('.note').insertAdjacentHTML('beforebegin','<small>Sol</small>')
-  }catch{
-    // The local result remains usable when the network is unavailable.
+    const r=await call('v1/assistant/turn',{conversationId,requestId,message:q,context:QubitSearch.context(memory),recent:QubitChat.recent(),
+      screen:'home',locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:true},
+      AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
+    if(id!==agentId||!turn.isConnected)return
+    if(r.requestId!==requestId)throw Error('requestId')
+    if(r.mode!=='ai'||!r.text?.trim())throw Error('Sol')
+    memory=QubitSearch.context(r.context)
+    turn.innerHTML=question+'<small>Sol</small>'+renderResult(r)
+    const answer=turn.querySelector('small + p')
+    answer.className='note'
+    QubitMotion.appear(answer,3)
+    QubitChat.save(S,memory,q,r,requestId)
+    face.setAttribute('state',r.emotion)
+    log.scrollTop=turn.offsetTop
+  }catch(err){
+    if(controller.signal.aborted||id!==agentId||!turn.isConnected)return
+    turn.innerHTML=question+'<p role="status">'+solError(err)+'</p>'+btn('retrySol','Повторить')
+    turn.querySelector('[data-a=retrySol]').onclick=()=>{turn.remove();ask(q)}
+    face.setAttribute('state','unsure')
   }finally{
-    if(turn.querySelector('.thinking'))turn.innerHTML=question+renderResult(local)
-    if(id===agentId&&turn.isConnected){
-      pendingTurn=null
-      if(allowAI&&result.mode!=='ai')notice('Sol не ответил. Показан результат поиска Qubit.')
-      face.setAttribute('state',result.emotion)
-    }
+    if(pendingTurn?.requestId===requestId)pendingTurn=null
   }
+}
+function solError(err){
+  if(err.status===429)return 'Достигнут лимит запросов Sol. Повторите через минуту.'
+  if(err.status===403)return 'Нет доступа к Sol. Проверьте вход в аккаунт.'
+  if(err.status===400)return 'Запрос отклонён. Проверьте текст и не указывайте пароли.'
+  return 'Sol не ответил. Повторите запрос позже.'
 }
 async function update(action, data = {}, note = 'Сохранено') {
   await call(action, data)
@@ -1061,7 +1078,7 @@ document.addEventListener('click', async (e) => {
       case 'resetUI': preferences.preview(QubitSettings.normalize());break
       case 'undoUI': preferences.restore();break
       case 'memory':preferences.personal();break
-      case 'resetDialog':resetDialog();modal.close();show('home');notice('Диалог очищен');break
+      case 'resetDialog':resetDialog();modal.close();show('home');notice(solAvailable()?'Диалог очищен':'Поиск сброшен');break
       case 'forget':preferences.forget();break
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
       case 'focusChat':
@@ -1122,6 +1139,11 @@ document.addEventListener('click', async (e) => {
           if (request === navigationId) openSection(a)
         })
         break
+      case 'rating':
+        if (!S.projection || (tab!=='events' && tab!=='companies')) break
+        showProjection=k==='preview'
+        await QubitMotion.swap(()=>show())
+        break
       case 'event': {
         const x = S.events.find((v) => v.id === +k)
         pop(
@@ -1147,24 +1169,25 @@ document.addEventListener('click', async (e) => {
             '</p></div><div>Ответственные<p>' +
             esc(x.org) +
             '</p></div>' +
-            x.ids
+            (projection()?.links[x.id]?illustrativeNote():'') +
+            eventIds(x)
               .filter(company)
               .map((v) => coRow(company(v)))
               .join('') +
-            (topEvent(x) ? '<div>Особо рекомендуем, организатор в ТОП-10</div>' : '') +
+            (topEvent(x) && !projection() ? '<div>Особо рекомендуем, организатор в ТОП-10</div>' : '') +
             (S.user?.role === 'moderator' ? btn('edit:' + k, 'Изменить') : ''),
         )
         break
       }
       case 'co': {
         const c = company(k)
-        const maxVals = names.map((_, i) => Math.max(0, ...S.companies.map((z) => z.v[i])))
+        const maxVals = names.map((_, i) => Math.max(0, ...ranked().map((z) => z.v[i])))
         const parts =
           c.parts ||
           c.v.map((n, i) => (maxVals[i] ? +((S.weights[i] * n) / maxVals[i]).toFixed(4) : 0))
         pop(
           'Место ' + c.pos + ', ' + c.score.toFixed(2) + ' балла',
-          '<h3>' +
+          illustrativeNote()+'<h3>' +
             esc(c.name) +
             '</h3><p>ИНН ' +
             k +
@@ -1193,7 +1216,7 @@ document.addEventListener('click', async (e) => {
             btn('formula', 'Формула рейтинга') +
             '<h3>Мероприятия</h3>' +
             (S.events
-              .filter((x) => x.ids.includes(k))
+              .filter((x) => eventIds(x).includes(k))
               .map(eventRow)
               .join('') || '<p>Пока нет опубликованных событий.</p>'),
         )
@@ -1202,7 +1225,7 @@ document.addEventListener('click', async (e) => {
       case 'formula':
         pop(
           'Расчёт рейтинга',
-          '<p>Каждый показатель делим на максимум среди действующих компаний и умножаем на вес. Если максимум равен нулю, вклад равен нулю. Складываем семь результатов. Пример: 2 события при максимуме 4 и весе 15% дают 15 × 2 / 4 = 7,50 балла.</p>' +
+          illustrativeNote()+'<p>Каждый показатель делим на максимум среди действующих компаний и умножаем на вес. Если максимум равен нулю, вклад равен нулю. Складываем семь результатов. Пример: 2 события при максимуме 4 и весе 15% дают 15 × 2 / 4 = 7,50 балла.</p>' +
             names
               .map(
                 (n, i) =>
@@ -1211,11 +1234,11 @@ document.addEventListener('click', async (e) => {
                   '<b>' +
                   S.weights[i] +
                   '%, максимум ' +
-                  Math.max(0, ...S.companies.map((c) => c.v[i])) +
+                  Math.max(0, ...ranked().map((c) => c.v[i])) +
                   '</b></div>',
               )
               .join('') +
-            '<p>Учитываем опубликованные события до сегодняшнего дня включительно. Дни считаются включительно. За год берём пересечения с последними 12 месяцами, включая дни на границах. При равенстве выше компания с большим числом событий за год, затем с меньшим ИНН.</p>',
+            '<p>Учитываем опубликованные события по '+fmt(projection()?.day || S.day)+' включительно. Дни считаются включительно. За год берём пересечения с последними 12 месяцами, включая дни на границах. При равенстве выше компания с большим числом событий за год, затем с меньшим ИНН.</p>',
         )
         break
       case 'day': {

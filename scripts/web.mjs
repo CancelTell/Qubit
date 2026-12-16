@@ -1,3 +1,4 @@
+import {withInternships,projection} from '../apps/module-d/examples.mjs'
 import {samples} from '../apps/module-d/samples.mjs'
 import fs from 'node:fs'
 import {rank,registry,today} from '../apps/module-d/logic.mjs'
@@ -8,8 +9,9 @@ if(api&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(api)||['localhost','127.0.0.1']
 const native=process.argv.includes('--native')
 const day=today(),weights=[15,25,10,15,15,10,10]
 const events=JSON.parse(fs.readFileSync(base+'data/plan.json')).filter(x=>x.status==='published')
-const companies=rank(registry(fs.readFileSync(base+'data/registry.csv')).list,events,weights,day)
-const snapshot={day,weights,events,companies,jobs:process.env.QUBIT_FIXTURES==="1"?samples:[],demo:false,cached:day}
+const list=registry(fs.readFileSync(base+'data/registry.csv')).list
+const companies=rank(list,events,weights,day)
+const snapshot={day,weights,events,companies,jobs:process.env.QUBIT_FIXTURES==="1"?samples:withInternships([]),projection:projection(list,events,weights),demo:false,cached:day}
 fs.mkdirSync(dest,{recursive:true})
 fs.rmSync(dest+'/bridge.js',{force:true})
 for(const file of fs.readdirSync(base+'web')){
