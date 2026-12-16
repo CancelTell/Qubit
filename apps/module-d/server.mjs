@@ -18,12 +18,12 @@ if(!['test','local','production'].includes(mode))throw Error('QUBIT_MODE')
 const samples=hosted?[]:(await import('./samples.mjs')).samples
 const origin=process.env.PUBLIC_API_URL
 const adminPassword=process.env.QUBIT_ADMIN_PASSWORD
-if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||!process.env.DATABASE_URL||!adminPassword||adminPassword.length<16||adminPassword.includes('Qubit12-')||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
+if(hosted&&(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||(!process.env.DATABASE_URL&&!process.env.QUBIT_DATA?.startsWith('/'))||!adminPassword||adminPassword.length<16||adminPassword.includes('Qubit12-')||process.env.DEBUG))throw Error('Проверьте конфигурацию production')
 const cookiePath = process.env.QUBIT_COOKIE_PATH || '/'
 if (!/^\/(?:[a-z0-9_-]+\/)*$/i.test(cookiePath)) throw Error('QUBIT_COOKIE_PATH')
 const cookieFlags = '; HttpOnly; SameSite=Strict; Path=' + cookiePath + (hosted ? '; Secure' : '')
-const storage=hosted?await (await import('./postgres.mjs')).connect():null
-const db = hosted?null: new DatabaseSync(process.env.QUBIT_DATA || (mode==='test'?':memory:':'data/qubit.sqlite'))
+const storage=hosted&&process.env.DATABASE_URL?await (await import('./postgres.mjs')).connect():null
+const db = storage?null: new DatabaseSync(process.env.QUBIT_DATA || (mode==='test'?':memory:':'data/qubit.sqlite'))
 db?.exec('CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body TEXT)')
 const get = storage?.get || (() => JSON.parse(db.prepare('select body from state where id=1').get()?.body || 'null'))
 const save = storage?.save || ((s) => db.prepare('insert or replace into state values(1,?)').run(JSON.stringify(s)))
@@ -39,6 +39,7 @@ const log = (s, msg) => {
 }
 const weights = [15, 25, 10, 15, 15, 10, 10]
 const roles = ['admin', 'partner', 'moderator']
+const assignable = [...roles, 'student']
 if (!get())
   save({
     users: hosted?[account('admin',adminPassword,'admin')]:roles.map((r) => account(r, 'Qubit12-' + r, r)),
@@ -270,7 +271,7 @@ function api(path, user, sid, b) {
       return {}
     }
     check(
-      (!hosted||pass.length>=12&&!pass.startsWith('Qubit12-')) && roles.includes(b.role) && pass.length >= 8 && pass.length <= 128,
+      (!hosted||pass.length>=12&&!pass.startsWith('Qubit12-')) && assignable.includes(b.role) && pass.length >= 8 && pass.length <= 128,
       hosted?'Пароль от 12 до 128 символов. Учебные пароли запрещены':'Пароль от 8 до 128 символов. Выберите роль',
     )
     s.users.push(account(login, pass, b.role))

@@ -24,7 +24,7 @@ const field = (key, label, value = '', type = 'text', extra = '') =>
   '></label>'
 const fmt = (d) => d.split('-').reverse().join('.'),
   dates = (e) => fmt(e.start) + (e.end === e.start ? '' : ' – ' + fmt(e.end))
-const roles = { admin: 'Администратор', moderator: 'Модератор', partner: 'Партнёр' }
+const roles = { student:'Студент', admin: 'Администратор', moderator: 'Модератор', partner: 'Партнёр' }
 const names = [
   'Всего событий',
   'События за год',
@@ -194,7 +194,7 @@ function mountShell() {
     '</nav><div class="actions">' +
     '<button type="button" class="gear" data-a="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.2 10.1 2h3.8l.5 1.2.4 1.3 1.8 1 2.5-.5 1.9 3.3-1.7 2v3.4l1.7 2-1.9 3.3-2.5-.5-1.8 1-.9 2.5h-3.8l-.9-2.5-1.8-1-2.5.5L3 15.7l1.7-2v-3.4L3 8.3 4.9 5l2.5.5 1.8-1Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>' +
     (S.user
-      ? btn('work', roles[S.user.role]) + btn('exit', 'Выйти', 'bare')
+      ? (S.user.role==='student' ? btn('portfolio','Мои работы') : btn('work', roles[S.user.role])) + btn('exit', 'Выйти', 'bare')
       : S.cached ? '' : btn('login', 'Войти')) +
     '</div></header><div id="body"></div>'
   home()
@@ -435,7 +435,7 @@ function companies() {
   paint()
 }
 function work() {
-  if (!S.user) return show('home')
+  if (!S.user || S.user.role==='student') return show('home')
   const role = S.user.role
   let html = ''
   if (role === 'admin') {
@@ -473,7 +473,7 @@ function work() {
         '</div><form class="stack box" id="create"><h2>Новый пользователь</h2>' +
         field('login', 'Логин', '', 'text', 'required') +
         field('password', S.hosted?'Пароль от 12 символов':'Пароль от 8 символов', '', 'password', S.hosted?'required minlength="12"':'required minlength="8"') +
-        '<label>Роль<select name="role"><option value="partner">Партнёр</option><option value="moderator">Модератор</option><option value="admin">Администратор</option></select></label>' +
+        '<label>Роль<select name="role"><option value="partner">Партнёр</option><option value="moderator">Модератор</option><option value="admin">Администратор</option><option value="student">Студент</option></select></label>' +
         submit('Создать аккаунт') +
         '</form></div>'
     if (sub === 'registry')

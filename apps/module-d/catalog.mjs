@@ -19,7 +19,7 @@ export function merge(previous,rows,fixture=false){
    if(url)url.protocol='https:'
    const skill=fixture?clean(x.skill):['SQL','JavaScript','Python','Java','1С','PHP','C#','DevOps','Linux','Тестирование'].find(v=>new RegExp('(?:^|[^a-z])'+v+'(?:$|[^a-z])','i').test(title+' '+required))||'Уточните у работодателя'
    const item={id,title,org,region,desc:[desc,required].join(' ').trim(),skill,nice:clean(x.nice),
-     section:/стаж[её]р|стажиров/i.test(title)?'internships':'jobs',
+     section:/стаж[её]р|стажиров/i.test(title+' '+(x.employment||''))?'internships':'jobs',
      format:/удал[её]н|дистанцион/i.test(x.schedule)?'Удалённо':'Не указан',
      experience:Number.isInteger(x.requirement?.experience)?x.requirement.experience:null,
      source:fixture?'Учебная выгрузка':'Работа России',url:url?.href||'',
@@ -48,7 +48,7 @@ export async function syncJobs(fixture=false,request=fetch,target=file){
       for(const row of batch||[]){
         const v=row.vacancy
         if(v?.region?.region_code!=='5500000000000')continue
-        if(text.startsWith('стаж')&&!/программ|данных|цифров|разработ|информат|технич|тестиров|системн|аналитик|IT\b|\bSQL\b/i.test([v['job-name'],v.category?.specialisation,v.requirements,v.duty].join(' ')))continue
+        if(!/программ|разработ|информационн.{1,4} технолог|тестиров|системн.{1,4} админ|аналитик|\bIT\b|\bSQL\b|\bPython\b|\bJavaScript\b/i.test([v['job-name'],v.category?.specialisation,v.requirements].join(' ')))continue
         rows.push(row)
       }
     }

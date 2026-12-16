@@ -1,0 +1,29 @@
+[Unit]
+Description=Qubit web
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cubit
+Group=cubit
+WorkingDirectory=/opt/cubit/current
+ExecStart=/opt/cubit/node server.mjs
+Environment=PORT=33131 QUBIT_MODE=production QUBIT_SYNC_JOBS=1 QUBIT_PROXY=1
+Environment=PUBLIC_API_URL=https://dimamoora.ru QUBIT_COOKIE_PATH=/cubit/
+Environment=QUBIT_DATA=/var/lib/cubit/qubit.sqlite QUBIT_CATALOG=/var/lib/cubit/jobs.json
+Environment=QUBIT_REGISTRY=/var/lib/cubit/registry.csv
+EnvironmentFile=/opt/cubit/server.env
+Restart=on-failure
+RestartSec=4
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cubit
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
