@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d7SgCis9veY8ZCwY/2ej5LlegWvVNc4RjzDmVi5abOY='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aplIPI8RjbQChy7nSaAkw6TygQwoqe08DWmo0JMpLJ0='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>Кубит · Как получить первый опыт в ИТ</title>
@@ -487,7 +487,7 @@ addEventListener('resize',()=>{fit();resume()})
 document.addEventListener('visibilitychange',resume)
 reduced.addEventListener('change',()=>{assets();fit();resume()})
 addEventListener('click',e=>{
-  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.detail>1)return
+  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.altKey||e.metaKey)return
   go(index+(e.shiftKey?-1:1))
 })
 addEventListener('keydown',e=>{
