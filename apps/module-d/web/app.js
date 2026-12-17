@@ -949,6 +949,27 @@ document.addEventListener('submit', async (e) => {
     if (button) button.disabled = false
   }
 })
+// A second tap on the toolbar belongs to the requested section. Showing
+// a modal on the previous screen would let show() close it as soon as state arrives.
+let pendingSection
+function openToolbarMenu(open) {
+  if (pendingSection?.id === navigationId) pendingSection.menu = open
+  else open()
+}
+async function selectSection(key) {
+  const step = pendingSection = {id: ++navigationId}
+  try {
+    await load(step.id)
+    if (step.id !== navigationId) return
+    await QubitMotion.swap(() => {
+      if (step.id !== navigationId) return
+      openSection(key)
+      step.menu?.()
+    })
+  } finally {
+    if (pendingSection === step) pendingSection = null
+  }
+}
 document.addEventListener('click', async (e) => {
   const target = e.target.closest('[data-a]')
   if (!target || target.disabled) return
@@ -956,9 +977,9 @@ document.addEventListener('click', async (e) => {
   try {
     switch (a) {
       case 'sectionBack': trail.back();break
-      case 'windows': Desk.menu();break
+      case 'windows': openToolbarMenu(Desk.menu);break
       case 'theme': await preferences.toggleTheme(target);break
-      case 'settings': preferences.open();break
+      case 'settings': openToolbarMenu(preferences.open);break
       case 'resetUI': preferences.reset();break
       case 'jobFilters': preferences.openFilters();break
       case 'undoUI': preferences.restore();break
@@ -1005,11 +1026,7 @@ document.addEventListener('click', async (e) => {
       case 'work':
         if(target.closest('header')&&Desk.navigate(a))break
         notice('')
-        const request = ++navigationId
-        await load(request)
-        if (request === navigationId) await QubitMotion.swap(() => {
-          if (request === navigationId) openSection(a)
-        })
+        await selectSection(a)
         break
       case 'rating':
         if (tab!=='events' && tab!=='companies') break

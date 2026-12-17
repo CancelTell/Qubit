@@ -59,8 +59,14 @@ try {
     await page.getByText('Сохранённый диалог',{exact:true}).waitFor()
     await page.waitForSelector('.chat-open[aria-current=true]:has-text("Новый чат")')
     await page.click('dialog .dialog-close')
+    // A second tap can arrive before /state has finished loading the section.
+    if (!live) await page.route('**/api/state',async route=>{
+      await new Promise(resolve=>setTimeout(resolve,350))
+      await route.continue()
+    },{times:1})
     await chooseTab(page,'portfolio')
     await page.click('[data-a=windows]')
+    await page.waitForSelector('dialog [data-pane-focus=portfolio]')
     await page.click('[data-pane-add=home]')
     await page.waitForSelector('.desk-chat')
     await one()

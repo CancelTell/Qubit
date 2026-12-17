@@ -112,7 +112,7 @@ const studio = (() => {
     more.dataset.moreTabs = ''
     more.setAttribute('aria-haspopup','dialog')
     more.innerHTML = svg('moreTabs') + '<span data-short="Ещё">Ещё</span>'
-    more.onclick = () => showMore(row)
+    more.onclick = () => openToolbarMenu(() => showMore(row))
     row.append(more)
     fitTabs()
   }
