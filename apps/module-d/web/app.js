@@ -914,7 +914,7 @@ async function ask(q,retry){
   stopTurn()
   const t=retry||studio.attached()?'':low(q)
   if(studio.reopen(t)){clearQuestion();return}
-  if(/начать заново|начнем заново/.test(t)){QubitChat.create();return}
+  if(/начать заново|начнем заново/.test(t)){clearQuestion();return QubitChat.create()}
   if (/^(составь|построй|подбери|создай|собери).*(план практики|практику|план обучения|маршрут)/.test(t) ||
       /^(хочу (научиться|освоить|изучить|потренироваться)|научи меня|дай задание по)/.test(t)) {
     clearQuestion()
@@ -1084,7 +1084,7 @@ document.addEventListener('click', async (e) => {
       case 'undoUI': preferences.restore();break
       case 'memory':preferences.personal();break
       case 'chats':QubitChat.manager();break
-      case 'newChat':QubitChat.create();break
+      case 'newChat':await QubitChat.create();break
       case 'chatopen':case 'chatrename':case 'chatdelete':await QubitChat.action(a,k);break
       case 'forget':preferences.forget();break
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break

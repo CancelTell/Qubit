@@ -141,11 +141,21 @@ globalThis.QubitChat=(()=>{
     }
   }
   async function create({silent=false}={}){
-    select(blank())
-    const saved=put(active)
-    await switchChat()
+    // A question appears before its reply is saved. Keep named chats separate too.
+    if(!active.title&&!active.entries.length&&!pendingTurn&&!$('#answer .turn')){
+      // The initial chat already has an id but may not yet be listed for renaming.
+      if(!get(active.id))put(active)
+      await QubitMotion.after(modal,()=>{
+        Desk.prepareChat()
+        if(tab!=='home'&&!Desk.pinned())return QubitMotion.swap(()=>show('home'))
+      })
+    }else{
+      select(blank())
+      const saved=put(active)
+      await switchChat()
+      if(saved&&!silent)notice('Новый чат создан')
+    }
     $('#ask textarea')?.focus({preventScroll:true})
-    if(saved)notice(silent?'':'Новый чат создан')
   }
   async function action(op,id){
     const chat=get(id)
