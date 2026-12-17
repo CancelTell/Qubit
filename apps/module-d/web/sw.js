@@ -1,5 +1,5 @@
 // Кэшируется только перечисленная оболочка. API никогда не попадает в Cache Storage.
-const version='qubit-ui-v49-'+self.registration.scope
+const version='qubit-ui-v50-'+self.registration.scope
 const shell=['/','/index.html','/ui.css','/motion.css','/layout.css','/studio.css','/routes.js','/studio.js','/desk.css','/desk.js','/documents.js','/voice.js','/inputs.js','/paper.js','/pdf-view.js','/pdf-worker.js','/motion.js','/fonts.css','/entry.js','/app.js','/icons.js','/assistant.js','/search.js','/path.js','/learning.js','/career.js','/portfolio.css','/portfolio.js','/resume.js','/pdf-create.js','/cv-sans.ttf','/cv-sans-bold.ttf','/cv-serif.ttf','/cv-serif-bold.ttf','/settings.js','/preferences.js','/picker.js','/qubit.js','/connection.js',
  ...['happy','focused','thinking','unsure','listening','surprised'].flatMap(k=>['/'+k+'.png','/'+k+'.webp'])].map(path=>new URL(path.slice(1),self.registration.scope).href)
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())))
@@ -13,5 +13,10 @@ self.addEventListener('fetch',e=>{
  if(u.origin!==location.origin||e.request.method!=='GET')return
  const hit=shell.find(href=>new URL(href).pathname===u.pathname)
  if(!hit)return
+ // Secondary panes reuse this release's installed shell. API calls never enter this path.
+ if(u.searchParams.get('pane')==='1'){
+   e.respondWith(caches.match(hit,{cacheName:version}).catch(()=>null).then(response=>response||fetch(e.request)))
+   return
+ }
  e.respondWith(fetch(e.request).catch(()=>caches.match(hit)))
 })

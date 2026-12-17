@@ -8,7 +8,12 @@ const Desk = (() => {
   const names = {home:'Кубит',...labels,work:'Кабинет'}
   const templates = [...document.querySelectorAll('link[rel=stylesheet],script[src]')]
     .filter(el=>/^[\w-]+\.(css|js)$/.test(el.getAttribute('src')||el.getAttribute('href')))
-  const assets = kind=>templates.filter(el=>el.localName===kind).map(el=>el.outerHTML).join('')
+  const assets = kind=>templates.filter(el=>el.localName===kind).map(el=>{
+    const node=el.cloneNode(false)
+    const attr=kind==='link'?'href':'src'
+    node.setAttribute(attr,new URL(node.getAttribute(attr)+'?pane=1',document.baseURI).href)
+    return node.outerHTML
+  }).join('')
   const shell = child ? '' : '<!doctype html><html lang="ru" class="desk-child"><meta charset="utf-8">'+
     assets('link')+'<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog><div id="toast" role="status"></div>'+assets('script')+'</html>'
   let board, primary, chat, current, expanded, guide, firstRequest=true, fresh=false
@@ -297,8 +302,38 @@ const Desk = (() => {
         if(panel===current)focus(panel)
       },
     }
-    frame.srcdoc=shell
-    panel.append(frame)
+    const status=document.createElement('div')
+    status.className='pane-loading'
+    status.setAttribute('role','status')
+    let timer,attempt=0
+    const ready=()=>{
+      if(!frame.isConnected||frame.hasAttribute('data-ready'))return
+      clearTimeout(timer)
+      frame.contentDocument.documentElement.classList.toggle('night',document.documentElement.classList.contains('night'))
+      frame.setAttribute('data-ready','')
+      status.remove()
+      if(animate())QubitMotion.appear(frame)
+    }
+    function failed(){
+      clearTimeout(timer)
+      if(!frame.isConnected||frame.hasAttribute('data-ready'))return
+      if(attempt===1)return loadPane()
+      status.innerHTML='<span>Раздел не загрузился</span><button type="button">Повторить</button>'
+      status.querySelector('button').onclick=loadPane
+    }
+    function loadPane(){
+      attempt++
+      status.textContent='Загружаем раздел…'
+      const theme=document.documentElement.classList.contains('night')?' night':''
+      frame.srcdoc=shell.replace('class="desk-child"','class="desk-child'+theme+'"')
+      timer=setTimeout(failed,15000)
+    }
+    frame.qubitPane.ready=ready
+    frame.onload=()=>{
+      if(frame.contentDocument?.URL==='about:srcdoc'&&!frame.hasAttribute('data-ready'))failed()
+    }
+    loadPane()
+    panel.append(frame,status)
     return panel
   }
   function boot(){
@@ -319,6 +354,7 @@ const Desk = (() => {
     }
     show(bridge.section)
     if(bridge.route?.view)visitScreen(bridge.route)
+    if($('#body main')&&[...document.querySelectorAll('link[rel=stylesheet]')].every(link=>link.sheet))bridge.ready()
   }
   function navigate(key){
     if(!board)return false
@@ -414,9 +450,7 @@ const Desk = (() => {
     if(scroll!==null)$('#body').scrollTop=scroll
     focus(current)
     if(!animate()||onHome)return
-    if(added!==chat){
-      QubitMotion.appear(added.querySelector('iframe'),6)
-    }else{
+    if(added===chat){
       const box=added.getBoundingClientRect()
       const origin=from||$('header [data-a=windows]').getBoundingClientRect()
       const x=origin.x+origin.width/2-box.x-box.width/2,y=origin.y+origin.height/2-box.y-box.height/2

@@ -191,8 +191,14 @@ html:has(.desk) {overflow:hidden;overscroll-behavior:none}
 .desk-bar button {height:34px;width:34px;color:var(--muted)}
 .desk-bar button[data-pane-close] {background:var(--well)}
 .desk-bar button:hover {background:var(--soft);color:var(--ink)}
+.desk-pane iframe:not([data-ready]) {opacity:0;pointer-events:none}
+.pane-loading {
+  position:absolute;inset:48px 0 0;display:grid;place-content:center;justify-items:center;
+  gap:12px;background:var(--surface);color:var(--muted);font-size:14px;
+}
 .desk-pane iframe,.desk-pane #body {border:0;min-height:0;min-width:0;flex:1;width:100%}
 .desk-pane #body {overflow:auto;overscroll-behavior:contain;container:section / inline-size}
+html.desk-child,html.desk-child body {background:var(--surface)}
 .desk-child header,.desk-child .flag {display:none}
 .desk-child #app:has(header nav button:not([hidden])) {padding:0}
 .desk-child main,.desk-pane main {width:calc(100% - 36px);margin:18px auto 36px}

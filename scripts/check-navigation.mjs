@@ -129,4 +129,34 @@ try{
   console.log('OK',width,'Боковое меню, переходы и окна')
   await page.close()
  }
+ const page=await browser.newPage({viewport:{width:1366,height:768},serviceWorkers:live?'allow':'block',reducedMotion:'reduce'})
+ await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
+ await page.goto(url)
+ await page.click('[data-a=guest]')
+ await page.click('header [data-a=theme]')
+ await page.waitForSelector('html.night')
+ const open=async key=>{
+   await page.click('[data-sidebar]')
+   await page.click('.side-nav [data-pane-add='+key+']')
+ }
+ await open('jobs')
+ let blocked=false
+ if(!live)await page.route('**/app.js*',r=>{
+   if(blocked)return r.continue()
+   blocked=true
+   return r.abort()
+ })
+ await open('events')
+ await open('practice')
+ for(const [key,selector] of [['events','.qb-calendar'],['practice','#goalForm']]){
+   const frame=page.frameLocator('[data-section='+key+'] iframe')
+   await frame.locator('html.night '+selector).waitFor({timeout:14000})
+ }
+ assert.ok(live||blocked)
+ assert.equal(await page.locator('iframe[data-ready]').count(),2)
+ assert.equal(await page.locator('.pane-loading').count(),0)
+ if(process.env.QUBIT_PANE_SCREENSHOT)await page.screenshot({path:process.env.QUBIT_PANE_SCREENSHOT})
+ await page.click('header [data-a=theme]')
+ for(const frame of page.frames())await frame.waitForSelector('html:not(.night)')
+ console.log('OK · четыре окна, смена темы и загрузка разделов')
 }finally{await browser.close();server?.kill()}
