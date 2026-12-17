@@ -73,18 +73,16 @@ try {
     assert.equal(await page.locator('[data-a="block:1"]').getAttribute('aria-pressed'),'true')
     await nav('companies')
     const scrolled = await page.evaluate(()=>{
-      const el=innerWidth<=760?document.querySelector('#body'):document.scrollingElement
+      const el=document.querySelector('#body')
       el.scrollTop=500
       return el.scrollTop
     })
     assert.ok(scrolled>100)
-    // Desktop automation would scroll the header into view before dispatching the click.
-    if(width>760)await page.locator('header nav [data-a=responses]').dispatchEvent('click')
-    else await nav('responses')
+    await nav('responses')
     await active('responses')
     await back(page)
     await active('companies')
-    assert.equal(await page.evaluate(()=>innerWidth<=760?document.querySelector('#body').scrollTop:scrollY),scrolled)
+    assert.equal(await page.evaluate(()=>document.querySelector('#body').scrollTop),scrolled)
     await page.click('header .logo')
     await page.fill('#ask textarea','Открой мои отклики')
     await page.press('#ask textarea','Enter')

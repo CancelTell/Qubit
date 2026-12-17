@@ -50,6 +50,18 @@ try {
     await one()
     assert.equal(await page.getByText('Что получит OpenAI?',{exact:true}).count(),0)
     const nav = page.locator('header nav')
+    const checkDock = async area => {
+      const ok = await nav.evaluate((row,selector)=>{
+        const box=row.getBoundingClientRect()
+        const first=row.querySelector('button:not([hidden])')
+        const end=document.querySelector(selector).getBoundingClientRect().bottom
+        return getComputedStyle(row).position==='fixed' && innerHeight-box.bottom<=24 && box.bottom<=innerHeight &&
+          Math.abs(box.left+box.right-innerWidth)<=2 && end<=box.top+1 &&
+          first.querySelector('svg').getBoundingClientRect().bottom<=first.querySelector('span').getBoundingClientRect().top+1
+      },area)
+      assert.ok(ok,'Панель по центру внизу, без перекрытия · '+width+' '+area)
+    }
+    await checkDock('.hero .start-actions')
     const sections = ['jobs','internships','responses','portfolio','practice','events','companies']
     const order = () => nav.locator('button:visible').evaluateAll(tabs=>tabs.map(tab=>tab.dataset.a))
     assert.deepEqual(await order(),sections)
@@ -78,6 +90,7 @@ try {
           document.documentElement.scrollWidth<=innerWidth
       })
       assert.deepEqual(await order(),sections)
+      await checkDock('#body')
       assert.ok(valid,'Выделение и размер панели · '+width+' '+key)
       if(key==='events')await page.click('[data-a=theme]')
     }
@@ -110,6 +123,7 @@ try {
     await page.waitForSelector('dialog [data-pane-focus=portfolio]')
     await page.click('[data-pane-add=home]')
     await page.waitForSelector('.desk-chat')
+    await checkDock('.desk')
     await one()
     await page.click('.desk-pane[data-section=portfolio] [data-pane-expand]')
     await page.waitForSelector('.desk-chat',{state:'hidden'})
@@ -147,6 +161,7 @@ try {
       await page.click('header [data-sidebar]')
       await page.click('dialog [data-tab-choice="open:11"]')
       await activeTab(page,'open:11')
+      await checkDock('#studio')
       assert.ok(await nav.evaluate(el=>el.scrollLeft+el.clientWidth>=el.scrollWidth-1))
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     }

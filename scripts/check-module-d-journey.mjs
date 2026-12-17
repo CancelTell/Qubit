@@ -338,7 +338,7 @@ try {
         tabs.length===7 && (innerWidth<=760 || nav.scrollWidth<=nav.clientWidth+1) &&
         tabs.every(box=>
         box.top===tabs[0].top && box.width>=40 && box.height>=40) &&
-        (innerWidth<=760 ? getComputedStyle(nav).position==='fixed' : tabs[0].bottom<=nav.parentElement.offsetHeight) &&
+        getComputedStyle(nav).position==='fixed' && nav.getBoundingClientRect().bottom>=innerHeight-24 &&
         document.documentElement.scrollWidth<=innerWidth
     })
     assert.ok(bar,'Панель разделов при ширине '+width)

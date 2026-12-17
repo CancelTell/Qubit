@@ -203,7 +203,8 @@ for(const w of [320,375,761,1024,1130,1231,1366,1440,1920]){
       nav.getBoundingClientRect().left>=0 && nav.getBoundingClientRect().right<=innerWidth+1 &&
       (innerWidth<=760 || nav.scrollWidth<=nav.clientWidth+1) &&
       buttons.every(b=>b.getBoundingClientRect().right<=innerWidth+1 && b.scrollWidth<=b.clientWidth+1) &&
-      (innerWidth<=760 || nav.getBoundingClientRect().right<=actions.getBoundingClientRect().left+1)
+      nav.getBoundingClientRect().top>=actions.getBoundingClientRect().bottom &&
+      nav.getBoundingClientRect().bottom>=innerHeight-24
   }),role+' · панель '+w)
 }
 await page.setViewportSize({width,height:812})

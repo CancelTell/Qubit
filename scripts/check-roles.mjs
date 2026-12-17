@@ -29,7 +29,8 @@ try{
        const right=header.querySelector('.actions').getBoundingClientRect()
        const bar=header.querySelector('nav').getBoundingClientRect()
        return left.left>=0 && right.right<=innerWidth && left.right<=right.left &&
-         (innerWidth<=760 || left.right<=bar.left && bar.right<=right.left)
+         bar.left>=0 && bar.right<=innerWidth && bar.top>=Math.max(left.bottom,right.bottom) &&
+         bar.bottom>=innerHeight-24
      })
      assert.ok(fits,'Панель пользователя при ширине '+width)
    }

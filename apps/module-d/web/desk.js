@@ -54,7 +54,7 @@ const Desk = (() => {
   const dockSize=new ResizeObserver(([entry])=>{
     const height=entry.target.offsetHeight
     const style=document.documentElement.style
-    if(phone.matches&&height)style.setProperty('--dock-measured',height+'px')
+    if(height)style.setProperty('--dock-measured',height+'px')
     else style.removeProperty('--dock-measured')
   })
   function logoState(){
