@@ -112,6 +112,13 @@ async function verify(width,height,motion){
  assert.equal(await p.locator('.exiting,.capture,[data-layer]').count(),0)
  assert.match(await p.locator('section.close .l2').textContent(),/^dimamoora.ru\/q$/)
  assert.deepEqual(errors,[])
+ assert.equal(await p.locator('.pdfdemo').getAttribute('href'),'https://dimamoora.ru/qp#8')
+ assert.equal(await p.locator('.close .l3 a').getAttribute('href'),'https://github.com/CancelTell/Qubit/issues')
+ assert.doesNotMatch(await p.locator('main').textContent(),/Пятилетка|Команда №|Войнов|Остроухов|Назаров|Моор/)
+ await p.evaluate(()=>{location.hash='8'})
+ await p.waitForTimeout(330)
+ assert.equal(await current(),'8 из 10','Jump to the MVP')
+ assert.deepEqual(errors,[])
  console.log(width,'PASS',motion?'motion':'reduced','10 slides, input, layout and cleanup')
  await p.close()
 }
