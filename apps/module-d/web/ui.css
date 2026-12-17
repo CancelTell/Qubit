@@ -192,12 +192,12 @@ p {
 h1,
 h2 {
   font:
-    500 clamp(43px, 5vw, 68px) / 1.07 C,
+    500 clamp(42px, 4.1vw, 56px) / 1.07 C,
     Georgia;
   letter-spacing: -0.043em;
 }
 h2 {
-  font-size: 38px;
+  font-size: 33px;
 }
 h3 {
   font-weight: 550;
@@ -549,7 +549,7 @@ label textarea {
 }
 main {
   width: min(1090px, 91vw);
-  margin: 38px auto 110px;
+  margin: 28px auto 96px;
 }
 .hero {
   text-align: center;
@@ -579,7 +579,7 @@ main {
 }
 #app:has(.hero.chatting:not([hidden])) { height:100dvh; }
 .hero h1 {
-  font-size: clamp(54px, 6vw, 88px);
+  font-size: clamp(52px, 5vw, 70px);
 }
 .ask {
   width: min(585px, 88vw);
@@ -1058,6 +1058,11 @@ qubit-agent {
 }
 .hero.chatting qubit-agent {
   width: clamp(64px, 11svh, 100px);
+}
+@media (min-width:1051px) {
+  .hero:not(.chatting) {gap:15px}
+  .hero:not(.chatting) qubit-agent {width:clamp(94px,14vh,134px)}
+  .hero.chatting qubit-agent {width:clamp(56px,8.5svh,78px)}
 }
 .chatting > svg {
   opacity: .4;

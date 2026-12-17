@@ -76,13 +76,12 @@ const studio = (() => {
     localStorage.removeItem(scope)
     mount()
   }
-  const dock = matchMedia('(max-width:760px)')
-  function nav({keepPosition = false} = {}) {
+  const tabButtons = (row) => [...row.querySelectorAll('button[data-a],button[data-studio]')]
+  const tabKey = b => b.dataset.a || b.dataset.studio
+  function nav() {
     const row = document.querySelector('header nav')
     if (!row || !state) return
-    // During a section change the selected button still belongs to the previous screen.
-    const left = keepPosition && dock.matches ? row.scrollLeft : null
-    row.querySelectorAll('[data-studio]').forEach((x) => x.remove())
+    row.querySelectorAll('[data-studio],[data-more-tabs]').forEach(x => x.remove())
     const pinned = state.tabs.filter((t) => t.pinned)
     const free = state.tabs
       .filter((t) => !t.pinned)
@@ -108,91 +107,61 @@ const studio = (() => {
           : pinned.length + t.position
       row.insertBefore(b, row.children[index] || null)
     }
-    fitTabs({left})
+    const more = document.createElement('button')
+    more.type = 'button'
+    more.dataset.moreTabs = ''
+    more.setAttribute('aria-haspopup','dialog')
+    more.innerHTML = svg('moreTabs') + '<span data-short="Ещё">Ещё</span>'
+    more.onclick = () => showMore(row)
+    row.append(more)
+    fitTabs()
   }
-  // With many documents, page by whole tabs instead of clipping the outer labels.
-  function fitTabs({left = null} = {}) {
+  // Preserve the user's order, even while a section is in a separate window.
+  // The overflow button is not a section and never enters the saved order.
+  function fitTabs() {
     const row = document.querySelector('header nav')
-    if (!row) return
-    const header = row.parentNode
-    header.classList.remove('paged', 'tight-nav', 'labels-only')
-    if (innerWidth >= 1200) {
-      // Fit the actual labels, including the current role, custom tabs and preferred text size.
-      const actions = header.querySelector('.actions')
-      const right = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight)
-      const crowded = () => row.scrollWidth > row.clientWidth + 1 || actions.getBoundingClientRect().right > right + 1
-      if (crowded()) header.classList.add('tight-nav')
-      if (crowded()) header.classList.add('labels-only')
+    const more = row?.querySelector('[data-more-tabs]')
+    if (!more) return
+    const buttons = tabButtons(row)
+    const available = buttons.filter(b => !b.hidden)
+    const limit = innerWidth >= 1200 ? 6 : 5
+    more.hidden = available.length <= limit
+    const grouped = more.hidden ? [] : available.slice(limit - 1)
+    for (const b of buttons) b.classList.toggle('in-more', grouped.includes(b))
+    const current = grouped.find(b => b.hasAttribute('aria-current'))
+    more.classList.toggle('dark', !!current)
+    if (current) {
+      more.dataset.currentTab = tabKey(current)
+      more.setAttribute('aria-current','page')
+    } else {
+      delete more.dataset.currentTab
+      more.removeAttribute('aria-current')
     }
-    if (!row.querySelector('[data-studio]')) return
-    if (innerWidth >= 1200 && row.scrollWidth > row.clientWidth + 1) {
-      if (!header.querySelector('.tab-shift')) {
-        for (const [direction, caption, delta] of [
-          ['prev', 'Предыдущие вкладки', -1],
-          ['next', 'Следующие вкладки', 1],
-        ]) {
-          const shift = document.createElement('button')
-          shift.className = 'tab-shift ' + direction
-          shift.type = 'button'
-          shift.setAttribute('aria-label', caption)
-          shift.innerHTML = svg(direction)
-          shift.onclick = () =>
-            row.scrollBy({
-              left: delta * (row.clientWidth + 6),
-              behavior:
-                !QubitMotion.enabled()
-                  ? 'instant'
-                  : 'smooth',
-            })
-          header.append(shift)
-        }
-        row.onscroll = () => updateArrows(row)
-      }
-      header.classList.add('paged')
-      row.style.setProperty('--slots', Math.max(2, Math.floor(row.clientWidth / 132)))
-      updateArrows(row)
-    }
-    if (left !== null) {
-      row.scrollLeft = left
-      return
-    }
-    const selected = row.querySelector('[aria-current=page]:not([hidden])')
-    if (selected) showTab(selected)
-  }
-  function updateArrows(row) {
-    const header = row.parentNode
-    if (!header.classList.contains('paged')) return
-    header.querySelector('.prev').disabled = row.scrollLeft < 1
-    header.querySelector('.next').disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1
+    more.title = current ? 'Ещё · ' + current.title : 'Ещё'
+    more.setAttribute('aria-label', more.title)
   }
   window.addEventListener('resize', fitTabs)
-  document.fonts.ready.then(fitTabs)
-  function showTab(b) {
-    const row = b.parentNode
-    if (row.scrollWidth <= row.clientWidth) return
-    const box = b.getBoundingClientRect(),
-      nav = row.getBoundingClientRect()
-    if (box.left < nav.left + 6 || box.right > nav.right - 6)
-      row.scrollLeft += box.left + box.width / 2 - nav.left - nav.width / 2
+  function showMore(row) {
+    const buttons = [...row.querySelectorAll('button.in-more:not([hidden])')]
+    const group = (title, items) => !items.length ? '' :
+      '<section class="tab-group"><h3>' + title + '</h3>' +
+      items.map(b => '<button type="button" class="bare" data-tab-choice="' + esc(tabKey(b)) + '"' +
+        (b.hasAttribute('aria-current') ? ' aria-current="page"' : '') + '>' +
+        b.querySelector('svg').outerHTML + '<span>' + esc(b.title) + '</span>' +
+        svg(b.hasAttribute('aria-current') ? 'check' : 'next',17) + '</button>').join('') + '</section>'
+    pop('Ещё', '<div class="more-tabs">' +
+      group('Разделы',buttons.filter(b => b.dataset.a)) +
+      group('Мои вкладки',buttons.filter(b => b.dataset.studio)) + '</div>')
+    for (const choice of modal.querySelectorAll('[data-tab-choice]')) {
+      // Keep navigation, history and the focused pane identical to a direct click.
+      choice.onclick = () => QubitMotion.after(modal, () => {
+        const tab = tabButtons(row).find(b => tabKey(b) === choice.dataset.tabChoice)
+        if (tab && !tab.hidden) tab.click()
+      })
+    }
   }
-  document.addEventListener(
-    'wheel',
-    (e) => {
-      const row = e.target.closest('header nav:has([data-studio])')
-      if (
-        !row ||
-        e.ctrlKey ||
-        Math.abs(e.deltaX) >= Math.abs(e.deltaY) ||
-        row.scrollWidth <= row.clientWidth
-      )
-        return
-      e.preventDefault()
-      row.scrollLeft += e.deltaY
-    },
-    { passive: false },
-  )
   function arrange() {
-    const buttons = [...$('header nav').children]
+    const buttons = tabButtons($('header nav'))
     const entries = buttons.map((b, i) => {
       const item = state.tabs.find((t) => b.dataset.studio === 'open:' + t.id)
       if (!item)
@@ -232,7 +201,7 @@ const studio = (() => {
     )
   }
   function move(t, op) {
-    const buttons = [...$('header nav').children]
+    const buttons = tabButtons($('header nav'))
     const list = buttons.map(
       (b) => state.tabs.find((x) => b.dataset.studio === 'open:' + x.id) || b.dataset.a,
     )
@@ -386,8 +355,7 @@ const studio = (() => {
     $('header [data-a=home]').setAttribute('aria-current', 'page')
     container.before($('.hero'))
     container.remove()
-    nav({keepPosition:true})
-    if (!dock.matches) $('header nav').scrollLeft = 0
+    nav()
     QubitMotion.appear($('.hero'), 5)
   }
   function detach() {

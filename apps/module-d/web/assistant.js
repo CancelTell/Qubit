@@ -68,7 +68,7 @@ globalThis.QubitChat=(()=>{
   }
   function author(emotion){
     const {state,label}=customElements.get('qubit-agent').reaction(emotion)
-    return '<small class="reply-author"><img width="38" height="38" alt="" src="'+state+'.png" title="Кубит '+label+'">Кубит</small>'
+    return '<small class="reply-author" data-emotion="'+state+'" title="Кубит '+label+'">Кубит</small>'
   }
   function save(context,question,result,requestId,prefs){
     const stored=get(active.id)
@@ -140,11 +140,12 @@ globalThis.QubitChat=(()=>{
       manager()
     }
   }
-  function create(){
+  async function create({silent=false}={}){
     select(blank())
     const saved=put(active)
-    switchChat()
-    if(saved)notice('Новый чат создан')
+    await switchChat()
+    $('#ask textarea')?.focus({preventScroll:true})
+    if(saved)notice(silent?'':'Новый чат создан')
   }
   async function action(op,id){
     const chat=get(id)

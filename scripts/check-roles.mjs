@@ -1,3 +1,4 @@
+import { chooseTab } from './navigation.mjs'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -60,7 +61,7 @@ try{
  await page.waitForSelector('[data-a=retryAI]')
  assert.match(await page.locator('#answer').innerText(),/Кубит временно недоступен/)
  assert.equal(await page.locator('#answer .row,#answer .note').count(),0)
- await click('practice')
+ await chooseTab(page,'practice')
  await page.fill('#goalForm textarea','SQL')
  await page.click('#goalForm [type=submit]')
  await page.waitForFunction(()=>document.querySelector('#toast').innerText.includes('Кубит временно недоступен'))
@@ -104,7 +105,7 @@ try{
  await click('guest')
  await page.waitForSelector('nav')
  await page.context().setOffline(true)
- await click('events')
+ await chooseTab(page,'events')
  await page.waitForSelector('.qb-calendar')
  await click('home')
  await page.fill('#ask textarea','Стажировка SQL')
@@ -112,7 +113,7 @@ try{
  await page.waitForSelector('[data-a=retryAI]')
  assert.equal(await page.locator('#answer .row,#answer .note').count(),0)
  await page.context().setOffline(false)
- await click('companies')
+ await chooseTab(page,'companies')
  await page.waitForSelector('#find')
  assert.deepEqual(errors,[])
  console.log('Регистрация, роли, шаблон, импорт, отклонение, публикация, баллы, offline и возврат сети OK')

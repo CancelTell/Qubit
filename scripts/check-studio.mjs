@@ -1,3 +1,4 @@
+import { chooseTab } from './navigation.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -112,7 +113,7 @@ try {
       await snap('home')
       await ask('Мне нужна PDF-читалка, где я смогу хранить учебные материалы')
       await page.waitForSelector('#studio [data-studio=import]')
-      assert.ok(await page.locator('header nav button:last-child').getAttribute('data-studio'))
+      assert.ok(await page.locator('header nav button:nth-last-child(2)').getAttribute('data-studio'))
       await snap('library')
       const pick = page.waitForEvent('filechooser')
       await click('import')
@@ -198,7 +199,7 @@ try {
       assert.ok((await page.locator('.notebook textarea').inputValue()).length)
       await page.fill('.notebook textarea', 'Один абзац')
       await click('close')
-      await page.locator('header nav [data-studio]').last().click()
+      await chooseTab(page,await page.locator('header nav [data-studio]').last().getAttribute('data-studio'))
       assert.equal(await page.locator('.notebook textarea').inputValue(), 'Один абзац')
       await click('close')
       if (!live) {
@@ -229,11 +230,9 @@ try {
             await page.click('.study-list summary')
             await page.waitForSelector('.study-list details[open] p')
             await snap('cards')
-            if (!mobile) {
-              await page.click('header .tab-shift.prev')
-              await page.waitForFunction(() => document.querySelector('header nav').scrollLeft < 1)
-              await page.click('header .tab-shift.next')
-            }
+            await page.click('header nav [data-more-tabs]')
+            await page.waitForSelector('dialog .tab-group [data-tab-choice^="open:"][aria-current=page]')
+            await page.click('dialog .dialog-close')
           }
           await click('close')
         }

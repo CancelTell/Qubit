@@ -1,3 +1,4 @@
+import { chooseTab } from './navigation.mjs'
 import {chromium} from 'playwright-core'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -27,7 +28,7 @@ await page.click('#ask button[type=submit]')
 await page.waitForSelector('[data-a=retryAI]')
  assert.equal(await page.locator('#answer .row,#answer .note').count(),0)
 await snap('chat')
-await click('events')
+await chooseTab(page,'events')
 await page.locator('#results [data-a^="event:"]').first().click()
 await page.waitForSelector('dialog[open]')
 await snap('event')

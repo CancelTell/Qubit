@@ -1,3 +1,4 @@
+import { chooseTab, activeTab } from './navigation.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -16,10 +17,10 @@ try {
     const errors=[]
     page.on('pageerror',err=>errors.push(err.message))
     const nav = async key=>{
-      await page.locator('header nav [data-a="'+key+'"]').click()
+      await chooseTab(page,key)
       await active(key)
     }
-    const active = key=>page.waitForSelector('header nav [data-a="'+key+'"][aria-current=page]')
+    const active = key=>activeTab(page,key)
     const back = root=>root.locator('[data-a=sectionBack]').click()
     await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
     await page.goto(base)

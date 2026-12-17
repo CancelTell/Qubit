@@ -1,3 +1,4 @@
+import { chooseTab, activeTab } from './navigation.mjs'
 import {fixtureTurns} from './assistant-fixture.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
@@ -41,7 +42,7 @@ try {
       const canvas = document.querySelector('.flight canvas')
       if (!canvas) return
       const a = canvas.getBoundingClientRect()
-      const b = document.querySelector('header .logo qubit-agent').getBoundingClientRect()
+      const b = document.querySelector('.hero qubit-agent').getBoundingClientRect()
       const arc = layer => document.querySelectorAll('.flight .orbit-'+layer+' path[d]:not([d=""])').length
       const shadow = document.querySelector('.flight .cube-shadow')
       window.landingChecks.push({
@@ -82,8 +83,8 @@ try {
     return shift
   })
   assert.ok(lift>=8&&lift<=18,'Кубит чуть выше на главной')
-  await click('focusChat')
-  assert.ok(await page.locator('#ask textarea').evaluate(el => el === document.activeElement))
+  await click('startChat')
+  await page.waitForSelector('#ask textarea:focus')
   assert.equal(await page.getByRole('button', { name: 'Главная', exact: true }).count(), 0)
   await click('internships')
   await page.waitForSelector('#jobSearch')
@@ -161,7 +162,7 @@ try {
   await page.getByRole('option', {name:'Собеседование'}).click()
   await page.click('#outcome button[type=submit]')
   await page.waitForSelector('text=Собеседование')
-  await click('practice')
+  await chooseTab(page,'practice')
   await page.waitForSelector('#practiceBuilder')
   await click('block:0')
   await click('beginPlan')
@@ -218,7 +219,7 @@ try {
   assert.equal(await page.locator('.turn .note').count(), 3)
   await ask('ывывыв')
   await page.waitForSelector('.hero qubit-agent[data-playing=unsure]')
-  await page.waitForSelector('.turn:last-child .reply-author img[src="unsure.png"]')
+  await page.waitForSelector('.turn:last-child .reply-author[data-emotion="unsure"]')
   assert.equal(await page.inputValue('#ask textarea'), '')
   assert.equal(await page.locator('.turn').count(), 4)
   await ask('Открой портфолио')
@@ -235,8 +236,13 @@ try {
   await snap('chat')
   await page.setViewportSize({width: 375, height: 812})
   for (const section of ['jobs', 'internships', 'events', 'companies', 'home']) {
-    await click(section)
-    await page.waitForSelector(section === 'home' ? '.hero' : 'nav .dark[data-a=' + section + ']')
+    if (section==='home') {
+      await click('home')
+      await page.waitForSelector('#ask textarea:focus')
+    } else {
+      await chooseTab(page,section)
+      await activeTab(page,section)
+    }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), section)
   }
   await ask('Стажировка SQL')
@@ -256,12 +262,14 @@ try {
   await snap('mobile-home')
   await ask('Привет')
   await page.waitForSelector('.hero qubit-agent[data-playing=surprised]')
-  assert.equal(await page.locator('qubit-agent').count(),2)
-  assert.equal(await page.locator('.turn').count(), 8)
+  assert.equal(await page.locator('qubit-agent:visible').count(),1)
+  assert.equal(await page.locator('.turn').count(), 1)
+  assert.equal(await page.evaluate(()=>QubitChat.list().flatMap(c=>c.entries).length),8)
   await page.reload()
   await click('guest')
   await page.waitForSelector('#ask')
-  assert.equal(await page.locator('.turn').count(), 8)
+  assert.equal(await page.locator('.turn').count(), 1)
+  assert.equal(await page.evaluate(()=>QubitChat.list().flatMap(c=>c.entries).length),8)
   await ask('Стажировка SQL')
   await page.waitForSelector('#answer [data-a="position:sql"]')
   await ask('Начать заново')
@@ -283,11 +291,11 @@ try {
     localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),pause:true}))
   })
   await page.emulateMedia({reducedMotion:'no-preference'})
-  await click('practice')
+  await chooseTab(page,'practice')
   await page.waitForSelector('.practice')
   await click('changePlan')
-  await page.waitForSelector('#goalForm qubit-agent[paused]')
-  await page.waitForFunction(()=>document.querySelector('#goalForm qubit-agent').shadowRoot.querySelector('img')?.currentSrc.endsWith('.png'))
+  await page.waitForSelector('header qubit-agent[paused]')
+  await page.waitForFunction(()=>document.querySelector('header qubit-agent').shadowRoot.querySelector('img')?.currentSrc.endsWith('.png'))
   await click('home')
   await page.emulateMedia({reducedMotion:'reduce'})
   await ask('Составь план практики по тестированию и JavaScript')
@@ -324,8 +332,8 @@ try {
   for (const width of [320,375,760,768,1024,1280,1440,1920]) {
     await page.setViewportSize({width,height:720})
     const bar=await page.locator('header nav').evaluate(nav=>{
-      const tabs=Array.from(nav.children,el=>el.getBoundingClientRect())
-      return tabs.length===7 && tabs.every(box=>box.left>=0 && box.right<=innerWidth &&
+      const tabs=Array.from(nav.children,el=>el.getBoundingClientRect()).filter(box=>box.width)
+      return tabs.length===(innerWidth>=1200?6:5) && tabs.every(box=>box.left>=0 && box.right<=innerWidth &&
         box.top===tabs[0].top && box.width>=40 && box.height>=40) &&
         (innerWidth<=760 ? getComputedStyle(nav).position==='fixed' : tabs[0].bottom<=nav.parentElement.offsetHeight) &&
         document.documentElement.scrollWidth<=innerWidth

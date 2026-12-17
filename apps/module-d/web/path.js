@@ -56,7 +56,7 @@ globalThis.QubitPath = (() => {
       section('Практика', data.plan ? btn('resumePlan','Вернуться к плану') : '',
         '<p class="guide">Выберите навык, разберите пример и решите задачу. Свою работу можно добавить в портфолио или скачать.</p>'+
         '<div class="path-grid" id="practiceBuilder"><form id="goalForm" class="box stack">'+
-        '<div class="path-head"><qubit-agent state="listening" aria-hidden="true"></qubit-agent><h2>Чему хотите научиться?</h2></div>'+
+        '<h2>Чему хотите научиться?</h2>'+
         '<label>Опишите цель<textarea maxlength="300" name="goal" placeholder="Например, хочу научиться искать дубли с помощью SQL">'+esc(goal)+'</textarea></label>'+
         '<div class="line">'+send('Спросить Кубит','spark')+btn('starter','Пока не знаю','bare')+'</div>'+
         '<small>Кубит передаст в OpenAI только цель. Решения и черновики не передаются.</small></form>'+
@@ -67,6 +67,8 @@ globalThis.QubitPath = (() => {
       const resume=$('[data-a=resumePlan]')
       if (resume) resume.onclick=()=>QubitMotion.swap(render)
       const form=$('#goalForm')
+      const face=$('header qubit-agent')
+      face.setAttribute('state','listening')
       let order=[...selected]
       form.snapshot=()=>({goal:form.elements.goal.value,selected:[...order],editing})
       const refresh=(text='')=>{
@@ -86,7 +88,7 @@ globalThis.QubitPath = (() => {
       const suggest=(list, text)=>{
         order=list
         refresh(text)
-        form.querySelector('qubit-agent').setAttribute('state',order.length?'happy':'unsure')
+        face.setAttribute('state',order.length?'happy':'unsure')
         if (matchMedia('(max-width:760px)').matches) $('.path-blocks').scrollIntoView({block:'start',behavior:QubitMotion.enabled()?'smooth':'instant'})
       }
       form.onsubmit=async e=>{
@@ -103,7 +105,6 @@ globalThis.QubitPath = (() => {
         const controller=new AbortController(), requestId=crypto.randomUUID()
         pendingTurn={controller,requestId}
         const submit=form.querySelector('button[type=submit]')
-        const face=form.querySelector('qubit-agent')
         const before=order
         face.setAttribute('state','thinking')
         submit.disabled=true
@@ -130,7 +131,7 @@ globalThis.QubitPath = (() => {
       }
       form.elements.goal.oninput=e=>{
         e.target.setCustomValidity('')
-        if(!pendingTurn)form.querySelector('qubit-agent').setAttribute('state',e.target.value.trim()?'focused':'listening')
+        if(!pendingTurn)face.setAttribute('state',e.target.value.trim()?'focused':'listening')
       }
       $('[data-a=starter]').onclick=()=>{
         form.elements.goal.value=''
@@ -197,7 +198,8 @@ globalThis.QubitPath = (() => {
         (result||quiz)+history(data))
       function feedback(text, state, reveal=false) {
         const area=$('#feedback')
-        area.innerHTML='<div class="line"><qubit-agent state="'+state+'"></qubit-agent><span>'+esc(text)+'</span></div>'+
+        $('header qubit-agent').react(state)
+        area.innerHTML='<div class="line"><span>'+esc(text)+'</span></div>'+
           (step.choice===correct?'<p>'+instructions[i]+'</p>'+btn('independent','Самостоятельная работа','dark'):'')
         QubitMotion.appear(area,4)
         if (reveal) area.scrollIntoView({block:'nearest',behavior:QubitMotion.enabled()?'smooth':'instant'})

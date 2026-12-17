@@ -70,7 +70,7 @@ try{
     await wait('thinking')
     await p.waitForTimeout(350)
     release()
-    await p.waitForSelector('.turn .reply-author img[src="happy.png"]')
+    await p.waitForSelector('.turn .reply-author[data-emotion="happy"]')
     await wait('happy')
     // A second reply in the same pose must get its own full clip.
     await cube.evaluate(el=>{

@@ -1,3 +1,4 @@
+import { chooseTab, activeTab } from './navigation.mjs'
 import {fixtureTurns} from './assistant-fixture.mjs'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
@@ -68,12 +69,13 @@ for(const width of [1440,320]){
    const style=getComputedStyle(el)
    return ['borderTopLeftRadius','borderBottomLeftRadius'].every(key=>parseFloat(style[key])<=parseFloat(style.paddingLeft))
  }), 'Курсор в начале строки должен помещаться целиком')
- await page.waitForFunction(()=>document.querySelectorAll('qubit-agent').length===2)
+ assert.equal(await page.locator('qubit-agent:visible').count(),1)
  for(const [w,h] of [[320,568],[568,320],[844,390],[1151,710],[1920,1080]]){
    await page.setViewportSize({width:w,height:h})
    assert.ok(await page.evaluate(()=>document.querySelector('#ask').getBoundingClientRect().bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth),'Ввод '+w+'x'+h)
  }
  await page.setViewportSize({width,height:900})
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
  assert.equal(await page.locator('.offline,.availability').count(),0)
  assert.equal(await page.locator('#ask').evaluate(el=>getComputedStyle(el).boxShadow),'none')
  assert.equal(await page.locator('#ask button[type=submit] svg, [data-a=settings] svg').count(),2)
@@ -83,7 +85,7 @@ for(const width of [1440,320]){
    return svg.getAttribute('fill')==='none' && svg.getAttribute('stroke-linecap')==='round' &&
      Math.abs(icon.left+icon.right-box.left-box.right)<1 && Math.abs(icon.top+icon.bottom-box.top-box.bottom)<1
  }), 'Контурная иконка отправки по центру кнопки')
- assert.equal(await page.locator('header nav button svg:visible').count(),6)
+ assert.equal(await page.locator('header nav button svg:visible').count(),width>=1200?6:5)
  assert.equal(await page.locator('.start-actions button:visible svg[aria-hidden=true]:visible').count(),width===320?2:3)
  assert.equal(await page.locator('.start-actions').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
  await snap('home-actions')
@@ -124,8 +126,8 @@ for(const width of [1440,320]){
  await page.waitForSelector('.qb-calendar')
  await snap('calendar')
  for(const tab of ['portfolio','companies','practice']){
-   await click(tab)
-   await page.waitForSelector('header [aria-current=page][data-a='+tab+']')
+   await chooseTab(page,tab)
+   await activeTab(page,tab)
    if(tab==='portfolio'){
      assert.ok(await page.locator('.pf-resume .pf-toolbar').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1))
      await page.getByRole('button',{name:'Добавить проект',exact:true}).locator('svg[aria-hidden=true]').waitFor()

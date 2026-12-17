@@ -197,6 +197,7 @@ function show(next = tab) {
   }
   const changed = tab !== next
   if(changed||!S.learning)learningView=false
+  if(changed && tab==='practice') $('header qubit-agent')?.setAttribute('state','listening')
   tab = next
   if (!$('header') || app.dataset.identity !== identity) {
     app.dataset.identity = identity
@@ -257,7 +258,8 @@ function mountShell() {
   studio.mount()
   app.innerHTML =
     (S.demo ? '<div class="flag">Учебный режим. Связи компаний с событиями вымышлены.</div>' : '') +
-    '<header><button class="logo" title="На главную" aria-label="Кубит, на главную" data-a="home"><qubit-agent state="listening" aria-hidden="true"></qubit-agent></button><nav aria-label="Разделы">' +
+    '<header><button type="button" class="logo" aria-label="Новый чат с Кубитом" data-a="home">'+
+    '<qubit-agent state="listening" aria-hidden="true"></qubit-agent>'+QubitIcons.svg('compose',21)+'</button><nav aria-label="Разделы">' +
     Object.keys(sections).map(sectionButton).join('') +
     '</nav><div class="actions">' +
     '<button type="button" class="gear theme-toggle" data-a="theme" aria-label="Тёмная тема" aria-pressed="false">' +
@@ -323,14 +325,13 @@ function home() {
   $('#body').insertAdjacentHTML('beforebegin',
     '<section class="hero" aria-label="Кубит"><svg aria-hidden="true" viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="#cacaca" stroke-width=".75">' +
     wave +
-    '</svg><button class="logo companion" data-a="focusChat" aria-label="'+prompt+'"><qubit-agent state="listening"></qubit-agent></button><h1>С чего начнём?</h1>' +
+    '</svg><button class="logo companion" data-a="startChat" title="Новый чат с Кубитом" aria-label="Новый чат с Кубитом"><qubit-agent state="listening" aria-hidden="true"></qubit-agent></button><h1>С чего начнём?</h1>' +
     '<div id="answer" role="log" aria-label="История диалога"></div>' +
     '<div class="composer">'+studio.launcher()+'<form id="ask" class="ask"><textarea rows="1" name="q" maxlength="500" aria-label="'+prompt+'" placeholder="'+prompt+'" required></textarea>' +
     ChatInputs.mic()+
     '<button type="submit" aria-label="'+prompt+'" class="dark">'+
     QubitIcons.svg('send',24)+'</button></form></div>' +
-    '<div class="chat-tools">'+QubitChat.launcher()+preferences.filterButton()+
-    '<button class="bare" data-a="aiInfo">Что получит OpenAI?</button></div>'+
+    '<div class="chat-tools">'+QubitChat.launcher()+preferences.filterButton()+'</div>'+
     '<div class="line start-actions"><button type="button" class="dark" data-a="practice" id="practiceShortcut"></button>' +
     btn('suggest', S.jobs.some(j=>j.section==='internships')?'Найти стажировку':'Найти вакансии','','search') +
     btn('suggest', 'События для студентов', '', 'events') +
@@ -361,6 +362,7 @@ function switchChat(background=false){
   stopTurn()
   const refresh=()=>{
     if(!background){
+      Desk.prepareChat()
       studio.close()
       if(tab!=='home'&&!Desk.pinned())show('home')
     }
@@ -957,9 +959,6 @@ document.addEventListener('click', async (e) => {
       case 'windows': Desk.menu();break
       case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
-      case 'aiInfo':
-        pop('Спросить Кубит','<p>При отправке OpenAI получит снимок, текст документа или выбранный фрагмент. Аудио распознаётся на устройстве. Проверьте расшифровку перед отправкой. Исходные файлы и запись остаются в браузере. OpenAI получит текущий вопрос, название активного раздела при работе в нескольких окнах, фильтры, найденные карточки и до трёх предыдущих вопросов с ответами Кубита. Не указывайте пароли и личные данные.</p><p>Чаты сохраняются в этом браузере. В ответах учитывается только выбранный чат. Через 30 минут бездействия Кубит перестаёт получать предыдущие сообщения. История остаётся в разделе «Чаты».</p>')
-        break
       case 'resetUI': preferences.reset();break
       case 'jobFilters': preferences.openFilters();break
       case 'undoUI': preferences.restore();break
@@ -969,31 +968,10 @@ document.addEventListener('click', async (e) => {
       case 'chatopen':case 'chatrename':case 'chatdelete':await QubitChat.action(a,k);break
       case 'forget':preferences.forget();break
       case 'cloud':case 'pushWorks':case 'pushUI':case 'pullUI':case 'deleteCloud':await preferences.cloud(a);break
-      case 'focusChat':
-        $('#ask textarea').focus()
-        if (!preferences.read().pause && QubitMotion.enabled() && !target.getAnimations().length)
-          target.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1)' }],
-            { duration: 260, easing: 'ease-out' })
-        break
+      case 'startChat':
       case 'home':
-        if(Desk.pinned()){
-          await Desk.closeChat()
-          break
-        }
-        if ($('#studio')) await QubitMotion.swap(studio.close)
         navigationId++
-        if (tab !== 'home') await QubitMotion.swap(() => show('home'))
-        $('#ask textarea').focus({ preventScroll: true })
-        if (!preferences.read().pause && QubitMotion.enabled()) {
-          const image = $('header .logo qubit-agent')
-          if (image.getAnimations().length) break
-          image.setAttribute('state','happy')
-          image.animate(
-            ['none', 'rotate(-3deg) scale(1.015)', 'rotate(2deg)', 'rotate(-0.7deg)', 'none']
-              .map(transform => ({ transform, easing: 'ease-in-out' })),
-            720,
-          )
-        }
+        await QubitChat.create({silent:tab!=='home' || !!QubitChat.history().length})
         break
       case 'close':
         QubitMotion.dismiss(modal)

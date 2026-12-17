@@ -1,3 +1,4 @@
+import { chooseTab } from './navigation.mjs'
 import {chromium} from 'playwright-core'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
@@ -30,7 +31,7 @@ try{
  await page.press('#ask textarea','Enter')
  await page.waitForSelector('[data-a=retryAI]')
  assert.equal(await page.locator('#answer .row,#answer .note').count(),0)
- await click('events')
+ await chooseTab(page,'events')
  await page.waitForSelector('#results .row')
  assert.equal(await page.locator('#results .row').count(),17)
  await page.evaluate(()=>{
@@ -40,7 +41,7 @@ try{
  assert.equal(await page.locator('#results .row:visible').count(),17)
  await click('month')
  await page.waitForSelector('[data-a="day:2027-09-20"].active')
- await click('companies')
+ await chooseTab(page,'companies')
  await page.waitForSelector('#ranking .tag')
  assert.equal(await page.locator('#ranking tbody tr').count(),127)
  await page.waitForSelector('#ask textarea',{state:'attached'})

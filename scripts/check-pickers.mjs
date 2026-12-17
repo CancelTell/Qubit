@@ -1,3 +1,4 @@
+import { chooseTab } from './navigation.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -217,7 +218,7 @@ try {
     await rows.first().waitFor({state:'visible'})
     assert.equal(await filterButton.locator('.filter-count').count(),0)
     assert.ok((await rows.allInnerTexts()).some(t=>!t.includes('SQL')))
-    await click('events')
+    await chooseTab(page,'events')
     const calendar = page.locator('#filter .calendar-open').first()
     await activate(calendar)
     const popup=await page.locator('#date-popup').boundingBox()

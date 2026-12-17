@@ -1,3 +1,4 @@
+import { chooseTab, activeTab } from './navigation.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -44,9 +45,13 @@ try {
     })
     for (const key of ['jobs','portfolio','internships','events','practice','companies','jobs']) {
       const button = page.locator('header nav [data-a="'+key+'"]')
-      const rect = await button.boundingBox()
-      await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2)
-      await page.waitForSelector('html:not(:active-view-transition) header nav [data-a="'+key+'"].dark')
+      if (await button.isVisible()) await button.tap()
+      else {
+        await page.tap('header nav [data-more-tabs]')
+        await page.tap('dialog [data-tab-choice="'+key+'"]')
+      }
+      await activeTab(page,key)
+      await page.waitForSelector('html:not(:active-view-transition)')
       assert.deepEqual(await page.evaluate(() => shifts),[],width+' '+key)
       assert.equal(await page.locator('#body').evaluate(el=>el.scrollTop),0)
       if (key==='companies') {
@@ -59,7 +64,7 @@ try {
       }
     }
     if (width === 390) {
-      // Start on a tab outside the next visible group. Reloading state must not bring it back into view.
+      // Custom documents and the other sections share one stable overflow sheet.
       await page.evaluate(() => localStorage.setItem('qubit-studio/[null,false]', JSON.stringify({
         tabs:[{id:'one',kind:'note',title:'Заметка',books:[]}], split:40,
       })))
@@ -68,15 +73,11 @@ try {
       await page.locator('header nav [data-a=jobs]').tap()
       await page.waitForSelector('html:not(:active-view-transition) nav [data-a=jobs].dark')
       const dock = page.locator('header nav')
-      const end = await dock.evaluate(el => {
-        el.scrollLeft = el.scrollWidth
-        return el.scrollLeft
-      })
-      assert.ok(end > 0)
-      for (const selector of ['[data-a=practice]', '[data-studio]', '[data-a=companies]']) {
-        await dock.locator(selector).tap()
-        await page.waitForSelector('html:not(:active-view-transition) nav '+selector+'.dark')
-        assert.equal(await dock.evaluate(el=>el.scrollLeft),end,'Лента не возвращается к предыдущей вкладке')
+      for (const key of ['practice','open:one','companies']) {
+        await chooseTab(page,key)
+        await activeTab(page,key)
+        await page.waitForSelector('html:not(:active-view-transition)')
+        assert.ok(await dock.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Все вкладки доступны без прокрутки')
       }
       const section = page.locator('#body')
       await section.evaluate(el=>el.scrollTop=500)

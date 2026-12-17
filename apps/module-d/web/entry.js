@@ -310,7 +310,7 @@ const entry = (() => {
     try {
       // Render behind the stage so the real logo has time to decode and settle.
       show(preferences.read().start)
-      const logo = $('header .logo qubit-agent')
+      const logo = $('.hero:not([hidden]) qubit-agent') || $('header .logo qubit-agent')
       const start = performance.now()
       await new Promise((resolve, reject) => {
         function tick(time) {
@@ -369,7 +369,7 @@ const entry = (() => {
         }
         requestAnimationFrame(tick)
       })
-      const nodes = [...document.querySelectorAll('header nav, header .actions, .hero:not([hidden]) > *, #body > main')]
+      const nodes = [...document.querySelectorAll('header nav, header .actions, .desk-brand .gear, .desk-brand .logo:has(qubit-agent[hidden]), .hero:not([hidden]) > :not(.companion), #body > main')]
         .filter(el => el.getClientRects().length)
       root.classList.remove('landing')
       if (QubitMotion.enabled()) {

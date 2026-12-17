@@ -51,39 +51,6 @@
 .paper-bar [data-paper=erase][aria-pressed=true] {
   color:var(--inverse); background:var(--ink); box-shadow:none;
 }
-header:has(nav [data-studio]) { grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr) }
-header nav:has([data-studio]) {
-  overflow-x:auto; scrollbar-width:none; justify-content:safe center; padding-block:5px;
-  overscroll-behavior-x:contain; scroll-snap-type:x proximity;
-}
-header nav:has([data-studio])::-webkit-scrollbar { display:none }
-header nav button { scroll-snap-align:start }
-header nav [data-studio] span { max-width:155px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-@media (min-width:1200px) {
-  header:has(nav [data-studio]) { --nav-pad:clamp(9px,.9vw,18px); --nav-size:clamp(13px,1.08vw,17px) }
-  header nav:has([data-studio]) { padding-inline:4px }
-}
-@media (max-width:1199px) {
-  header nav:has([data-studio]) button:not(.logo) { flex:1 0 auto; min-width:55px; padding-inline:4px }
-  header nav [data-studio] span { max-width:80px }
-}
-header .tab-shift { display:none }
-@media (min-width:1200px) {
-  header.paged:has(nav [data-studio]) { grid-template-columns:max-content minmax(0,1fr) max-content }
-  header.paged nav:has([data-studio]) {
-    grid-area:1/2; display:grid; grid-auto-flow:column; gap:6px;
-    grid-auto-columns:calc((100% + 6px) / var(--slots) - 6px);
-    justify-content:start; margin-inline:40px; padding-inline:0; scroll-snap-type:x mandatory;
-  }
-  header.paged nav button { min-width:0; padding-inline:6px }
-  header.paged nav button span { overflow:hidden; text-overflow:ellipsis }
-  header.paged .tab-shift {
-    display:grid; grid-area:1/2; z-index:1; justify-self:start;
-    padding:0; width:32px; height:var(--control-size); place-items:center;
-  }
-  header.paged .tab-shift.next { justify-self:end }
-  header.paged .actions { grid-row:1 }
-}
 /* The chat stays mounted while a paper is open. */
 #app:has(#studio) { height:100dvh; min-height:0 }
 #studio {
@@ -192,28 +159,6 @@ header .tab-shift { display:none }
 .studio-foot[hidden] {display:none}
 #studio-grip:focus-visible {outline:none}
 #studio-grip:focus-visible::before {box-shadow:0 0 0 4px var(--tint)}
-@media (max-width:1199px) {
-  header nav:has([data-studio]) {
-    --visible:5;
-    gap:0;
-    scroll-snap-type:x mandatory;
-    scroll-padding-inline:7px;
-  }
-  header nav:has([data-studio]) button:not(.logo) {
-    flex:1 0 calc(100% / var(--visible)); min-width:0; max-width:100%;
-    padding-inline:1px;
-  }
-  header nav:has([data-studio]) button span { max-width:100%; overflow:hidden }
-  header nav:has([data-studio]) button span::after {
-    display:block; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;
-  }
-}
-@media (min-width:500px) and (max-width:1199px) {
-  header nav:has([data-studio]) { --visible:6 }
-}
-@media (max-width:370px) {
-  header nav:has([data-studio]) { --visible:4; scroll-padding-inline:5px }
-}
 @media (max-width:600px) {
   .drawing canvas { box-shadow:none }
   .paper-bar { gap:4px; padding:2px }

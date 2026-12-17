@@ -42,14 +42,31 @@ const Desk = (() => {
       document.cookie=storage+'=1; Max-Age=31536000; SameSite=Lax'
     }catch{}
   }
+  // A short pane or a document can hide the companion without changing routes.
+  // Reserve the same space in the toolbar so swapping the icon never moves the tabs.
+  const companionSize=new ResizeObserver(logoState)
   function logoState(){
     const logo=$('header .logo')
-    logo.title=chat?'Закрыть окно Кубита':'На главную · потяните Кубита в раздел, чтобы открыть чат рядом'
-    logo.setAttribute('aria-label',chat?logo.title:'Кубит, на главную')
+    if(!logo)return
+    const inChat=!!$('.hero .companion')?.offsetWidth
+    const face=logo.querySelector('qubit-agent')
+    face.hidden=inChat
+    face.toggleAttribute('inactive',inChat)
+    logo.title=chat||tab==='home'?'Новый чат с Кубитом':'Новый чат · перетащите Кубита в раздел, чтобы открыть рядом'
+  }
+  function prepareChat(){
+    dismissOffer()
+    lesson()
+    if(chat?.hidden){
+      expanded=null
+      arrange()
+    }
   }
   function mount(){
     if(child)return
     const logo=$('header .logo')
+    companionSize.disconnect()
+    companionSize.observe($('.companion'))
     logoState()
     const tools=document.createElement('div')
     tools.className='desk-brand'
@@ -240,6 +257,8 @@ const Desk = (() => {
   }
   function shown(next){
     if(child)return bridge.changed(next)
+    logoState()
+    studio.fitTabs()
     if(next!=='home')dismissOffer()
     if(guide&&guide!=='size')lesson(next==='portfolio'?'pin':undefined)
     if(primary){
@@ -324,7 +343,6 @@ const Desk = (() => {
     let added
     if(key==='home'||onHome){
       chat=pane('home')
-      logoState()
       const hero=$('.hero')
       chat.append($('#studio')||hero)
       hero.hidden=false
@@ -421,6 +439,7 @@ const Desk = (() => {
     board.querySelector('.desk-columns').hidden=mobile||!!expanded
     board.querySelector('.desk-rows').hidden=!!expanded||(!mobile&&items.length<3)
     size()
+    logoState()
   }
   window.addEventListener('resize',arrange)
   function reset(){
@@ -452,8 +471,10 @@ const Desk = (() => {
   }
   async function returnCube(panel){
     const target=$('header .logo').getBoundingClientRect()
-    const cube=panel.querySelector('qubit-agent').getBoundingClientRect()
-    const from=cube.width?cube:panel.querySelector('.desk-bar').getBoundingClientRect()
+    const face=panel.querySelector('qubit-agent')
+    const from=face.getBoundingClientRect()
+    // In a short pane the only visible cube is already in the toolbar.
+    if(!from.width)return
     const x=from.left+from.width/2-target.left-target.width/2
     const y=from.top+from.height/2-target.top-target.height/2
     const ghost=document.createElement('img')
@@ -462,15 +483,16 @@ const Desk = (() => {
     ghost.className='desk-return'
     Object.assign(ghost.style,{left:target.x+'px',top:target.y+'px',width:target.width+'px'})
     document.body.append(ghost)
+    face.style.visibility='hidden'
     panel.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.88)',borderRadius:'48px'}],
       {duration:255,fill:'forwards',easing:'ease-in'})
     const travel=ghost.animate([
-      {transform:'translate('+x+'px,'+y+'px) scale(1.2)',opacity:0},
-      {opacity:1,offset:.16},
+      {transform:'translate('+x+'px,'+y+'px) scale('+from.width/target.width+')'},
       {transform:'translate('+x*.52+'px,'+(y*.3-16)+'px) scale(1.25)',offset:.5},
       {transform:'none',opacity:1},
     ],{duration:440,easing:'cubic-bezier(.44,0,.24,1)'})
     await travel.finished.catch(()=>{})
+    face.style.removeProperty('visibility')
     ghost.remove()
   }
   async function close(p){
@@ -576,5 +598,5 @@ const Desk = (() => {
     if('paneClose' in data)close(button.closest('.desk-pane'))
     if('paneExpand' in data)maximize(button.closest('.desk-pane'))
   })
-  return {mount,shown,reset,closeChat:()=>close(chat),closeSection:()=>bridge.close(),child,boot,visit,active,inPane,pinned,context,menu,navigate,palette,back}
+  return {mount,shown,reset,prepareChat,closeSection:()=>bridge.close(),child,boot,visit,active,inPane,pinned,context,menu,navigate,palette,back}
 })()

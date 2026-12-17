@@ -117,6 +117,10 @@ nav button, .tabs button { transition: color .18s, background-color .2s, transfo
 .theme-toggle :is(.moon,.sun) { transform-origin: center; transition: transform .35s var(--ease-out), opacity .2s }
 .theme-toggle .sun, .night .theme-toggle .moon { opacity:0; transform:rotate(-60deg) scale(.5) }
 .night .theme-toggle .sun { opacity:1; transform:none }
+/* Move one face between the toolbar and the conversation during page changes. */
+#app:has(> .hero[hidden]) header qubit-agent:not([hidden]),
+#app > .hero:not([hidden]) .companion qubit-agent {view-transition-name:qubit-face}
+::view-transition-group(qubit-face) {animation-duration:.32s;animation-timing-function:var(--ease-out)}
 ::view-transition-old(root), ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
@@ -205,7 +209,8 @@ dialog::backdrop { touch-action:pinch-zoom }
 .orbit-back path { filter:drop-shadow(0 2px 3px #343a4930) }
 .night .cube-shadow { filter:invert(1) }
 .night .gate canvas { filter:invert(.88) }
-.landing :is(header nav, header .actions, .hero, #body, .flag) { visibility:hidden }
+.landing :is(header, .hero, #body, .flag) { visibility:hidden }
+.landing :is(header, .hero) qubit-agent:not([hidden]) { visibility:visible }
 .landing #app * { animation:none !important; transition:none !important }
 dialog { overscroll-behavior:contain }
 dialog[data-moving] { --scroll-thumb:transparent; touch-action:none; overflow-anchor:none }

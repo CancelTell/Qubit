@@ -25,7 +25,7 @@ try{
   const click=sel=>page.locator(sel).first().click()
   const nav=key=>click('header nav [data-a="'+key+'"]')
   const visible=sel=>page.locator(sel).first().waitFor()
-  const menu=()=>page.locator('header nav button[data-a]:visible').evaluateAll(nodes=>nodes.map(b=>b.dataset.a))
+  const menu=()=>page.locator('header nav button[data-a]:not([hidden])').evaluateAll(nodes=>nodes.map(b=>b.dataset.a))
   let original
   const checkMenu=async (...open)=>{
     assert.deepEqual(await menu(),original.filter(key=>!open.includes(key)))
@@ -168,6 +168,10 @@ try{
     const moves=await page.evaluate(()=>transfers)
     assert.ok(width===320?moves.length===0:moves.length>=6&&moves.every(Boolean))
     await click('header .logo')
+    await visible('#ask textarea:focus')
+    assert.equal(await page.locator('#answer .note').count(),0)
+    await click('[data-a=chats]')
+    await click('.chat-open:has-text("Где я?")')
     await visible('#answer .note')
     await guest()
     assert.equal(await page.locator('[data-tour=start]').count(),0)
@@ -186,6 +190,8 @@ try{
       await visible('.desk-chat')
       await checkMenu('portfolio')
       await click('header .logo')
+      await visible('.desk-chat #ask textarea:focus')
+      await click('.desk-chat [data-pane-close]')
       await page.waitForSelector('.desk',{state:'detached'})
       await visible('.pf-home')
       await checkMenu()

@@ -54,7 +54,7 @@ const preferences=(()=>{
      b.classList.toggle('favorite',p.favorites.includes(t))
      if(nav.children[i]!==b)nav.insertBefore(b,nav.children[i])
    })
-   studio.nav({keepPosition:true})
+   studio.nav()
  }
  function preview(p,undo=false,t=''){
    const old=read()

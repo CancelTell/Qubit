@@ -135,8 +135,10 @@
         await decoder.tracks.ready
         const count = decoder.tracks.selectedTrack.frameCount
         if (count < 2) throw Error('Static WebP')
-        const size = Math.min(480, Math.max(48, Math.round(this.clientWidth * devicePixelRatio)))
+        // The companion shrinks on the first turn. Keep the same pixel grid at
+        // the cut between clips so the silhouette stays still during the resize.
         let view = this.shadowRoot.querySelector('canvas')
+        const size = Math.min(480, Math.max(160, view?.width || 0, Math.round(this.clientWidth * devicePixelRatio)))
         if (view?.width !== size) {
           view = document.createElement('canvas')
           view.width = view.height = size

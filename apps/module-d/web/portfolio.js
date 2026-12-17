@@ -67,7 +67,7 @@ const Portfolio = (() => {
     if(!area.hidden&&area.querySelector('textarea'))return QubitMotion.swap(()=>{area.hidden=true})
     area.hidden=false
     area.innerHTML='<strong>Спросить Кубита</strong><label>Что улучшить?<textarea maxlength="450">'+esc(question)+
-      '</textarea></label><details><summary>Что получит OpenAI</summary><pre>'+esc(text.slice(0,24000))+
+      '</textarea></label><details><summary>Текст для отправки</summary><pre>'+esc(text.slice(0,24000))+
       '</pre></details><small>Отправятся вопрос и показанный текст. Фотографии и файлы останутся на устройстве.</small>'+
       button('send','Спросить Кубита','send','dark')+'<div role="status" class="pf-result"></div>'
     const send=area.querySelector('[data-pf=send]'),out=area.querySelector('.pf-result')

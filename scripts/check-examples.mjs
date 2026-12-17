@@ -1,3 +1,4 @@
+import { chooseTab } from './navigation.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -192,7 +193,7 @@ try {
       await click('portfolio', 'header nav ')
       await click('responses', '.career ')
       await page.waitForSelector('.career:has-text("двух филиалов")')
-      await click('events', 'header nav ')
+      await chooseTab(page,'events')
       await click('rating:learning')
       await page.waitForSelector('#results [data-a="meeting:data"]')
       await snap('calendar')
@@ -208,7 +209,7 @@ try {
       await click('meeting:data', 'dialog ')
       await click('employer:data', 'dialog ')
       await click('close', 'dialog ')
-      await click('companies', 'header nav ')
+      await chooseTab(page,'companies')
       await page.waitForSelector('#ranking tbody')
       await click('rating:learning')
       await page.waitForSelector('#ranking [data-a="employer:data"]')
