@@ -27,6 +27,17 @@
     static observedAttributes = ['state', 'paused', 'inactive']
     motion = matchMedia('(prefers-reduced-motion: reduce)')
     revision = 0
+    reactionId = 0
+
+    static reaction(key) {
+      const state = labels.has(key) && key !== 'thinking' ? key : 'listening'
+      return {state, label: labels.get(state)}
+    }
+    react(key) {
+      // A quick answer may have the same pose as the unfinished typing gesture.
+      this.reactionId++
+      this.setAttribute('state',QubitAgent.reaction(key).state)
+    }
 
     constructor() {
       super()
@@ -92,10 +103,11 @@
         if (revision !== this.revision) return
         if (key !== this.requested) continue
         if (!blob) break
+        const reactionId = this.reactionId
         const precise = globalThis.ImageDecoder && !this.native && !this.closest('header')
         try {
           if (precise) {
-            await this.frames(blob,key,revision)
+            await this.frames(blob,key,revision,reactionId)
           } else {
             await this.nativeClip(blob,key,revision)
           }
@@ -108,7 +120,7 @@
           break
         }
         if (revision !== this.revision) return
-        if (key === this.requested && key !== 'listening' && key !== 'thinking') {
+        if (reactionId === this.reactionId && key === this.requested && key !== 'listening' && key !== 'thinking') {
           this.setAttribute('state','listening')
         }
       }
@@ -117,7 +129,7 @@
         this.poster(this.requested,revision)
       }
     }
-    async frames(blob,key,revision) {
+    async frames(blob,key,revision,reactionId) {
       const decoder = new ImageDecoder({type:'image/webp', data:await blob.arrayBuffer()})
       try {
         await decoder.tracks.ready
@@ -141,7 +153,7 @@
           const elapsed = previous === undefined ? 0 : Math.min(time-previous, 50)
           previous = time
           // Ease towards the shared pose when a response arrives mid-gesture.
-          const target = key === this.requested ? 1 : 2.4
+          const target = reactionId === this.reactionId && key === this.requested ? 1 : 2.4
           speed += (target-speed) * (1-Math.exp(-elapsed/140))
           position += Math.min(3,elapsed*speed*count/duration)
           const index = Math.min(count-1,Math.floor(position))

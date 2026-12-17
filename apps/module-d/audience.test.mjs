@@ -66,6 +66,7 @@ test('Общий процесс обрабатывает два одноврем
  assert.equal(jobs.length,1)
  jobs[0].finish('one')
  assert.equal(jobs.length,2)
+ assert.match(jobs[0].prompt,/"emotion"/)
  assert.ok(jobs[1].prompt.includes('second')&&!jobs[1].prompt.includes('first'))
  jobs[1].finish('two')
  assert.deepEqual(await a,{code:200,text:'one'})

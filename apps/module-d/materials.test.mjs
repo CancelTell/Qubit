@@ -111,6 +111,7 @@ test('Снимок передаётся процессу отдельно от �
     body: JSON.stringify({ message: request.message, image: png, screen: 'review' }),
   })
   assert.equal(response.status, 200)
+  assert.match(seen.prompt,/"emotion"/)
   assert.ok(seen.prompt.includes(request.message) && !seen.prompt.includes(png))
   assert.deepEqual(seen.image, Buffer.from(png, 'base64'))
 })

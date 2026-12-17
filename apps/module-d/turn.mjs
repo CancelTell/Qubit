@@ -19,6 +19,17 @@ setInterval(()=>{
 },60000).unref()
 export const diagnostic=()=>ai.status
 
+const reactions=new Set(['focused','unsure','surprised','happy'])
+function parseReply(raw,fallback='focused',withCards=false){
+  const body=raw.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i,'$1')
+  // During a rolling update an older worker can still return a plain answer.
+  const reply=withCards||body.startsWith('{')?JSON.parse(body):{text:body}
+  if(typeof reply?.text!=='string'||!reply.text.trim()||
+     (withCards&&typeof reply.showCards!=='boolean'))throw Error('invalid reply')
+  const {emotion=fallback}=reply
+  return {text:reply.text.trim(),emotion:reactions.has(emotion)?emotion:'focused',showCards:reply.showCards}
+}
+
 function facts(cards,state){
   const sources={vacancy:state.jobs,company:state.companies,event:state.events}
   const training={vacancy:state.learning?.jobs,company:state.learning?.employers,event:state.learning?.events}
@@ -74,28 +85,23 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
       const raw=await provider.answer({screen:material?'material':'review',message:b.message,recent,currentSection,
         image:b.image,excerpt:b.excerpt},signal)
       const tool=material?parseMaterial(raw):undefined
-      return {requestId:b.requestId,mode:'ai',text:tool?'Готово. Открыл вкладку «'+tool.title+'».':raw,
-        tool,cards:[],actions:[],emotion:'happy',context:memory}
+      const {text,emotion}=tool?{text:'Готово. Открыл вкладку «'+tool.title+'».',emotion:'happy'}:parseReply(raw)
+      return {requestId:b.requestId,mode:'ai',text,tool,cards:[],actions:[],emotion,context:memory}
     }
     const state=publicState()
     const help=/регистрац|импорт|csv|неопредел[её]н|как описать вклад/i.test(b.message)&&lookup(b.message)
     const result=help||find(b.message,memory,{...state,prefs})
     const filters=memory.filters||{}
-    let text=await provider.answer({message:b.message,recent,currentSection,short:prefs.short,
+    const raw=await provider.answer({message:b.message,recent,currentSection,short:prefs.short,
       day:state.day,summary:result.text,filters,cards:facts(result.cards,state)},signal)
-    if(result.cards.length){
-      const choice=JSON.parse(text)
-      if(typeof choice?.showCards!=='boolean'||typeof choice.text!=='string'||!choice.text.trim())throw Error('invalid selection')
-      text=choice.text.trim()
-      if(!choice.showCards){
-        // A learning question can contain a skill name. Keep the last intentional search intact.
-        const context=QubitSearch.context(b.context)
-        return {requestId:b.requestId,mode:'ai',text,context,filters:context.filters||{},
-          cards:[],actions:[],emotion:'focused',requiresConfirmation:false}
-      }
+    const {text,emotion,showCards}=parseReply(raw,result.emotion,result.cards.length>0)
+    if(result.cards.length&&!showCards){
+      // A learning question can contain a skill name. Keep the last intentional search intact.
+      const context=QubitSearch.context(b.context)
+      return {requestId:b.requestId,mode:'ai',text,context,filters:context.filters||{},
+        cards:[],actions:[],emotion,requiresConfirmation:false}
     }
-    return {...result,requestId:b.requestId,mode:'ai',text,context:QubitSearch.context(memory),filters,
-      emotion:result.emotion==='unsure'?'focused':result.emotion}
+    return {...result,requestId:b.requestId,mode:'ai',text,emotion,context:QubitSearch.context(memory),filters}
   }catch{
     reject(controller.signal.aborted?409:503)
   }finally{active.delete(key)}

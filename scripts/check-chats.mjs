@@ -21,7 +21,7 @@ try{
       return route.abort().catch(()=>{})
     }
     const result={requestId:data.requestId,mode:'ai',text:'Ответ на '+data.message,
-      cards:[],actions:[],emotion:'focused',context:{type:'vacancy',filters:{skill:'SQL'}}}
+      cards:[],actions:[],emotion:data.message==='Запросы SQL'?'happy':'focused',context:{type:'vacancy',filters:{skill:'SQL'}}}
     await route.fulfill({json:result})
   })
   const open=async()=>{
@@ -68,6 +68,8 @@ try{
   assert.equal(await row(title).locator('.chat-open b b').count(),0)
   await row(title).locator('.chat-open').click()
   const first=await ask('Запросы SQL')
+  const reactions=()=>page.locator('.turn .reply-author img').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('src')))
+  assert.deepEqual(await reactions(),['happy.png'])
   assert.deepEqual(first.recent,[])
   assert.ok(!JSON.stringify(first).includes('Омск'))
   await chats()
@@ -92,6 +94,7 @@ try{
   await page.close()
   page=await open()
   assert.equal(await page.locator('.question').count(),7)
+  assert.deepEqual(await reactions(),['happy.png',...Array(6).fill('focused.png')])
   await page.setViewportSize({width:320,height:568})
   await page.reload()
   await click('guest')
@@ -120,6 +123,7 @@ try{
   await page.click('#confirmAction')
   await page.waitForSelector('dialog',{state:'hidden'})
   assert.equal(await page.locator('.question').count(),7)
+  assert.deepEqual(await reactions(),['happy.png',...Array(6).fill('focused.png')])
   await page.setViewportSize({width:1280,height:800})
   await click('login')
   await page.fill('#login [name=login]','partner')

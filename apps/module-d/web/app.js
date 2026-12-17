@@ -335,7 +335,7 @@ function renderDialog(){
     const item=document.createElement('article')
     item.className='turn'
     const cards=Array.isArray(entry.cards)?entry.cards.filter(c=>typeof c?.id==='string'&&/^[\w-]{1,90}$/.test(c.id)):[]
-    item.innerHTML='<p class="question">'+esc(entry.question)+'</p><small>Кубит</small>'+
+    item.innerHTML='<p class="question">'+esc(entry.question)+'</p>'+QubitChat.author(entry.emotion)+
       renderResult({text:entry.answer,cards,actions:[]})
     item.querySelector('small + p').className='note'
     log.append(item)
@@ -857,20 +857,20 @@ async function ask(q,retry){
     if(r.requestId!==requestId)throw Error('requestId')
     if(r.mode!=='ai'||!r.text?.trim())throw Error('Invalid AI response')
     memory=QubitSearch.context(r.context)
-    turn.innerHTML=question+'<small>Кубит</small>'+renderResult(r)
+    face.react(r.emotion)
+    turn.innerHTML=question+QubitChat.author(r.emotion)+renderResult(r)
     const answer=turn.querySelector('small + p')
     answer.className='note'
     await studio.reply(turn,requestId,r.tool)
     if(id!==agentId||!turn.isConnected)return
     QubitMotion.appear(answer,3)
     QubitChat.save(memory,q,r,requestId,prefs)
-    face.setAttribute('state',r.emotion)
     log.scrollTop=turn.offsetTop
   }catch(err){
     if(controller.signal.aborted||id!==agentId||!turn.isConnected)return
     turn.innerHTML=question+'<p role="status">'+aiError(err)+'</p>'+btn('retryAI','Повторить')
     turn.querySelector('[data-a=retryAI]').onclick=()=>{turn.remove();ask(q,attachment)}
-    face.setAttribute('state','unsure')
+    face.react('unsure')
   }finally{
     if(pendingTurn?.requestId===requestId)pendingTurn=null
   }

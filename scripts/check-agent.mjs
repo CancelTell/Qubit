@@ -70,8 +70,20 @@ try{
     await wait('thinking')
     await p.waitForTimeout(350)
     release()
+    await p.waitForSelector('.turn .reply-author img[src="happy.png"]')
     await wait('happy')
-    await wait('listening')
+    // A second reply in the same pose must get its own full clip.
+    await cube.evaluate(el=>{
+      el.plays=[]
+      const observer=new MutationObserver(()=>{
+        el.plays.push(el.dataset.playing)
+        if(el.dataset.playing==='listening')observer.disconnect()
+      })
+      observer.observe(el,{attributes:true,attributeFilter:['data-playing']})
+      el.react('happy')
+    })
+    await p.waitForSelector('.hero qubit-agent[data-playing=listening]',{timeout:13000})
+    assert.deepEqual(await cube.evaluate(el=>el.plays),['happy','listening'])
     await p.waitForTimeout(120)
     const result=await cube.evaluate(el=>{
       cancelAnimationFrame(el.check)
