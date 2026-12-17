@@ -293,14 +293,12 @@ const Desk = (() => {
     return true
   }
   function begin(key){
-    const scroll=window.scrollY
     board=document.createElement('div')
     board.className='desk'
     app.append(board)
     primary=pane(key)
     current=primary
     primary.append($('#body'))
-    $('#body').scrollTop=scroll
     for(const axis of ['columns','rows'])board.append(separator(axis))
   }
   function add(key,from){
@@ -313,6 +311,7 @@ const Desk = (() => {
   }
   function insertPane(key,from){
     const onHome=tab==='home'
+    const scroll=!board&&!onHome ? sectionScroller().scrollTop : null
     expanded=null
     if(!board)begin(onHome?key:tab)
     let added
@@ -331,6 +330,8 @@ const Desk = (() => {
       current=added
     }
     arrange()
+    // Applying this before the grid has its final size lets scroll anchoring shift the list.
+    if(scroll!==null)$('#body').scrollTop=scroll
     focus(current)
     if(!animate()||onHome)return
     if(added!==chat){
@@ -433,7 +434,7 @@ const Desk = (() => {
     board=primary=chat=current=expanded=null
     logoState()
     extras.length=0
-    scrollTo(0,scroll)
+    sectionScroller().scrollTop=scroll
   }
   function maximize(p){
     QubitMotion.swap(()=>{

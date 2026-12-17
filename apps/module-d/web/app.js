@@ -178,6 +178,10 @@ function gate(reg = false) {
   }
 }
 const welcome = entry.play
+function sectionScroller() {
+  const body = $('#body')
+  return getComputedStyle(body).overflowY === 'visible' ? document.scrollingElement : body
+}
 function show(next = tab) {
   const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached])
   if (next==='home'||app.dataset.identity!==identity) Desk.reset()
@@ -219,9 +223,11 @@ function show(next = tab) {
   Desk.shown(next)
   if(!Desk.child && changed && !$('div.flight') && !history.state?.qubit && tab!=='home')history.pushState({qubit:true},'')
   if (changed) {
-    QubitMotion.appear(tab === 'home' ? $('.hero') : $('#body'), 9)
-    if (Desk.active()) $('#body').scrollTop=0
-    else scrollTo(0, 0)
+    const scroller = sectionScroller()
+    // Mobile sections already fade in. Moving the scroll container also moves its scrollbar.
+    if (tab === 'home') QubitMotion.appear($('.hero'), 9)
+    else if (scroller === document.scrollingElement || Desk.active()) QubitMotion.appear($('#body'), 9)
+    scroller.scrollTop = 0
   }
 }
 const sections = {

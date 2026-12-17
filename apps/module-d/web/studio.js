@@ -76,9 +76,12 @@ const studio = (() => {
     localStorage.removeItem(scope)
     mount()
   }
-  function nav() {
+  const dock = matchMedia('(max-width:760px)')
+  function nav({keepPosition = false} = {}) {
     const row = document.querySelector('header nav')
     if (!row || !state) return
+    // During a section change the selected button still belongs to the previous screen.
+    const left = keepPosition && dock.matches ? row.scrollLeft : null
     row.querySelectorAll('[data-studio]').forEach((x) => x.remove())
     const pinned = state.tabs.filter((t) => t.pinned)
     const free = state.tabs
@@ -105,10 +108,10 @@ const studio = (() => {
           : pinned.length + t.position
       row.insertBefore(b, row.children[index] || null)
     }
-    fitTabs()
+    fitTabs({left})
   }
   // With many documents, page by whole tabs instead of clipping the outer labels.
-  function fitTabs() {
+  function fitTabs({left = null} = {}) {
     const row = document.querySelector('header nav')
     if (!row) return
     const header = row.parentNode
@@ -148,6 +151,10 @@ const studio = (() => {
       header.classList.add('paged')
       row.style.setProperty('--slots', Math.max(2, Math.floor(row.clientWidth / 132)))
       updateArrows(row)
+    }
+    if (left !== null) {
+      row.scrollLeft = left
+      return
     }
     const selected = row.querySelector('[aria-current=page]:not([hidden])')
     if (selected) showTab(selected)
@@ -379,8 +386,8 @@ const studio = (() => {
     $('header [data-a=home]').setAttribute('aria-current', 'page')
     container.before($('.hero'))
     container.remove()
-    nav()
-    $('header nav').scrollLeft = 0
+    nav({keepPosition:true})
+    if (!dock.matches) $('header nav').scrollLeft = 0
     QubitMotion.appear($('.hero'), 5)
   }
   function detach() {

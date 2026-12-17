@@ -295,7 +295,7 @@ const Resume = (() => {
       const control=e.target.closest('[data-pf]')
       if(!control||!active())return
       const [action,value]=control.dataset.pf.split(':')
-      if(action==='back')return QubitMotion.swap(()=>{show('portfolio');scrollTo(0,0)})
+      if(action==='back')return QubitMotion.swap(()=>{show('portfolio');sectionScroller().scrollTop=0})
       if(action==='toggle')return QubitMotion.swap(()=>{
         const viewing=editor.classList.toggle('viewing')
         const title=viewing?'Редактировать':'Предпросмотр'
@@ -387,7 +387,7 @@ const Resume = (() => {
     drawPortrait()
     saved.textContent='Черновик хранится в этом браузере'
     fields.querySelectorAll('textarea').forEach(fitTextarea)
-    scrollTo(0,0)
+    sectionScroller().scrollTop=0
     async function init(){
       if(cv.photo){
         try{

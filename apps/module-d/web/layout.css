@@ -163,10 +163,29 @@ header .actions { grid-column:3 }
   :root { --dock-height:76px; --dock-pad:calc(var(--dock-height) + 18px + env(safe-area-inset-bottom)) }
   html { scroll-padding-bottom:var(--dock-pad) }
   #app:has(header nav button:not([hidden])) { padding-bottom:var(--dock-pad) }
+  /* The toolbar and dock stay outside the scrolling section, including during a tab change. */
+  html:not(.desk-child) #app:has(> .hero[hidden]) {
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+    overflow:clip;
+  }
+  #app > header {flex:none}
+  html:not(.desk-child) #app > #body:not(:empty) {
+    flex:1;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-gutter:stable;
+  }
+  html:not(.desk-child):has(:is(dialog[open],.qb-menu,.date-popup,select:open)) #app > #body:not(:empty) {
+    overflow:hidden;
+  }
   header { padding:9px 4vw; --control-size:42px; --nav-pad:13px }
   header .logo { width:58px }
   header nav {
     position:fixed;
+    touch-action:pan-x pinch-zoom;
     z-index:9;
     inset:auto 0 calc(10px + env(safe-area-inset-bottom));
     margin-inline:auto;
@@ -180,6 +199,7 @@ header .actions { grid-column:3 }
     box-shadow:0 7px 32px #00000012,0 1px 5px #00000008;
   }
   header nav button:not(.logo) {height:60px; flex:1 0 auto; min-width:44px; gap:6px}
+  header nav button:not(.logo):active {transform:none}
   header nav button span::after {font-size:clamp(10px,2.7vw,12px)}
   header nav button.dark svg {animation:nav-pick .28s var(--ease-out)}
   .night header nav {box-shadow:0 6px 26px #0006}

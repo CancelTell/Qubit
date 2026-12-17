@@ -151,7 +151,7 @@ globalThis.QubitPath = (() => {
         const pending=steps.findIndex(s=>!data.attempts.some(a=>a.id && a.id===s.attempt && a.checked!==false))
         const plan={goal:form.elements.goal.value.trim(),index:Math.max(pending,0),steps}
         save({...read(),plan})
-        return QubitMotion.swap(()=>{render();scrollTo(0,0)})
+        return QubitMotion.swap(()=>{render();sectionScroller().scrollTop=0})
       }
       refresh(feedback)
       fitTextarea(form.elements.goal)
@@ -223,7 +223,7 @@ globalThis.QubitPath = (() => {
             await QubitMotion.swap(()=>{
               if (finished) builder()
               else builder(plan.goal,plan.steps.map(s=>s.topic),'',true)
-              scrollTo(0,0)
+              sectionScroller().scrollTop=0
             })
             break
           case 'nextBlock': await advance(); break
@@ -285,7 +285,7 @@ globalThis.QubitPath = (() => {
         data.attempts.unshift({id:step.attempt,topic:i,solution,reason,checked})
         try {
           save(data)
-          await QubitMotion.swap(()=>{show('practice');scrollTo(0,0)})
+          await QubitMotion.swap(()=>{show('practice');sectionScroller().scrollTop=0})
         } catch {
           submit.disabled=false
           error(Error('Не удалось сохранить решение. Проверьте свободное место в браузере.'))
@@ -302,7 +302,7 @@ globalThis.QubitPath = (() => {
       if (nextTopic(data)===undefined) return
       data.plan.index++
       save(data)
-      return QubitMotion.swap(()=>{show('practice');scrollTo(0,0)})
+      return QubitMotion.swap(()=>{show('practice');sectionScroller().scrollTop=0})
     }
     function fromSkill(skill) {
       const i=exercises.findIndex(x=>low(x[0])===low(skill))
