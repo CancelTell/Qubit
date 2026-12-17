@@ -88,6 +88,9 @@ curl -sS http://127.0.0.1:3000/api/v1/matches \
 
 | Путь | Поля и результат |
 |---|---|
+| /api/register | `login` и `password`. Создаёт студента и открывает сеанс. Логин уникален после приведения к нижнему регистру и удаления пробелов по краям. Логин `admin` зарезервирован, передавать роль нельзя. Пароль от 12 до 128 символов |
+| /api/login | `login` и `password`. Открывает отдельный сеанс для этого устройства. Логин `admin` доступен только для заранее созданного студенческого аккаунта, без служебных прав |
+| /api/logout | Пустой объект. Завершает текущий сеанс |
 | /health, /ready | GET, status, mode, ai. В конфигурации с PostgreSQL готовность дополнительно проверяет соединение с БД |
 | /api/v1/assistant/turn | conversationId и requestId по 1–80 символов из букв ASCII, цифр, дефиса и подчёркивания. message до 500 символов. Сеанс Qubit, включая гостевой, allowAI=true. Необязательные screen (home или practice), locale=ru-RU, preferences, context и recent. Для home также image или excerpt и необязательный section (jobs, internships, portfolio, practice, responses, events, companies, work). В модель передаётся только название раздела |
 | /api/v1/assistant/cancel | requestId действующего сеанса |

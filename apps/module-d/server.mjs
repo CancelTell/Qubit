@@ -7,7 +7,8 @@ import {assistant,diagnostic} from './turn.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, scryptSync } from 'node:crypto'
+import { sqliteUsers } from './users.mjs'
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { registry, rank, parse, today, iso } from './logic.mjs'
 import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
@@ -31,6 +32,10 @@ const get = storage?.get || (() => JSON.parse(db.prepare('select body from state
 const save = storage?.save || ((s) => db.prepare('insert or replace into state values(1,?)').run(JSON.stringify(s)))
 const token = () => randomBytes(24).toString('hex')
 const hash = (p, s) => scryptSync(p, s, 32).toString('hex')
+function matches(user, password) {
+  const key = Buffer.from(user.key, 'hex')
+  return key.length === 32 && timingSafeEqual(key, scryptSync(password, user.salt, 32))
+}
 const account = (login, password, role) => {
   const salt = token()
   return { login, salt, key: hash(password, salt), role }
@@ -42,9 +47,13 @@ const log = (s, msg) => {
 const weights = [15, 25, 10, 15, 15, 10, 10]
 const staff = ['partner','moderator']
 const signInRoles = new Set(['student',...staff])
-if (!get())
+const users = storage?.users || sqliteUsers(db)
+if (!get()) {
+  if (!hosted && users.empty()) {
+    for (const role of staff) users.add(account(role, 'Qubit12-' + role, role))
+  }
   save({
-    users: hosted ? [] : staff.map((r) => account(r, 'Qubit12-' + r, r)),
+    ...(storage ? {users: []} : {}),
     log: [],
     events: JSON.parse(fs.readFileSync('data/plan.json')),
     demo: false,
@@ -52,6 +61,7 @@ if (!get())
     training: [],
     trainingWeights: weights,
   })
+}
 let signature = '',
   warning = ''
 function refresh() {
@@ -76,7 +86,11 @@ function refresh() {
       '. Сохранена последняя корректная выборка.'
   }
 }
-if(hosted && (get().demo || get().users.some(x=>x.key===hash('Qubit12-'+x.login,x.salt))))throw Error('Учебные данные запрещены')
+if (hosted) {
+  if (get().demo) throw Error('Учебные данные запрещены')
+  for (const user of users.credentials())
+    if (matches(user, 'Qubit12-' + user.login)) throw Error('Учебные данные запрещены')
+}
 refresh()
 await storage?.flush()
 if (!get().reg) throw Error(warning)
@@ -185,9 +199,8 @@ function api(path, user, sid, b) {
   if(path==='v1/sql')return {passed:verify(b.solution)}
   if(['v1/profile','v1/preview','v1/confirm'].includes(path)){
     if(!user||'owner' in b)fail('Нет прав',403)
-    const account=s.users.find(u=>u.login===user.login)
     const field=s.demo?'labProfile':'profile'
-    const profile=account[field]||{version:0}
+    const profile=users.profile(user.login,field)
     if(path==='v1/profile')return profile
     if(path==='v1/preview'){
       if(profile.version!==b.version)fail('Версия изменилась. Сначала загрузите свежие данные',409)
@@ -201,16 +214,16 @@ function api(path, user, sid, b) {
     if(!proposed||proposed.ticket!==b.ticket||proposed.until<Date.now()||field!==proposed.field)fail('Подтверждение устарело',403)
     confirmations.delete(sid)
     if(proposed.version!==profile.version)fail('Конфликт версий',409)
-    account[field]={...(proposed.operation==='delete'?{}:{...profile,[proposed.operation]:proposed.value}),version:profile.version+1}
-    save(s)
-    return account[field]
+    const updated={...(proposed.operation==='delete'?{}:{...profile,[proposed.operation]:proposed.value}),version:profile.version+1}
+    users.saveProfile(user.login,field,updated)
+    return updated
   }
   const login = String(b.login || '')
       .trim()
       .toLowerCase(),
     pass = String(b.password || '')
-  const u = s.users.find(a => a.login === login)
   if (path === 'login' || path === 'register') {
+    const u = users.find(login)
     let member = u
     if (path === 'register') {
       check(!Object.hasOwn(b,'role'), 'Регистрация доступна только для студента')
@@ -218,12 +231,16 @@ function api(path, user, sid, b) {
       check(typeof b.password==='string' && pass.trim().length>=12 && pass.length<=128 && !pass.startsWith('Qubit12-'),
         'Пароль от 12 до 128 символов. Учебные пароли запрещены')
       member = account(login,pass,'student')
-      s.users.push(member)
-      if (s.requests) s.requests=s.requests.filter(x=>x!==login)
-      save(s)
+      users.add(member)
+      if (s.requests?.includes(login)) {
+        const updated=get()
+        updated.requests=updated.requests.filter(x=>x!==login)
+        save(updated)
+      }
     } else {
-      // Old databases can contain retired accounts. Never issue sessions for them.
-      check(u && signInRoles.has(u.role) && login!=='admin' && pass.length<=128 && u.key===hash(pass,u.salt),
+      // The reserved login can only be provisioned as an ordinary student.
+      check(u && signInRoles.has(u.role) && (login!=='admin'||u.role==='student') &&
+        typeof b.password==='string' && pass.length<=128 && matches(u,pass),
         'Проверьте логин и пароль')
     }
     pruneSessions()

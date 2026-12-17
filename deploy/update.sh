@@ -39,6 +39,25 @@ start_release() {
 }
 if start_release; then exit 0; fi
 if [[ -n "$previous" ]]; then
+  # The old server requires state.users. Only undo the first SQLite migration.
+  if [[ ! -f "$previous/users.mjs" && -f previous.sqlite && -f /var/lib/cubit/qubit.sqlite ]]; then
+    systemctl stop cubit.service
+    (umask 077; python3 - "$version" <<'PY'
+import sqlite3, sys
+old = sqlite3.connect("file:previous.sqlite?mode=ro", uri=True)
+live = sqlite3.connect("/var/lib/cubit/qubit.sqlite")
+def migrated(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+if migrated(live) and not migrated(old):
+    failed = sqlite3.connect("failed-" + sys.argv[1] + ".sqlite")
+    live.backup(failed)
+    failed.close()
+    old.backup(live)
+live.close()
+old.close()
+PY
+    )
+  fi
   ln -sfn "$previous" current
   install -m 644 "$previous/deploy/cubit.service" /etc/systemd/system/cubit.service
   if [[ -f "$previous/deploy/cubit-ai.service" ]]; then

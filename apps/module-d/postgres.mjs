@@ -14,5 +14,22 @@ export async function connect(){
    pending=pending.then(()=>client.query('INSERT INTO qubit_state(id,body) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET body=EXCLUDED.body,revision=qubit_state.revision+1',[json]))
      .catch(()=>{console.error('PostgreSQL write failed');process.exit(1)})
  }
- return {get:()=>structuredClone(current),save,flush:()=>pending,ping:()=>client.query('SELECT 1')}
+ // Existing PostgreSQL installations keep their single-owner JSONB snapshot.
+ const find=login=>current.users.find(user=>user.login===login)
+ const users={
+   credentials:()=>current.users,
+   find,
+   add(user){
+     const state=structuredClone(current)
+     state.users.push(user)
+     save(state)
+   },
+   profile:(login,field)=>find(login)[field]||{version:0},
+   saveProfile(login,field,profile){
+     const state=structuredClone(current)
+     state.users.find(user=>user.login===login)[field]=profile
+     save(state)
+   },
+ }
+ return {get:()=>structuredClone(current),users,save,flush:()=>pending,ping:()=>client.query('SELECT 1')}
 }

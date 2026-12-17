@@ -1,4 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
+import { sqliteUsers } from './users.mjs'
+import { randomBytes, scryptSync } from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -46,8 +48,9 @@ async function startServer(t, extraEnv = {}) {
     if (res.headers.has('set-cookie')) cookies[role] = res.headers.get('set-cookie').split(';')[0]
     return out
   }
-  const restart = async () => {
+  const restart = async (beforeStart) => {
     await stop()
+    beforeStart?.(dbPath)
     proc = spawnProc()
     await ready(proc)
   }
@@ -58,10 +61,7 @@ async function startServer(t, extraEnv = {}) {
 function addFixture(path,login,role) {
   const db=new DatabaseSync(path)
   try {
-    const data=JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body)
-    const template=data.users.find(u=>u.role==='partner')
-    data.users.push({...template,login,role})
-    db.prepare('UPDATE state SET body=? WHERE id=1').run(JSON.stringify(data))
+    db.prepare("INSERT INTO users(login,role,salt,key) SELECT ?,?,salt,key FROM users WHERE role='partner' LIMIT 1").run(login,role)
   } finally {db.close()}
 }
 
@@ -266,4 +266,81 @@ test('Запуск с чистой БД, сохранность аккаунта
   assert.equal(student.user.login, 'saved_student')
   assert.equal(student.user.role, 'student')
   await req('student', 'edit', {}, 403)
+})
+
+
+test('Общая база пользователей · профиль между устройствами, отдельные сеансы и перезапуск',async t=>{
+  const {req,dbPath,restart}=await startServer(t)
+  const login='Test_User',password=randomBytes(16).toString('hex')
+  await req('laptop','register',{login,password})
+  const db=new DatabaseSync(dbPath,{readOnly:true})
+  try{
+    const user=db.prepare('SELECT * FROM users WHERE login=?').get('test_user')
+    assert.equal(user.role,'student')
+    assert.equal(user.key,scryptSync(password,user.salt,32).toString('hex'))
+    assert.ok(!JSON.stringify(user).includes(password))
+    assert.equal(JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body).users,undefined)
+  }finally{db.close()}
+  await req('phone','login',{login:' TEST_USER ',password})
+  const data={operation:'portfolio',value:[{project:'Календарь',version:1}],version:0}
+  const draft=await req('phone','v1/preview',data)
+  const ticket=await req('laptop','v1/preview',data)
+  await req('laptop','v1/confirm',ticket)
+  await req('phone','v1/confirm',draft,409)
+  await req('laptop','logout')
+  assert.deepEqual((await req('phone','v1/profile')).portfolio,data.value)
+  await req('other','register',{login:'other',password})
+  assert.deepEqual(await req('other','v1/profile'),{version:0})
+  await restart()
+  await req('phone','v1/profile',{},403)
+  await req('phone','login',{login,password})
+  assert.deepEqual(await req('phone','v1/profile'),{version:1,portfolio:data.value})
+})
+
+test('Перенос старых аккаунтов один раз, зарезервированный логин без служебных прав',async t=>{
+  const {req,restart}=await startServer(t)
+  const password=randomBytes(16).toString('hex'),salt=randomBytes(24).toString('hex')
+  const key=scryptSync(password,salt,32).toString('hex')
+  const legacy={login:'original',role:'student',salt,key,profile:{version:4},labProfile:{version:7}}
+  await restart(path=>{
+    const db=new DatabaseSync(path)
+    try{
+      const data=JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body)
+      data.users=[legacy,{login:'admin',role:'admin',salt,key}]
+      db.exec('DROP TABLE IF EXISTS users')
+      db.prepare('UPDATE state SET body=? WHERE id=1').run(JSON.stringify(data))
+    }finally{db.close()}
+  })
+  await req('old','login',{login:'admin',password},400)
+  await req('original','login',{login:'original',password})
+  assert.equal((await req('original','v1/profile')).version,4)
+  const demoPassword=randomBytes(3).toString('hex')
+  await restart(path=>{
+    const db=new DatabaseSync(path)
+    try{
+      assert.equal(db.prepare('SELECT count(*) AS n FROM users').get().n,2)
+      assert.equal(JSON.parse(db.prepare("SELECT labProfile FROM users WHERE login='original'").get().labProfile).version,7)
+      db.prepare("UPDATE users SET role='student', key=? WHERE login='admin'").run(scryptSync(demoPassword,salt,32).toString('hex'))
+    }finally{db.close()}
+  })
+  await req('blocked','register',{login:'Admin',password},400)
+  await req('blocked','login',{login:'admin',password},400)
+  await req('demo','login',{login:'admin',password:demoPassword})
+  const {user}=await req('demo','state')
+  assert.equal(user.role,'student')
+  assert.equal(user.login,'admin')
+  for(const path of ['create','edit','import','weights'])await req('demo',path,{},403)
+})
+
+test('Ошибка переноса не удаляет исходные записи и не оставляет частичную таблицу',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    db.exec('CREATE TABLE state (id INTEGER PRIMARY KEY, body TEXT)')
+    const entry={login:'duplicate',role:'student',salt:'salt',key:'key'}
+    const body=JSON.stringify({users:[entry,entry]})
+    db.prepare('INSERT INTO state VALUES(1,?)').run(body)
+    assert.throws(()=>sqliteUsers(db),/UNIQUE/)
+    assert.equal(db.prepare('SELECT body FROM state').get().body,body)
+    assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='users'").get(),undefined)
+  }finally{db.close()}
 })
