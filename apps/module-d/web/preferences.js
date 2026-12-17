@@ -214,10 +214,10 @@ const preferences=(()=>{
    }
  }
  function forget(){
-   pop('Удалить с устройства?','<p>Будут удалены резюме, проекты, фотографии, чаты, вкладки, файлы и заметки этого профиля в браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read(),resume:Portfolio.readCV()},null,2))+'</pre><button id="erase">'+QubitIcons.leading('clear')+'Подтвердить удаление</button>')
+   pop('Удалить с устройства?','<p>Будут удалены резюме, проекты, фотографии, отклики, чаты, вкладки, файлы и заметки этого профиля в браузере.</p><pre>'+esc(JSON.stringify({settings:read(),memory,chats:QubitChat.list(),career:career.read(),resume:Portfolio.readCV()},null,2))+'</pre><button id="erase">'+QubitIcons.leading('clear')+'Подтвердить удаление</button>')
    $('#erase').onclick=async()=>{
      try{await studio.forget();await Portfolio.forget()}catch{return notice('Не удалось удалить материалы')}
-     career.clear()
+     career.forget()
      localStorage.removeItem(key());localStorage.removeItem(key()+'/undo')
      QubitChat.forget()
      switchChat()

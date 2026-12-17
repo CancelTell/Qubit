@@ -365,6 +365,20 @@ header .actions { grid-column:3 }
   .line .short-label {display:inline}
   .career article .line > button {padding-inline:9px; font-size:12px}
 }
+@container career-card (max-width:560px) {
+  .response-card .wide-label {display:none}
+  .response-card .short-label {display:inline}
+  .career .response-card .line > :is(button,a) {
+    flex:1 1 auto;
+    min-height:44px;
+    font-size:clamp(12px,3.3cqi,14px);
+    padding:8px 4px;
+  }
+}
+@container career-card (max-width:380px) {
+  .response-card .line:has([data-a^="copy:"]) > :is(button,a) {flex-direction:column; gap:4px}
+  .response-card .link-arrow {order:-1}
+}
 @container career-card (max-width:310px) {
   .example-links .wide-label {display:none}
   .example-links .short-label {display:inline}

@@ -18,7 +18,8 @@ const [line]=await once(server.stdout,'data')
 const base=String(line).trim().split(' ').at(-1)
 const browser=await chromium.launch({channel:'chrome'})
 try{
-  const page=await browser.newPage({reducedMotion:'reduce'})
+  const context=await browser.newContext({reducedMotion:'reduce'})
+  const page=await context.newPage()
   const errors=[]
   page.setDefaultTimeout(7500)
   page.on('pageerror',err=>errors.push(err.message))
@@ -108,8 +109,102 @@ try{
   assert.equal(await page.locator('#options .choice').count(),3)
   await click('responses')
   await page.getByRole('heading',{name:'Мои отклики'}).waitFor()
+  // Keep the vacancy list open while a neighbouring pane saves an internship.
+  await page.setViewportSize({width:1440,height:900})
+  await click('jobs')
+  await click('responses')
+  await click('windows')
+  await page.click('[data-pane-add=internships]')
+  const pane=page.frameLocator('.desk-pane iframe')
+  await pane.locator('[data-a="position:habr-123"]').click()
+  await pane.locator('[data-a="draft:habr-123"]').click()
+  await pane.locator('#draft [name=body]').fill('Мой отклик на стажировку')
+  await pane.locator('#draft button[type=submit]').click()
+  const cards=view=>view.locator('.career article')
+  await cards(pane).filter({hasText:'Мой отклик на стажировку'}).waitFor()
+  await cards(page).filter({hasText:'Мой отклик на стажировку'}).waitFor()
+
+  // A second browser tab must see the same items, including manual vacancies.
+  const second=await context.newPage()
+  second.setDefaultTimeout(7500)
+  second.on('pageerror',err=>errors.push(err.message))
+  await second.goto(base)
+  await second.click('[data-a=guest]')
+  await second.click('nav [data-a=jobs]')
+  await second.click('[data-a=responses]')
+  await cards(second).filter({hasText:'Мой отклик на стажировку'}).waitFor()
+  await second.click('nav [data-a=jobs]')
+  await second.click('[data-a=manual]')
+  for(const [name,value] of Object.entries({title:'Аналитик',org:'Центр',skill:'SQL',desc:'Проверить выгрузку',url:'https://example.org/job'})){
+    await second.fill('#manual [name='+name+']',value)
+  }
+  await second.click('#manual button[type=submit]')
+  await second.click('#position [data-a^="draft:"]')
+  await second.fill('#draft [name=body]','Мой отклик на вакансию')
+  await second.click('#draft button[type=submit]')
+  for(const view of [second,page,pane]){
+    await cards(view).filter({hasText:'Мой отклик на вакансию'}).waitFor()
+    assert.equal(await cards(view).count(),2)
+  }
+  for(const width of [320,390,540,1280]){
+    await second.setViewportSize({width,height:840})
+    assert.ok(await second.locator('.career article .line').evaluateAll(rows=>
+      rows.length===4&&rows.every(row=>row.scrollWidth<=row.clientWidth+1)),'Действия обоих откликов · '+width)
+  }
+  await second.click('[data-a="draft:habr-123"]')
+  await second.fill('#draft [name=body]','Старая версия')
+  await page.click('[data-a="sent:habr-123"]')
+  await page.click('#confirmSent button[type=submit]')
+  await pane.locator('[data-a="outcome:habr-123"]').click()
+  await pane.locator('#outcome button[type=submit]').click()
+  await second.click('#draft button[type=submit]')
+  await second.locator('dialog .err').filter({hasText:'другом окне'}).waitFor()
+  await second.click('dialog [data-a=close]')
+  await second.click('nav [data-a=internships]')
+  await second.click('[data-a=responses]')
+  for(const view of [page,pane,second]){
+    await cards(view).filter({hasText:'Приглашение'}).waitFor()
+    assert.deepEqual(await cards(view).allTextContents(),await cards(page).allTextContents())
+  }
+  // An old session may contain both a new draft and an obsolete copy of a shared one.
+  await second.evaluate(job=>{
+    const legacy={job,history:[],body:'Старая версия'}
+    const extra={...legacy,job:{...job,id:'old'},body:'Ранее сохранённое письмо'}
+    sessionStorage.setItem(career.scope(),JSON.stringify({manual:[],attempts:[],drafts:{[job.id]:legacy,old:extra}}))
+  },job)
+  await second.reload()
+  await second.click('[data-a=guest]')
+  await second.click('nav [data-a=portfolio]')
+  await second.click('[data-a=responses]')
+  for(const view of [page,pane,second]){
+    await cards(view).filter({hasText:'Ранее сохранённое письмо'}).waitFor()
+    assert.equal(await cards(view).count(),3)
+    assert.equal(await cards(view).filter({hasText:'Приглашение'}).count(),1)
+    assert.equal(await cards(view).filter({hasText:'Старая версия'}).count(),0)
+  }
+  await second.click('header [data-a=login]')
+  await second.click('[data-a=register]')
+  await second.fill('#register [name=login]','test.responses')
+  await second.fill('#register [name=password]','synthetic-password')
+  await second.click('#register .dark')
+  await second.click('nav [data-a=jobs]')
+  await second.click('[data-a=responses]')
+  await second.locator('.career').filter({hasText:'Черновиков пока нет'}).waitFor()
+  await second.click('[data-a=exit]')
+  await second.click('[data-a=guest]')
+  await second.click('nav [data-a=internships]')
+  await second.click('[data-a=responses]')
+  await cards(second).filter({hasText:'Ранее сохранённое письмо'}).waitFor()
+  await second.click('[data-a=settings]')
+  await second.click('[data-a=memory]')
+  await second.click('[data-a=forget]')
+  await second.click('#erase')
+  for(const view of [page,pane]){
+    await view.locator('.career').filter({hasText:'Черновиков пока нет'}).waitFor()
+  }
+  await second.close()
   assert.deepEqual(errors,[])
-  console.log('Стажировки · 8 ширин, фильтры, обновление, недоступность, своя запись и отклики проверены')
+  console.log('Стажировки · 8 ширин, фильтры, обновление, недоступность, своя запись, общий список откликов и перенос черновиков проверены')
 }finally{
   await browser.close()
   server.kill()

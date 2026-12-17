@@ -1,17 +1,48 @@
-// Projects persist per browser profile. Activity and draft snapshots stay in the tab.
+// Projects and responses are shared by the profile's windows. Practice stays in the tab.
 const career = (() => {
   const tabs = ['jobs', 'internships', 'portfolio', 'practice', 'responses']
   const key = () => 'qubit-career-v1/' + (S.demo?'training/':'') + (S.user?.login ? 'account/' + S.user.login : 'guest')
+  // One entry per position prevents writes in two windows from replacing each other's lists.
+  const responsePrefix=()=>key()+'/responses/'
+  const responseKeys=prefix=>Object.keys(localStorage).filter(k=>k.startsWith(prefix))
   function read(){
-    const data=JSON.parse(sessionStorage.getItem(key())||'{"manual":[],"drafts":{},"attempts":[]}')
+    const data=JSON.parse(sessionStorage.getItem(key())||'{"manual":[],"attempts":[]}')
+    const prefix=responsePrefix()
+    if(data.drafts){
+      // Leave the original intact if the browser runs out of space during migration.
+      try{
+        for(const [id,draft] of Object.entries(data.drafts)){
+          if(localStorage.getItem(prefix+id)===null)localStorage.setItem(prefix+id,JSON.stringify(draft))
+        }
+        const {drafts,...rest}=data
+        sessionStorage.setItem(key(),JSON.stringify(rest))
+      }catch{
+        notice('Не удалось перенести все отклики. Освободите место в браузере и обновите страницу.')
+      }
+    }
     const projects=localStorage.getItem(key()+'/works')
     if(!projects&&data.works?.length)save(data)
     data.works=projects?JSON.parse(projects):data.works||[]
+    data.drafts||={}
+    for(const k of responseKeys(prefix)){
+      const raw=localStorage.getItem(k)
+      if(raw)data.drafts[k.slice(prefix.length)]=JSON.parse(raw)
+    }
     return data
   }
-  function save({works,...data}){
+  function save({works,drafts,...data}){
+    const pending=JSON.parse(sessionStorage.getItem(key())||'{}').drafts
+    if(pending)data.drafts=pending
     localStorage.setItem(key()+'/works',JSON.stringify(works))
     sessionStorage.setItem(key(),JSON.stringify(data))
+  }
+  function clear(){
+    sessionStorage.removeItem(key())
+    search=format=''
+  }
+  function forget(){
+    clear()
+    for(const k of responseKeys(responsePrefix()))localStorage.removeItem(k)
   }
   const all = () => [...read().manual, ...S.jobs]
   const get = (id) => all().find((j) => j.id === id) || learning.jobs().find(j=>j.id===id)
@@ -314,15 +345,17 @@ const career = (() => {
           : '<small>Вы можете добавить пример в портфолио.</small>') +
         (j.example&&j.screening?'<div class="evidence"><b>Задание для отбора</b><p>'+esc(j.screening)+'</p></div>'+
           fieldText('exercise','Ваш ответ, по желанию',d?.exercise,false):'')+
-        (j.example?'<small>Учебный отклик. Письмо останется в этой вкладке, отправка недоступна.</small>':
-          '<small>Письмо сохранится у вас. Отправка на площадке выполняется вручную.</small>') +
+        (j.example?'<small>Учебный отклик сохранится в этом браузере без отправки.</small>':
+          '<small>Письмо сохранится в «Моих откликах» в этом браузере. Отправьте его на площадке самостоятельно.</small>') +
         send('Сохранить черновик') +
         '</form>',
     )
+    $('#draft').initialDraft=JSON.stringify(d)
   }
   const letter=d=>d.body+(d.exercise?'\n\n'+d.job.screening+'\n'+d.exercise:'')
   function responses() {
-    const list = Object.values(read().drafts)
+    const list = Object.values(read().drafts).sort((a,b)=>
+      (b.created||'').localeCompare(a.created||'')||a.job.id.localeCompare(b.job.id))
     wrap(
       'Мои отклики',
       btn('portfolio', 'Портфолио'),
@@ -330,10 +363,11 @@ const career = (() => {
         ? list
             .map((d) => {
               const j = d.job,
+                internship = j.section==='internships',
                 last = d.history.at(-1)
               return (
-                '<article class="box stack"><small>' +
-                esc(j.org) +
+                '<article class="box stack response-card"><small>' +
+                (internship?'Стажировка':'Вакансия') + ' · ' + esc(j.org) +
                 ', ' +
                 esc(j.skill) + (j.example?' · Учебный пример':'') +
                 '</small><h2>' +
@@ -352,14 +386,14 @@ const career = (() => {
                     '</pre></details>'
                   : '') +
                 '<div class="line">' +
-                btn('copy:' + j.id, j.example?'Копировать':'Скопировать текст') +
+                btn('copy:' + j.id, j.example?'Копировать':'Скопировать текст','','copy','Копировать') +
                 btn('download:' + j.id, 'Скачать') +
                 (j.url
-                  ? externalLink(j.url,'Перейти к вакансии','Вакансия')
+                  ? externalLink(j.url,internship?'Перейти к стажировке':'Перейти к вакансии','Открыть')
                   : j.example ? btn('position:'+j.id,'К условиям') : '<small>У этой записи нет ссылки на площадку</small>') +
                 '</div>' +
                 (j.example
-                  ? '<strong>Учебный черновик без отправки</strong><div class="line">'+btn('draft:'+j.id,'Изменить черновик','','draw')+btn('train:'+j.id,'К практике','dark')+'</div>'
+                  ? '<strong>Учебный черновик без отправки</strong><div class="line">'+btn('draft:'+j.id,'Изменить черновик','','draw','Изменить')+btn('train:'+j.id,'К практике','dark')+'</div>'
                   : d.sent
                   ? '<strong>Отправка подтверждена студентом, ' +
                     fmt(d.sent) +
@@ -370,21 +404,28 @@ const career = (() => {
                           .join('')
                       : '<p>Исход неизвестен</p>') +
                     '<div class="line">' +
-                    btn('outcome:' + j.id, 'Добавить событие') +
-                    btn('train:' + j.id, 'Перейти к практике') +
+                    btn('outcome:' + j.id, 'Добавить событие', '', 'plus', 'Событие') +
+                    btn('train:' + j.id, 'Перейти к практике', '', 'practice', 'К практике') +
                     '</div>'
                   : '<strong>Отправка не подтверждена</strong><div class="line">' +
-                    btn('draft:' + j.id, 'Изменить черновик', '', 'draw') +
-                    btn('sent:' + j.id, 'Подтвердить отправку', 'dark') +
+                    btn('draft:' + j.id, 'Изменить черновик', '', 'draw', 'Изменить') +
+                    btn('sent:' + j.id, 'Подтвердить отправку', 'dark', 'check', 'Подтвердить') +
                     '</div>') +
                 '</article>'
               )
             })
             .join('')
         : '<p>Черновиков пока нет. Откройте вакансию или стажировку и выберите «Собрать отклик».</p>' +
-            btn('internships', 'К стажировкам'),
+            '<div class="line">'+btn('jobs','К вакансиям')+btn('internships','К стажировкам')+'</div>',
     )
   }
+  window.addEventListener('storage',event=>{
+    if(!S||tab!=='responses'||!$('#body .career')||event.storageArea!==localStorage)return
+    if(event.key!==null&&!event.key.startsWith(responsePrefix()))return
+    // Refresh only the list. An editor in the dialog may still have unsaved text.
+    responses()
+    QubitMotion.appear($('#body .career'),3)
+  })
   const path = QubitPath.create({key,read,save,wrap,fieldText,send})
   const practice = path.render
   function render(tab) {
@@ -563,6 +604,8 @@ const career = (() => {
       } else {
         next = 'responses'
         if (id === 'draft') {
+          if(d?.sent||e.target.initialDraft!==JSON.stringify(d))
+            return error(Error('Отклик изменился в другом окне. Скопируйте свой текст и откройте отклик заново.'))
           const j = get(b.job) || d?.job
           data.drafts[b.job] = {
             job: j,requirement:j.skill,created:d?.created||new Date().toISOString(),training:!j.url||!!S.demo,
@@ -571,11 +614,13 @@ const career = (() => {
             history: [],
           }
         } else if (!d || d.job.example) return
-        else if (id === 'confirmSent') d.sent = b.date
+        else if (id === 'confirmSent') d.sent ||= b.date
         else if (d.sent) d.history.push({ what: b.what, date: b.date })
       }
       try {
-        save(data)
+        if(id==='draft'||id==='confirmSent'||id==='outcome'){
+          localStorage.setItem(responsePrefix()+b.job,JSON.stringify(data.drafts[b.job]))
+        }else save(data)
         if (id === 'manual') {
           positions(tab)
           openPosition(data.manual[0])
@@ -583,10 +628,10 @@ const career = (() => {
         }
         await QubitMotion.swap(() => show(next))
       } catch {
-        error(Error('Не удалось сохранить данные вкладки. Проверьте доступность хранилища.'))
+        error(Error('Не удалось сохранить данные. Проверьте свободное место в браузере.'))
       }
     },
     true,
   )
-  return { tabs, render, all, get, row, workForm, read, path,scope:key,clear(){sessionStorage.removeItem(key()); search=format=''} }
+  return { tabs, render, all, get, row, workForm, read, path,scope:key,clear,forget }
 })()
