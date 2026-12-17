@@ -34,14 +34,43 @@ try{
   await page.mouse.click(width-20,350)
   await page.waitForSelector('dialog',{state:'hidden'})
   await click('[data-sidebar]')
+  const drag=async(from,to)=>{
+    if(width>760)return from.dragTo(to)
+    await page.evaluate(()=>Promise.allSettled(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished)))
+    const touch=await page.context().newCDPSession(page)
+    const center=async el=>{
+      const r=await el.boundingBox()
+      return {x:r.x+r.width/2,y:r.y+r.height/2}
+    }
+    const start=await center(from),end=await center(to)
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]})
+    for(const t of [.2,.5,1])await touch.send('Input.dispatchTouchEvent',{type:'touchMove',
+      touchPoints:[{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t}]})
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    await touch.detach()
+  }
   if(width===390){
     await click('.side-nav [data-tab-choice=portfolio]')
     await see('.pf-home')
     await click('[data-sidebar]')
     await click('.side-nav [data-pane-add=home]')
-  }else await click('.side-nav [data-pane-add=portfolio]')
+  }else{
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('dialog',{state:'hidden'})
+    await drag(page.locator('header nav [data-a=portfolio]'),page.locator('.hero'))
+  }
   await see('.desk-pane[data-section=portfolio] .pf-home')
   await see('.desk-chat')
+  const move=async()=>{
+    const bar=page.locator('.desk-pane[data-section=portfolio] .desk-bar strong')
+    const dest=page.locator('.desk-chat .desk-bar strong')
+    const pos=async()=>{const r=await bar.boundingBox();return width>760?r.x:r.y}
+    const before=await pos()
+    await drag(bar,dest)
+    await page.waitForFunction(()=>document.querySelector('.desk-chat').style.gridArea.startsWith('slot0'))
+    assert.ok(await pos()>before)
+  }
+  await move()
   await ask('Открой редактор резюме')
   await see('.cv-editor')
   await ask('Вернись назад')
@@ -56,7 +85,7 @@ try{
   await ask('Открой фильтры')
   await see('#filter details[open]')
   if(width>760){
-    await ask('Открой вакансии в новом окне')
+    await drag(page.locator('header nav [data-a=jobs]'),page.locator('.desk-pane[data-section=events]'))
     const child=page.frameLocator('.desk-pane iframe')
     await child.locator('#options .choice').first().waitFor()
     await ask('Открой первую вакансию')
@@ -67,7 +96,7 @@ try{
     await child.locator('dialog[open]').waitFor()
     await ask('Назад')
     await child.locator('dialog').waitFor({state:'hidden'})
-    await ask('Переключись на предыдущее окно')
+    await ask('Переключись на следующее окно')
     await see('.desk-pane.is-current[data-section=events]')
     await ask('Открой резюме рядом')
     await page.frameLocator('[data-section=portfolio] iframe').locator('.cv-editor').waitFor()

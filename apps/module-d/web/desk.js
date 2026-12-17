@@ -13,8 +13,8 @@ const Desk = (() => {
     assets('link')+'<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog><div id="toast" role="status"></div>'+assets('script')+'</html>'
   let board, primary, chat, current, expanded, guide, firstRequest=true, fresh=false
   const extras=[]
-  const sectionsOpen=()=>[primary,...extras].filter(Boolean)
-  const windows=()=>[...sectionsOpen(),chat].filter(Boolean)
+  const windows=()=>[primary,...extras,chat].filter(Boolean).sort((a,b)=>(a.slotOrder??Infinity)-(b.slotOrder??Infinity))
+  const sectionsOpen=()=>windows().filter(p=>p!==chat)
   const inPane=key=>sectionsOpen().some(p=>p.dataset.section===key)
   const pinned=()=>!!chat
   const active=()=>!!board
@@ -128,7 +128,7 @@ const Desk = (() => {
       QubitMotion.appear(node)
   }
   // Keep the original buttons in their personalised order, including pinned documents.
-  const shortcuts='header nav [data-a],header .actions [data-a=portfolio],header .actions [data-a=work]'
+  const shortcuts='header nav [data-a],header .actions [data-a=work]'
   let changingTabs=false
   function moveTabs(update){
     if(changingTabs)return update()
@@ -229,13 +229,14 @@ const Desk = (() => {
       keys.map(key=>row(key,'focus',key===(current?.dataset.section||tab)?'check':'next')).join('')+
       (canAdd?'<small>Открыть рядом</small>'+choices.map(key=>row(key,'add','plus')).join(''):
         '<p>Чтобы добавить ещё одно окно, закрой одно из открытых.</p>')+
-      '</div><p>Потяни разделитель, чтобы изменить размер окон. Чтобы позвать Кубита, перетащи его из верхнего угла на страницу.</p>')
+      '</div><p>Перетащи вкладку в рабочую область, чтобы открыть окно. Перетащи заголовок на другое окно, чтобы поменять их местами. Потяни разделитель, чтобы изменить размер окон. Чтобы позвать Кубита, перетащи его из верхнего угла на страницу.</p>')
   }
   function pane(key){
     const panel=document.createElement('section')
     panel.className='desk-pane'+(key==='home'?' desk-chat':'')
     panel.innerHTML='<div class="desk-bar"><strong></strong><button class="bare" data-pane-expand aria-label="Развернуть">'+
       svg('expand',17)+'</button><button class="bare" data-pane-close aria-label="Закрыть окно">'+svg('close',18)+'</button></div>'
+    panel.querySelector('.desk-bar strong').title='Перетащите на другое окно, чтобы поменять их местами'
     panel.addEventListener('pointerdown',()=>focus(panel),true)
     panel.addEventListener('focusin',()=>focus(panel))
     board.append(panel)
@@ -423,6 +424,84 @@ const Desk = (() => {
         {opacity:1,transform:'none',borderRadius:'23px'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})
     }
   }
+  // Keep the frame nodes attached. Only their grid slots change.
+  function exchange(a,b){
+    const order=windows()
+    const i=order.indexOf(a), j=order.indexOf(b)
+    if(i<0||j<0||i===j)return
+    order[i]=b
+    order[j]=a
+    order.forEach((p,index)=>p.slotOrder=index)
+    arrange()
+  }
+  function dropTab(key,target){
+    if(key.startsWith('open:')){
+      const button=[...document.querySelectorAll('header nav [data-studio]')].find(b=>b.dataset.studio===key)
+      if(!button)return
+      if(!chat&&tab!=='home')add('home')
+      if(!chat&&tab!=='home')return
+      prepareChat()
+      button.click()
+      return
+    }
+    if(!Object.hasOwn(sections,key))return
+    if(!board&&key===tab)return notice('Этот раздел уже открыт.')
+    const before=windows()
+    add(key)
+    const added=windows().find(p=>p.dataset.section===key&&!before.includes(p))
+    if(added&&target)exchange(added,target)
+  }
+  function dragging(e){
+    if(child||!e.isPrimary||e.button!==0)return
+    const handle=e.target.closest('header nav button,.side-row [data-tab-choice],.desk-bar')
+    if(!handle||handle.matches('.desk-bar')&&e.target.closest('button'))return
+    const source=handle.closest('.desk-pane')
+    if(source&&expanded)return
+    const key=handle.dataset.tabChoice||handle.dataset.a||handle.dataset.studio
+    const root=document.documentElement
+    let ghost,target
+    const move=ev=>{
+      if(ev.pointerId!==e.pointerId)return
+      const x=ev.clientX,y=ev.clientY
+      if(!ghost){
+        if(ev.type!=='pointermove'||Math.hypot(x-e.clientX,y-e.clientY)<9)return
+        root.setPointerCapture(e.pointerId)
+        if(handle.closest('.side-nav'))modal.close()
+        root.classList.add('desk-moving')
+        ghost=document.createElement('div')
+        ghost.className='desk-floating'
+        ghost.setAttribute('aria-hidden','true')
+        ghost.append(handle.querySelector('svg').cloneNode(true),handle.querySelector('span').cloneNode(true))
+        document.body.append(ghost)
+      }
+      ghost.style.left=clamp(x,68,innerWidth-68)+'px'
+      ghost.style.top=Math.max(60,y)+'px'
+      target?.classList.remove('desk-drop')
+      const hit=document.elementFromPoint(x,y)
+      target=hit?.closest('.desk-pane')
+      if(!source&&!board&&hit?.closest('#app')&&!hit.closest('header'))target=$('#body:has(main)')||$('.hero')
+      if(target!==source)target?.classList.add('desk-drop')
+    }
+    const finish=ev=>{
+      if(ev.pointerId!==undefined&&ev.pointerId!==e.pointerId)return
+      if(ev.type==='keydown'&&ev.key!=='Escape')return
+      events.abort()
+      if(!ghost)return
+      if(ev.type==='pointerup')move(ev)
+      root.classList.remove('desk-moving')
+      ghost.remove()
+      target?.classList.remove('desk-drop')
+      if(root.hasPointerCapture(e.pointerId))root.releasePointerCapture(e.pointerId)
+      if(ev.type!=='pointerup'||!target||source===target)return
+      QubitMotion.swap(()=>source?exchange(source,target):dropTab(key,target))
+    }
+    const events=new AbortController()
+    const opts={capture:true,signal:events.signal}
+    window.addEventListener('pointermove',move,opts)
+    window.addEventListener('blur',finish,{signal:events.signal})
+    for(const name of ['pointerup','pointercancel','keydown'])window.addEventListener(name,finish,opts)
+  }
+  document.addEventListener('pointerdown',dragging,true)
   function separator(axis){
     const grip=document.createElement('div')
     grip.className='desk-grip desk-'+axis
@@ -475,12 +554,13 @@ const Desk = (() => {
     const items=windows()
     const mobile=phone.matches
     const pair=items.length===2?items:[current,chat||sectionsOpen().find(p=>p!==current)]
-    const visible=expanded?[expanded]:mobile?pair:items
+    const visible=expanded?[expanded]:mobile?items.filter(p=>pair.includes(p)):items
     board.dataset.count=visible.length
     for(const p of items){
       const i=visible.indexOf(p)
       p.hidden=i===-1
       p.style.gridArea='slot'+i
+      p.toggleAttribute('data-first',i===0)
       const expand=p.querySelector('[data-pane-expand]')
       const full=expanded===p
       if(expand.getAttribute('aria-pressed')!==String(full)){

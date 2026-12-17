@@ -1,5 +1,5 @@
 // Кэшируется только перечисленная оболочка. API никогда не попадает в Cache Storage.
-const version='qubit-ui-v48-'+self.registration.scope
+const version='qubit-ui-v49-'+self.registration.scope
 const shell=['/','/index.html','/ui.css','/motion.css','/layout.css','/studio.css','/routes.js','/studio.js','/desk.css','/desk.js','/documents.js','/voice.js','/inputs.js','/paper.js','/pdf-view.js','/pdf-worker.js','/motion.js','/fonts.css','/entry.js','/app.js','/icons.js','/assistant.js','/search.js','/path.js','/learning.js','/career.js','/portfolio.css','/portfolio.js','/resume.js','/pdf-create.js','/cv-sans.ttf','/cv-sans-bold.ttf','/cv-serif.ttf','/cv-serif-bold.ttf','/settings.js','/preferences.js','/picker.js','/qubit.js','/connection.js',
  ...['happy','focused','thinking','unsure','listening','surprised'].flatMap(k=>['/'+k+'.png','/'+k+'.webp'])].map(path=>new URL(path.slice(1),self.registration.scope).href)
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())))

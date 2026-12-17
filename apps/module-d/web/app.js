@@ -267,7 +267,7 @@ function mountShell() {
     '<button type="button" class="gear" data-a="settings" title="Настройки" aria-label="Настройки">'+
     QubitIcons.svg('settings')+'</button>' +
     (S.user
-      ? (S.user.role==='student' ? btn('portfolio','Мои работы') : btn('work', roles[S.user.role])) + btn('exit', 'Выйти', 'bare')
+      ? (S.user.role==='student' ? '' : btn('work', roles[S.user.role])) + btn('exit', 'Выйти', 'bare')
       : S.cached ? '' : btn('login', 'Войти')) +
     '</div></header><div id="body"></div>'
   home()

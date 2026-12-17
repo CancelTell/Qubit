@@ -69,6 +69,7 @@ try{
  await page.waitForSelector('#ask textarea[placeholder="Спросить Кубит"]')
  assert.equal(await page.locator('[data-a=work],#consentAI').count(),0)
  await checkToolbar()
+ assert.equal(await page.locator('header [data-a=portfolio]').count(),1)
  const body=await page.locator('body').innerText()
  assert.doesNotMatch(body,/\bSol\b|администратор|Codex CLI|поиск по каталогу/i)
  await page.fill('#ask textarea','Стажировка SQL')

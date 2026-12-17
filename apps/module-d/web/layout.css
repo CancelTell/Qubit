@@ -75,10 +75,6 @@ header .actions .gear svg {
   height:var(--glyph-size);
 }
 header .actions .bare { padding-inline:5px }
-/* The account shortcut duplicates the portfolio tab. Keep it when the tab is hidden. */
-@media (min-width:761px) {
-  header:has(nav [data-a=portfolio]:not([hidden])) .actions [data-a=portfolio] {display:none}
-}
 /* Only the icon has a selection surface. Its footprint never changes on selection. */
 header nav button.side-only {display:none!important}
 header nav button:not(.logo), header nav button:not(.logo):hover {
