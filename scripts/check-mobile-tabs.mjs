@@ -32,7 +32,7 @@ try {
       }
       const frame = () => [
         ...box(header), ...box(nav), ...box(header.querySelector('.actions')),
-        ...Array.from(nav.querySelectorAll('button:not(.side-only)'), b => b.offsetLeft), scrollX, scrollY,
+        ...Array.from(nav.querySelectorAll('button:not([hidden])'), b => b.offsetLeft), scrollX, scrollY,
       ]
       const start = frame()
       window.shifts = []
@@ -43,14 +43,40 @@ try {
       }
       sample()
     })
-    for (const key of ['jobs','portfolio','internships','events','practice','companies','jobs']) {
+    const dock = page.locator('header nav')
+    assert.equal(await dock.locator('button:visible').count(),7)
+    const inView = () => page.waitForFunction(()=>{
+      const nav = document.querySelector('header nav')
+      const box = nav.getBoundingClientRect()
+      const tab = nav.querySelector('[aria-current=page]')?.getBoundingClientRect()
+      return tab && tab.left>=box.left-1 && tab.right<=box.right+1
+    })
+    if (width<500) {
+      assert.ok(await dock.evaluate(el=>el.scrollWidth>el.clientWidth))
+      await dock.evaluate(el=>el.addEventListener('scrollend',()=>window.swiped=true,{once:true}))
+      const touch=await page.context().newCDPSession(page)
+      const box=await dock.boundingBox()
+      const point = x => [{x:box.x+x*box.width,y:box.y+box.height/2}]
+      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:point(.83)})
+      for (let i=1;i<=8;i++)
+        await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:point(.83-.08*i)})
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await touch.detach()
+      await page.waitForFunction(()=>window.swiped && document.querySelector('header nav').scrollLeft>80)
+      assert.equal(await page.locator('.desk,.desk-floating,header nav [aria-current]').count(),0)
+      assert.ok(await page.locator('.hero').isVisible())
+      assert.deepEqual(await page.evaluate(()=>shifts),[])
+      // Navigation from the side menu should reveal the destination inside the dock.
+      await page.tap('header [data-sidebar]')
+      await page.tap('dialog [data-tab-choice=jobs]')
+      await activeTab(page,'jobs')
+      await inView()
+    }
+    for (const key of ['jobs','portfolio','internships','responses','events','practice','companies','jobs']) {
       const button = page.locator('header nav [data-a="'+key+'"]')
-      if (await button.isVisible()) await button.tap()
-      else {
-        await page.tap('header [data-sidebar]')
-        await page.tap('dialog [data-tab-choice="'+key+'"]')
-      }
+      await button.tap()
       await activeTab(page,key)
+      await inView()
       await page.waitForSelector('html:not(:active-view-transition)')
       assert.deepEqual(await page.evaluate(() => shifts),[],width+' '+key)
       assert.equal(await page.locator('#body').evaluate(el=>el.scrollTop),0)
@@ -72,12 +98,12 @@ try {
       await page.locator('[data-a=guest]').tap()
       await page.locator('header nav [data-a=jobs]').tap()
       await page.waitForSelector('html:not(:active-view-transition) nav [data-a=jobs].dark')
-      const dock = page.locator('header nav')
+      assert.equal(await dock.locator('button:visible').count(),8)
       for (const key of ['practice','open:one','companies']) {
         await chooseTab(page,key)
         await activeTab(page,key)
         await page.waitForSelector('html:not(:active-view-transition)')
-        assert.ok(await dock.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Все вкладки доступны без прокрутки')
+        await inView()
       }
       const section = page.locator('#body')
       await section.evaluate(el=>el.scrollTop=500)
@@ -90,7 +116,7 @@ try {
       assert.equal(await section.evaluate(el=>el.scrollTop),500)
     }
     assert.deepEqual(errors,[])
-    console.log(width,'PASS · неподвижные панели и отдельная прокрутка разделов')
+    console.log(width,'PASS · свайп по вкладкам, неподвижные панели и отдельная прокрутка разделов')
     await page.close()
   }
 } finally {

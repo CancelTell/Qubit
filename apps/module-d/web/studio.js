@@ -81,6 +81,7 @@ const studio = (() => {
   function nav() {
     const row = document.querySelector('header nav')
     if (!row || !state) return
+    row.addEventListener('wheel', wheelTabs, {passive:false})
     row.querySelectorAll('[data-studio]').forEach(x => x.remove())
     const pinned = state.tabs.filter((t) => t.pinned)
     const free = state.tabs
@@ -107,20 +108,27 @@ const studio = (() => {
           : pinned.length + t.position
       row.insertBefore(b, row.children[index] || null)
     }
-    fitTabs()
+    if (active) fitTabs()
   }
-  // The last quick slot follows the current destination without reordering saved tabs.
+  // Reveal the destination without scrolling the page or changing the saved order.
   function fitTabs() {
     const row = $('header nav')
-    if (!row) return
-    const buttons = tabButtons(row)
-    const shown = buttons.filter(b => !b.hidden)
-    const quick = shown.slice(0, innerWidth >= 1200 ? 5 : 4)
-    const current = shown.find(b => b.hasAttribute('aria-current'))
-    if (current && !quick.includes(current)) quick[quick.length - 1] = current
-    for (const b of buttons) b.classList.toggle('side-only', !quick.includes(b))
+    const tab = row?.querySelector('button[aria-current]:not([hidden])')
+    if (!tab || row.scrollWidth <= row.clientWidth) return
+    const view = row.getBoundingClientRect()
+    const item = tab.getBoundingClientRect()
+    const delta = Math.min(0, item.left - view.left - 8) || Math.max(0, item.right - view.right + 8)
+    row.scrollTo({left:row.scrollLeft + delta, behavior:QubitMotion.enabled() ? 'smooth' : 'instant'})
   }
   window.addEventListener('resize', fitTabs)
+  // Mouse wheels can reach additional documents on desktop. Keep native trackpad gestures.
+  function wheelTabs(event) {
+    const row = event.currentTarget
+    if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY || row.scrollWidth <= row.clientWidth) return
+    event.preventDefault()
+    const step = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? row.clientWidth : 1
+    row.scrollLeft += event.deltaY * step
+  }
   function sidebar() {
     const tabs = tabButtons($('header nav')).filter(b => !b.hidden)
     const group = (title, items) => !items.length ? '' :

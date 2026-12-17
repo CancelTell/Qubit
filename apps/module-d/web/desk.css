@@ -311,7 +311,9 @@ html.desk-child,html.desk-child body {background:var(--surface)}
 }
 
 header nav button,.desk-bar:not(:has(button:hover)) {cursor:grab}
-header nav button,.desk-bar {touch-action:none;user-select:none;-webkit-touch-callout:none}
+header nav button,.desk-bar {user-select:none;-webkit-touch-callout:none}
+header nav button {touch-action:pan-x pinch-zoom}
+.desk-bar {touch-action:none}
 .side-row [data-tab-choice] {touch-action:pan-y;user-select:none}
 .desk-bar strong {flex:1}
 .desk-floating {

@@ -335,7 +335,8 @@ try {
       const tabs=Array.from(nav.children,el=>el.getBoundingClientRect()).filter(box=>box.width)
       const menu=nav.parentElement.querySelector('[data-sidebar]').getBoundingClientRect()
       return menu.width>=36 && menu.left>=0 && menu.right<=innerWidth &&
-        tabs.length===(innerWidth>=1200?5:4) && tabs.every(box=>box.left>=0 && box.right<=innerWidth &&
+        tabs.length===7 && (innerWidth<=760 || nav.scrollWidth<=nav.clientWidth+1) &&
+        tabs.every(box=>
         box.top===tabs[0].top && box.width>=40 && box.height>=40) &&
         (innerWidth<=760 ? getComputedStyle(nav).position==='fixed' : tabs[0].bottom<=nav.parentElement.offsetHeight) &&
         document.documentElement.scrollWidth<=innerWidth

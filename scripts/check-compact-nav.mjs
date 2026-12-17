@@ -13,7 +13,7 @@ const base = live ? 'https://dimamoora.ru/q/' : String((await once(server.stdout
 const browser = await chromium.launch({channel:'chrome', ignoreDefaultArgs:['--hide-scrollbars']})
 
 try {
-  for (const width of [1440, 390, 320, 1024, 1920]) {
+  for (const width of [1440, 390, 320, 761, 1024, 1200, 1920]) {
     const page = await browser.newPage({viewport:{width,height:width<500?734:920},isMobile:width<500,hasTouch:true,reducedMotion:'reduce'})
     page.setDefaultTimeout(11000)
     const errors = []
@@ -27,7 +27,10 @@ try {
     await one()
     assert.equal(await page.getByText('Что получит OpenAI?',{exact:true}).count(),0)
     const nav = page.locator('header nav')
-    assert.equal(await nav.locator('button:visible').count(),width>=1200?5:4)
+    const sections = ['jobs','internships','responses','portfolio','practice','events','companies']
+    const order = () => nav.locator('button:visible').evaluateAll(tabs=>tabs.map(tab=>tab.dataset.a))
+    assert.deepEqual(await order(),sections)
+    if (width>760) assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Семь вкладок в одной строке · '+width)
     assert.ok(await page.locator('header [data-sidebar]').isVisible())
     if (width>=1200) assert.ok(await page.locator('.hero h1').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<=72))
     await page.locator('.companion').click()
@@ -38,17 +41,20 @@ try {
     await page.press('#renameChat input','Enter')
     await page.waitForSelector('.chat-row')
     await page.click('dialog .dialog-close')
-    for (const key of ['jobs','practice','events','companies','responses','portfolio']) {
+    for (const key of sections) {
       await chooseTab(page,key)
       await activeTab(page,key)
       await one()
       const valid = await nav.evaluate(el=>{
-        const current = el.querySelector('button[aria-current=page]:not(.side-only) svg')
+        const current = el.querySelector('button[aria-current=page] svg')
+        const view = el.getBoundingClientRect()
+        const tab = current.parentElement.getBoundingClientRect()
         const {height,width} = current.getBoundingClientRect()
-        return width===height && width>=30 && el.scrollWidth<=el.clientWidth+1 &&
+        return width===height && width>=30 && tab.left>=view.left-1 && tab.right<=view.right+1 &&
           getComputedStyle(current.parentElement).color===getComputedStyle(el).color &&
           document.documentElement.scrollWidth<=innerWidth
       })
+      assert.deepEqual(await order(),sections)
       assert.ok(valid,'Выделение и размер панели · '+width+' '+key)
       if(key==='events')await page.click('[data-a=theme]')
     }
@@ -92,6 +98,33 @@ try {
     await page.locator('.desk-chat [data-pane-close]').click()
     await page.waitForSelector('.desk',{state:'detached'})
     await one()
+    if (width===1024 || width===1440) {
+      // Extra documents still belong to the same strip. They must not move the account controls.
+      const withNotes = async count => {
+        await page.evaluate(n=>localStorage.setItem('qubit-studio/[null,false]', JSON.stringify({
+          tabs:Array.from({length:n},(_,i)=>({id:String(i),kind:'note',title:'Заметка '+(i+1),books:[]})),split:40,
+        })),count)
+        await page.reload()
+        await page.click('[data-a=guest]')
+        await page.waitForSelector('header nav [data-studio]')
+        await page.evaluate(()=>document.fonts.ready)
+        assert.equal(await nav.locator('button:visible').count(),7+count)
+      }
+      await withNotes(1)
+      assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Семь разделов и заметка · '+width)
+      await withNotes(12)
+      const actions = page.locator('header .actions')
+      const before = await actions.boundingBox()
+      await nav.hover()
+      await page.mouse.wheel(0,320)
+      await page.waitForFunction(()=>document.querySelector('header nav').scrollLeft>0)
+      assert.deepEqual(await actions.boundingBox(),before)
+      await page.click('header [data-sidebar]')
+      await page.click('dialog [data-tab-choice="open:11"]')
+      await activeTab(page,'open:11')
+      assert.ok(await nav.evaluate(el=>el.scrollLeft+el.clientWidth>=el.scrollWidth-1))
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    }
     assert.deepEqual(errors,[])
     console.log(width,'PASS · один Кубит, новый чат, история, группы, квадратное выделение и два окна')
     await page.close()

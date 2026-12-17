@@ -499,6 +499,11 @@ const Desk = (() => {
       const x=ev.clientX,y=ev.clientY
       if(!ghost){
         if(ev.type!=='pointermove'||Math.hypot(x-e.clientX,y-e.clientY)<9)return
+        // A sideways swipe scrolls the tab strip. Pulling out of it still opens a pane.
+        if(e.pointerType!=='mouse'&&handle.closest('nav')&&Math.abs(x-e.clientX)>=Math.abs(y-e.clientY)){
+          events.abort()
+          return
+        }
         root.setPointerCapture(e.pointerId)
         if(handle.closest('.side-nav'))modal.close()
         root.classList.add('desk-moving')
