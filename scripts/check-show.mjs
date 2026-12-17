@@ -26,6 +26,10 @@ async function verify(width,height,motion){
  assert.equal(await p.locator('section').count(),15)
  assert.equal(await p.locator('section[aria-hidden=false]').count(),1)
  assert.equal(await p.locator('section[aria-hidden=false] .title').textContent(),'Кубит')
+ const cast=await p.locator('section .mascot').evaluateAll(nodes=>nodes.map(el=>el.dataset.mood))
+ assert.equal(cast.length,15,'One Qubit per scene')
+ assert.equal(new Set(cast).size,6,'Six original expressions')
+ assert.deepEqual(cast.slice(7,9),['unsure','happy'],'Puzzle and solution')
  await p.mouse.wheel(0,1000)
  const current=()=>p.locator('section[aria-hidden=false]').getAttribute('aria-label')
  const still=(name)=>p.screenshot({path:dir+'/'+width+'-'+name+'.png'})
@@ -37,6 +41,17 @@ async function verify(width,height,motion){
    await p.waitForTimeout(300)
   }
   assert.equal(await current(),i+' из 15')
+  const actor=p.locator('section[aria-hidden=false] .mascot')
+  assert.equal(await actor.count(),1)
+  await actor.locator('img').evaluate(image=>image.decode())
+  const pose=await actor.evaluate(node=>({
+   moving:node.getAnimations({subtree:true}).length>0,
+   animated:node.querySelector('img').src.startsWith('data:image/webp;'),
+   width:node.offsetWidth
+  }))
+  assert.equal(pose.moving,motion,'Movement on '+i)
+  assert.equal(pose.animated,motion,'Expression on '+i)
+  assert.ok(pose.width>=82,'Mascot too small on '+i)
   const active=await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)
   if(motion)assert.ok(active>0,'Missing motion on '+i)
   if(proof&&motion){
@@ -52,7 +67,7 @@ async function verify(width,height,motion){
     const section=document.querySelector('section[aria-hidden=false]')
     const b=section.getBoundingClientRect()
     const out=[]
-    for(const n of section.querySelectorAll('.line>span,.shot,table')){
+    for(const n of section.querySelectorAll('.line>span,.shot,table,.mascot')){
      const r=n.getBoundingClientRect()
      if(!r.width)continue
      if(r.top<b.top-2||r.left<b.left-2||r.bottom>b.bottom+2||r.right>b.right+2)out.push(n.tagName+' cut')
