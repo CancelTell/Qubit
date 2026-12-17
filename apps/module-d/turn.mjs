@@ -20,6 +20,54 @@ setInterval(()=>{
 },60000).unref()
 export const diagnostic=()=>ai.status
 
+// The web process owns the single admission queue for every assistant screen.
+// Position 0 is running. Positive positions count only the waiting requests.
+const waiting=[]
+let busy=false
+function notify(job,n){
+  if(job.last===n)return
+  job.last=n
+  if(!job.signal.aborted)job.onPosition?.(n)
+}
+function updatePositions(){waiting.forEach((job,i)=>notify(job,i+1))}
+function release(){
+  const job=waiting.shift()
+  if(!job){busy=false;return}
+  job.signal.removeEventListener('abort',job.cancel)
+  notify(job,0)
+  job.resolve()
+  updatePositions()
+}
+function enter(signal,priority,onPosition){
+  signal.throwIfAborted()
+  const job={signal,priority,onPosition}
+  if(!busy){
+    notify(job,0)
+    busy=true
+    return null
+  }
+  // Leave one slot available for the reserved account even at capacity.
+  if(waiting.length>=(priority?16:15))reject(429)
+  return new Promise((resolve,fail)=>{
+    job.resolve=resolve
+    job.cancel=()=>{
+      const i=waiting.indexOf(job)
+      if(i<0)return
+      waiting.splice(i,1)
+      updatePositions()
+      fail(signal.reason)
+    }
+    signal.addEventListener('abort',job.cancel,{once:true})
+    const firstOrdinary=priority?waiting.findIndex(entry=>!entry.priority):-1
+    waiting.splice(firstOrdinary<0?waiting.length:firstOrdinary,0,job)
+    updatePositions()
+  })
+}
+export function revokeTurns(sid){
+  if(!sid)return
+  for(const [key,ctrl] of active)if(key.startsWith(sid+'/'))ctrl.abort()
+}
+
 const reactions=new Set(['focused','unsure','surprised','happy'])
 function parseReply(raw,fallback='focused',withCards=false){
   const body=raw.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i,'$1')
@@ -44,7 +92,7 @@ function facts(cards,state){
 }
 
 // A browser session owns cancellation and rate accounting, never the Codex credentials.
-export async function assistant(path,b,sid,publicState,provider=ai,clientSignal){
+export async function assistant(path,b,sid,publicState,provider=ai,clientSignal,{priority=false,onPosition}={}){
   if(!sid)reject(403)
   if(!id(b?.requestId))reject()
   const key=sid+'/'+b.requestId
@@ -64,14 +112,22 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
   const recent=b.recent??[]
   if(!Array.isArray(recent)||recent.length>3||recent.some(p=>
     typeof p?.question!=='string'||typeof p.answer!=='string'||p.question.length>300||p.answer.length>350||Object.keys(p).length!==2))reject()
-  if(!consume('chat/'+sid,Number(env.TURN_LIMIT||40)))reject(429)
   if(seen.has(key))reject(409)
-  if(!consume('assistant',Number(env.AI_USER_LIMIT||6)))reject(429)
-  seen.set(key,{until:Date.now()+1800000})
+  if([...active.keys()].filter(k=>k.startsWith(sid+'/')).length>=2)reject(429)
+  if(!consume('chat/'+sid,Number(env.TURN_LIMIT||12)))reject(429)
+  if(!consume(priority?'priority':'assistant',priority?12:Number(env.AI_USER_LIMIT||36)))reject(429)
   const controller=new AbortController()
+  const lifetime=AbortSignal.any([controller.signal,clientSignal].filter(Boolean))
+  if(lifetime.aborted)reject(409)
+  const admission=enter(AbortSignal.any([lifetime,AbortSignal.timeout(720000)]),priority,onPosition)
   active.set(key,controller)
-  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(45000),clientSignal].filter(Boolean))
+  seen.set(key,{until:Date.now()+1800000})
+  let acquired=false
   try{
+    if(admission)await admission
+    acquired=true
+    lifetime.throwIfAborted()
+    const signal=AbortSignal.any([lifetime,AbortSignal.timeout(45000)])
     if(b.screen==='practice'){
       const json=await provider.answer({screen:'practice',message:b.message},signal)
       const {topics}=JSON.parse(json)
@@ -110,7 +166,10 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
         cards:[],actions:[],emotion,requiresConfirmation:false}
     }
     return {...result,requestId:b.requestId,mode:'ai',text,emotion,context:QubitSearch.context(memory),filters}
-  }catch{
-    reject(controller.signal.aborted?409:503)
-  }finally{active.delete(key)}
+  }catch(error){
+    reject(lifetime.aborted?409:error?.code===507?507:503)
+  }finally{
+    active.delete(key)
+    if(acquired)release()
+  }
 }

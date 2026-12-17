@@ -182,6 +182,44 @@ try{
   await other.waitForSelector('#answer:empty',{state:'attached'})
   await other.close()
 
+  // One streamed reply, including a split chunk, replaces the live queue status in place.
+  await page.evaluate(()=>{
+    const send=window.fetch
+    window.fetch=(url,options)=>{
+      if(!url.endsWith('v1/assistant/turn'))return send(url,options)
+      window.fetch=send
+      if(options.headers.Accept!=='application/x-ndjson')throw Error('Missing stream negotiation')
+      const {requestId}=JSON.parse(options.body),encoder=new TextEncoder()
+      return new Response(new ReadableStream({start(c){
+        window.advanceQueue=position=>{
+          if(position!==null)c.enqueue(encoder.encode(JSON.stringify({position})+'\n'))
+          else{
+            c.enqueue(encoder.encode(JSON.stringify({result:{requestId,mode:'ai',text:'Завершено',emotion:'happy',cards:[],actions:[],context:{}}})+'\n'))
+            c.close()
+          }
+        }
+        c.enqueue(encoder.encode('{"pos'))
+        c.enqueue(encoder.encode('ition":9}\n{"ping":true}\n'))
+      }}),{headers:{'Content-Type':'application/x-ndjson'}})
+    }
+  })
+  await page.fill('#ask textarea','Очередь')
+  await page.press('#ask textarea','Enter')
+  const waiting=page.locator('#answer .thinking')
+  await waiting.filter({hasText:'Место в очереди · 9'}).waitFor()
+  await page.evaluate(()=>advanceQueue(1))
+  await waiting.filter({hasText:'Место в очереди · 1'}).waitFor()
+  await page.evaluate(()=>advanceQueue(0))
+  await waiting.filter({hasText:'Кубит готовит ответ'}).waitFor()
+  await page.evaluate(()=>advanceQueue(null))
+  await page.locator('#answer .note').filter({hasText:'Завершено'}).waitFor()
+  assert.equal(await waiting.count(),0)
+  assert.ok(!await page.evaluate(()=>JSON.stringify(localStorage).includes('Место в очереди')))
+  await chats()
+  await row('Очередь').locator('.chat-delete').click()
+  await page.click('#confirmAction')
+  await page.waitForSelector('#answer:empty',{state:'attached'})
+
   // Simulate a full origin quota without changing any other site data.
   await page.evaluate(()=>{
     const write=Storage.prototype.setItem

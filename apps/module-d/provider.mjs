@@ -12,7 +12,7 @@ function askWorker(data, signal) {
         if(text.length>2000)res.destroy(Error('oversize'))
       })
       res.on('error',reject)
-      res.on('end',()=>res.statusCode===200?resolve(text):reject(Error('unavailable')))
+      res.on('end',()=>res.statusCode===200?resolve(text):reject(Object.assign(Error('unavailable'),{code:res.statusCode})))
     })
     req.on('error',reject)
     req.end(JSON.stringify(data))

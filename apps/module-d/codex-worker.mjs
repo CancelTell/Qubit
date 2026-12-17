@@ -2,9 +2,10 @@
 import './web/routes.js'
 import {spawn} from 'node:child_process'
 import {createServer} from 'node:http'
-import {chmodSync,readFileSync,rmSync,writeFileSync,mkdtempSync} from 'node:fs'
+import {chmodSync,readFileSync,rmSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {tmpdir} from 'node:os'
+import {randomBytes} from 'node:crypto'
+import {pages,sweepPages,requireRoom,MiB,pageReserve} from './storage.mjs'
 import {snapshot} from './materials.mjs'
 import {socketPath} from './provider.mjs'
 
@@ -43,7 +44,7 @@ export function createWorker(start=run){
     busy=true
     const done=()=>{busy=false;next()}
     try{start(job.prompt,job.res,done,job.image)}
-    catch{job.res.writeHead(502).end();done()}
+    catch(error){job.res.writeHead(error?.code===507?507:502).end();done()}
   }
   return createServer(async(req,res)=>{
     if(req.method!=='POST'||req.url!=='/answer')return res.writeHead(404).end()
@@ -76,7 +77,7 @@ export function createWorker(start=run){
       }
       if(data.currentSection)prompt+='\nПользователь сейчас в разделе Qubit, указанном в currentSection. Учитывай его для вопросов о текущей странице. Содержимое окон тебе не видно.\n'
       if(data.image!==undefined){
-        image=snapshot(data.image)
+        image=snapshot(data.image,true)
         if(!image)throw Error()
         delete data.image
         input=JSON.stringify(data)
@@ -87,7 +88,7 @@ export function createWorker(start=run){
       if(typeof data.message!=='string'||data.message.length>500)throw Error()
     }catch{return res.writeHead(400).end()}
     if(res.destroyed)return
-    if(waiting.length>=5)return res.writeHead(503).end()
+    if(waiting.length>=1)return res.writeHead(503).end()
     const job={prompt:prompt+input,res,image}
     waiting.push(job)
     res.once('close',()=>{
@@ -99,18 +100,29 @@ export function createWorker(start=run){
 }
 
 function run(prompt,res,done,image){
-  let dir,child
-  const cleanup=()=>{if(dir)rmSync(dir,{recursive:true,force:true})}
+  let path,child
+  const cleanup=()=>{
+    if(!path)return
+    activePages.delete(path)
+    try{rmSync(path,{force:true})}catch{console.warn('Temporary image cleanup deferred')}
+  }
   const parameters=args.slice()
   try{
     if(image){
-      dir=mkdtempSync(join(tmpdir(),'qubit-page-'))
-      const path=join(dir,'page.png')
-      writeFileSync(path,image,{mode:0o600})
+      sweepPages(pages,activePages,Date.now(),8*MiB-image.length)
+      requireRoom(pages,image.length,pageReserve)
+      path=join(pages,'page-'+randomBytes(16).toString('hex')+'.png')
+      activePages.add(path)
+      writeFileSync(path,image,{mode:0o600,flag:'wx'})
       parameters.splice(parameters.indexOf('--json'),0,'--image',path)
     }
     child=spawn(cli,parameters,{cwd:'/opt/cubit/empty',stdio:['pipe','pipe','ignore'],timeout:42000,killSignal:'SIGKILL'})
-  }catch(err){cleanup();throw err}
+  }catch(err){
+    if(err.code==='EEXIST')activePages.delete(path)
+    else cleanup()
+    if(['ENOSPC','EDQUOT'].includes(err.code))err.code=507
+    throw err
+  }
   let raw='',failed=false
   const stop=()=>{failed=true;child.kill('SIGKILL')}
   res.on('close',()=>{if(!res.writableEnded)stop()})
@@ -138,7 +150,13 @@ function run(prompt,res,done,image){
   child.stdin.end(prompt)
 }
 
+const activePages=new Set()
 if(import.meta.main){
+  mkdirSync(pages,{recursive:true,mode:0o700})
+  sweepPages(pages,activePages,Date.now(),0)
+  setInterval(()=>{
+    try{sweepPages(pages,activePages)}catch{console.warn('Temporary image cleanup deferred')}
+  },60000).unref()
   rmSync(socketPath,{force:true})
   createWorker().listen(socketPath,()=>chmodSync(socketPath,0o660))
 }

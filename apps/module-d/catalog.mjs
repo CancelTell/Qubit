@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import {dirname} from 'node:path'
+import {requireRoom,dataReserve} from './storage.mjs'
 import {fromHabr,fromYandex} from './internships.mjs'
 import {learningSet} from './examples.mjs'
 import {today} from './logic.mjs'
@@ -73,7 +75,9 @@ export async function regionalJobs(fixture=false,request=fetch){
 }
 export function writeCatalog(target,items){
   const tmp=target instanceof URL?new URL('catalog.tmp',target):target+'.tmp'
-  fs.writeFileSync(tmp,JSON.stringify(items))
+  const json=JSON.stringify(items)
+  if(process.env.QUBIT_MODE==='production')requireRoom(target instanceof URL?new URL('.',target):dirname(target),Buffer.byteLength(json),dataReserve)
+  fs.writeFileSync(tmp,json,{mode:0o600})
   fs.renameSync(tmp,target)
 }
 export async function syncJobs(fixture=false,request=fetch,target=file){

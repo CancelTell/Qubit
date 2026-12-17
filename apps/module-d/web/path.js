@@ -111,7 +111,9 @@ globalThis.QubitPath = (() => {
         submit.querySelector('span').textContent='Кубит подбирает…'
         try{
           const reply=await call('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId,message:text,allowAI:true,screen:'practice'},
-            AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
+            AbortSignal.any([controller.signal,AbortSignal.timeout(turnTimeout)]),n=>{
+              if(form.isConnected&&!controller.signal.aborted)submit.querySelector('span').textContent=n?'В очереди · '+n:'Кубит подбирает…'
+            })
           if(!form.isConnected||controller.signal.aborted||form.elements.goal.value.trim()!==text||order!==before)return
           if(reply.mode!=='ai'||reply.requestId!==requestId)throw Error('Invalid AI response')
           const list=reply.topics.map(k=>keys.indexOf(k))

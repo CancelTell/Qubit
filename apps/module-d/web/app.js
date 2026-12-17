@@ -75,19 +75,49 @@ function cachePublicState(v){
   const {events,companies,jobs,day,weights,projection,learning,jobSync}=v
   try{localStorage.setItem(cacheKey,JSON.stringify({events,companies,jobs,day,weights,projection,learning,jobSync:jobSync&&{...jobSync,running:false},demo:false,cached:day}))}catch{}
 }
-async function call(path,b={},signal){
+// The queue is live UI only. Only a complete reply can enter chat history.
+const turnTimeout=800000
+async function readTurnStream(response,position){
+  const reader=response.body.getReader(),decoder=new TextDecoder()
+  let buffer=''
+  try{
+    while(true){
+      const {value,done}=await reader.read()
+      buffer+=decoder.decode(value,{stream:!done})
+      let cut
+      while((cut=buffer.indexOf('\n'))>=0){
+        const line=buffer.slice(0,cut)
+        buffer=buffer.slice(cut+1)
+        if(!line)continue
+        const packet=JSON.parse(line)
+        if(packet.result)return packet.result
+        if(packet.error)throw Object.assign(Error(packet.error),{status:packet.status})
+        if(Number.isInteger(packet.position)&&packet.position>=0)position?.(packet.position)
+      }
+      if(done||buffer.length>100000)throw Error('Неполный ответ')
+    }
+  }finally{reader.releaseLock()}
+}
+function queueText(n,working='Кубит готовит ответ…'){
+  return n>0?'Место в очереди · '+n:working
+}
+async function call(path,b={},signal,position){
   let r,v
   try{
     if(QubitBuild.snapshot&&!QubitBuild.api)throw Error('offline')
     r=await fetch((QubitBuild.api||'.')+'/api/'+path,{
       method:'POST',credentials:QubitBuild.api?'omit':'same-origin',redirect:'error',
       signal:signal||AbortSignal.timeout(8000),
-      headers:{'Content-Type':'application/json',...(nativeSession?{Authorization:'Bearer '+nativeSession}:{})},
+      headers:{'Content-Type':'application/json',...(path==='v1/assistant/turn'?{Accept:'application/x-ndjson'}:{}),...(nativeSession?{Authorization:'Bearer '+nativeSession}:{})},
       body:JSON.stringify(path.startsWith('v1/')?b:{demo:S?.demo,...b})
     })
-    if(!r.headers.get('Content-Type')?.includes('application/json'))throw Error('offline')
+    const mime=r.headers.get('Content-Type')||''
+    if(r.ok&&path==='v1/assistant/turn'&&mime.includes('application/x-ndjson'))return await readTurnStream(r,position)
+    if(r.status===413)throw Object.assign(Error('Слишком большой файл. Уменьшите размер.'),{status:413})
+    if(!mime.includes('application/json'))throw Error('offline')
     v=await r.json()
-  }catch{
+  }catch(err){
+    if(err.status)throw err
     if(path==='state'){
       const cached=QubitBuild.snapshot&&!QubitBuild.api ? QubitBuild.snapshot : JSON.parse(localStorage.getItem(cacheKey)||'null')||QubitBuild.snapshot
       if(cached)return structuredClone(cached)
@@ -919,12 +949,15 @@ async function ask(q,retry){
   const controller=new AbortController()
   pendingTurn={controller,requestId}
   face.setAttribute('state','thinking')
-  turn.innerHTML=question+'<p class="thinking">Кубит готовит ответ…</p>'
+  turn.innerHTML=question+'<p class="thinking" role="status" aria-live="polite">Кубит готовит ответ…</p>'
   log.scrollTop=turn.offsetTop
   try{
     const r=await call('v1/assistant/turn',{conversationId:QubitChat.id(),requestId,message:q,...attachment,context:QubitChat.context(),recent:QubitChat.recent(),
       screen:'home',section:Desk.context(),locale:'ru-RU',preferences:{skill:prefs.skill,hours:prefs.hours,region:prefs.region,short:prefs.short},allowAI:true},
-      AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]))
+      AbortSignal.any([controller.signal,AbortSignal.timeout(turnTimeout)]),n=>{
+        const pending=turn.querySelector('.thinking')
+        if(pending&&turn.isConnected&&pendingTurn?.requestId===requestId)pending.textContent=queueText(n)
+      })
     if(id!==agentId||!turn.isConnected)return
     if(r.requestId!==requestId)throw Error('requestId')
     if(r.mode!=='ai'||!r.text?.trim())throw Error('Invalid AI response')
@@ -955,6 +988,8 @@ async function ask(q,retry){
 }
 function aiError(err){
   if(!navigator.onLine || (QubitBuild.snapshot&&!QubitBuild.api))return 'Для ответа Кубита нужно подключение к сервису ИИ. Проверьте соединение и повторите вопрос.'
+  if(err.status===507)return 'Сейчас недостаточно места для обработки. Попробуйте позже.'
+  if(err.status===413)return 'Вложение слишком большое. Выберите меньший фрагмент.'
   if(err.status===429)return 'Слишком много вопросов. Повторите через минуту.'
   if(err.status===403)return 'Сеанс завершён. Обновите страницу и повторите вопрос.'
   if(err.status===400)return 'Запрос отклонён. Проверьте текст и не указывайте пароли.'

@@ -8,12 +8,16 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 test('Права, импорт, повтор, отклонение и сохранность после перезапуска', async (t) => {
   const tmp = mkdtempSync(join(tmpdir(), 'qubit-'))
-  const port = 35000 + (process.pid % 20000)
+  let port
   const run = async () => {
     const p = spawn(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], {
-      env: { ...process.env, PORT: port, AI_PROVIDER:'codex', AI_ENABLED:'true', QUBIT_DATA: join(tmp, 'test.sqlite') },
+      env: { ...process.env, PORT: '0', AI_PROVIDER:'codex', AI_ENABLED:'true', QUBIT_DATA: join(tmp, 'test.sqlite') },
     })
-    await once(p.stdout, 'data')
+    const [ready] = await Promise.race([
+      once(p.stdout,'data'),
+      once(p,'exit').then(()=>assert.fail('Сервер завершился до открытия порта')),
+    ])
+    port=Number(String(ready).trim().split(':').at(-1))
     return p
   }
   let p = await run()
@@ -34,6 +38,7 @@ test('Права, импорт, повтор, отклонение и сохра
     if (r.headers.has('set-cookie')) cookies[role] = r.headers.get('set-cookie').split(';')[0]
     return out
   }
+  await req('guest','login',{login:'guest',password:'Ж'.repeat(4300)},413)
   const s = await req('guest', 'state')
   assert.equal(s.events.length, 17)
   assert.equal(s.users, undefined)

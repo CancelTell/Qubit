@@ -3,7 +3,9 @@ import {verify} from './practice.mjs'
 import {projection,learningSet} from './examples.mjs'
 import './web/settings.js'
 const confirmations=new Map()
-import {assistant,diagnostic} from './turn.mjs'
+import {dirname} from 'node:path'
+import {readBody,requireRoom,dataReserve,MiB} from './storage.mjs'
+import {assistant,diagnostic,revokeTurns} from './turn.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -26,10 +28,16 @@ const cookiePath = process.env.QUBIT_COOKIE_PATH || '/'
 if (!/^\/(?:[a-z0-9_-]+\/)*$/i.test(cookiePath)) throw Error('QUBIT_COOKIE_PATH')
 const cookieFlags = '; HttpOnly; SameSite=Strict; Path=' + cookiePath + (hosted ? '; Secure' : '')
 const storage=hosted&&process.env.DATABASE_URL?await (await import('./postgres.mjs')).connect():null
+const dataDir=hosted&&!storage?dirname(process.env.QUBIT_DATA):null
+const checkWrite=bytes=>{if(dataDir)requireRoom(dataDir,bytes,dataReserve)}
 const db = storage?null: new DatabaseSync(process.env.QUBIT_DATA || (mode==='test'?':memory:':'data/qubit.sqlite'))
 db?.exec('CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body TEXT)')
 const get = storage?.get || (() => JSON.parse(db.prepare('select body from state where id=1').get()?.body || 'null'))
-const save = storage?.save || ((s) => db.prepare('insert or replace into state values(1,?)').run(JSON.stringify(s)))
+const save = storage?.save || ((s) => {
+  const json=JSON.stringify(s)
+  checkWrite(2*Buffer.byteLength(json)+MiB)
+  db.prepare('insert or replace into state values(1,?)').run(json)
+})
 const token = () => randomBytes(24).toString('hex')
 const hash = (p, s) => scryptSync(p, s, 32).toString('hex')
 function matches(user, password) {
@@ -96,6 +104,13 @@ await storage?.flush()
 if (!get().reg) throw Error(warning)
 setInterval(refresh, Number(process.env.QUBIT_REFRESH_MS || 30000)).unref()
 const sessions = new Map()
+const dummy={salt:token(),key:'0'.repeat(64)}
+function forget(id){
+  if(!id)return
+  revokeTurns(id)
+  confirmations.delete(id)
+  sessions.delete(id)
+}
 const fail = (msg, code = 400) => {
   throw Object.assign(Error(msg), { code })
 }
@@ -104,7 +119,7 @@ const check = (ok, msg) => {
 }
 const sessionTtl = Math.max(50, Number(process.env.QUBIT_SESSION_MS || 28800000))
 function pruneSessions(now = Date.now()) {
-  for (const [id, item] of sessions) if (item.expires <= now) sessions.delete(id)
+  for (const [id, item] of sessions) if (item.expires <= now) forget(id)
 }
 setInterval(pruneSessions, Math.min(sessionTtl, 60000)).unref()
 const columns = ['title', 'start', 'end', 'aud', 'desc', 'org', 'inn', 'kind', 'no']
@@ -174,14 +189,14 @@ function api(path, user, sid, b) {
     const day=today()
     const companies = rank(list, pub, w, day)
     return {
-      user,
+      user:user?{login:user.login,role:user.role}:null,
       hosted,
       day,
       learning: learningSet(day),
       jobs: (s.demo || useSamples) && trainingData ? trainingData.samples : catalog.items(),
       jobSync: canRefresh && !s.demo ? catalog.status() : undefined,
       projection: s.demo ? null : projection(list,pub,w),
-      ai: diagnostic(),
+      ai: hosted && diagnostic()!=='disabled'?'configured':diagnostic(),
       events: pub.map(({ owner, ...e }) => e),
       companies,
       weights: w,
@@ -215,22 +230,23 @@ function api(path, user, sid, b) {
     confirmations.delete(sid)
     if(proposed.version!==profile.version)fail('Конфликт версий',409)
     const updated={...(proposed.operation==='delete'?{}:{...profile,[proposed.operation]:proposed.value}),version:profile.version+1}
+    checkWrite(MiB+Buffer.byteLength(JSON.stringify(updated))*2)
     users.saveProfile(user.login,field,updated)
     return updated
   }
-  const login = String(b.login || '')
-      .trim()
-      .toLowerCase(),
-    pass = String(b.password || '')
+  const login = typeof b.login==='string'?b.login.trim().toLowerCase():'',
+    pass = typeof b.password==='string'?b.password:''
   if (path === 'login' || path === 'register') {
+    check(typeof b.login==='string' && typeof b.password==='string' && pass.length<=128 && login.length<=72,'Проверьте логин и пароль')
     const u = users.find(login)
     let member = u
     if (path === 'register') {
       check(!Object.hasOwn(b,'role'), 'Регистрация доступна только для студента')
-      check(/^[а-яёa-z0-9._@+-]{3,72}$/i.test(login) && login!=='admin' && !u, 'Логин занят или некорректен')
+      check(/^[а-яёa-z0-9._@+-]{3,72}$/i.test(login) && !['admin','qubit'].includes(login) && !u, 'Логин занят или некорректен')
       check(typeof b.password==='string' && pass.trim().length>=12 && pass.length<=128 && !pass.startsWith('Qubit12-'),
         'Пароль от 12 до 128 символов. Учебные пароли запрещены')
       member = account(login,pass,'student')
+      checkWrite(MiB)
       users.add(member)
       if (s.requests?.includes(login)) {
         const updated=get()
@@ -238,26 +254,24 @@ function api(path, user, sid, b) {
         save(updated)
       }
     } else {
-      // The reserved login can only be provisioned as an ordinary student.
-      check(u && signInRoles.has(u.role) && (login!=='admin'||u.role==='student') &&
-        typeof b.password==='string' && pass.length<=128 && matches(u,pass),
+      const valid=matches(u||dummy,pass)
+      check(valid && u && signInRoles.has(u.role) && login!=='admin' &&
+        (login!=='qubit'||u.role==='student'),
         'Проверьте логин и пароль')
     }
     pruneSessions()
-    confirmations.delete(sid)
-    sessions.delete(sid)
+    forget(sid)
     const id = token()
     sessions.set(id, { login, role: member.role, expires: Date.now() + sessionTtl })
     return { cookie: id }
   }
   if(path==='v1/revoke'){
     if(!user)fail('Нет прав',403)
-    for(const [id,x] of sessions)if(x.login===user.login)sessions.delete(id)
+    for(const [id,x] of sessions)if(x.login===user.login)forget(id)
     return {cookie:''}
   }
   if (path === 'logout') {
-    confirmations.delete(sid)
-    sessions.delete(sid)
+    forget(sid)
     return { cookie: '' }
   }
   const guard = (needed) => {
@@ -337,14 +351,46 @@ if(canRefresh&&process.env.QUBIT_SYNC_JOBS==='1'){
   }
   void updateCatalog()
 }
-const authHits=new Map()
+const hits=new Map()
+function limit(key,cap,ms=60000){
+  const now=Date.now()
+  let bucket=hits.get(key)
+  if(!bucket||bucket.until<=now){
+    if(hits.size>=20000)fail('Слишком много запросов',429)
+    hits.set(key,bucket={count:0,until:now+ms})
+  }
+  if(++bucket.count>cap)fail('Слишком много запросов. Попробуйте позже.',429)
+}
+function streamTurns(res){
+  let timer
+  function send(data){
+    if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify(data)+'\n')
+  }
+  function onPosition(position){
+    if(res.destroyed)return
+    if(!res.headersSent){
+      res.setHeader('Content-Type','application/x-ndjson; charset=utf-8')
+      res.setHeader('X-Accel-Buffering','no')
+      res.setHeader('Cache-Control','no-store, no-transform')
+      res.flushHeaders()
+      timer=setInterval(()=>send({ping:true}),12000)
+      timer.unref()
+      res.once('close',()=>clearInterval(timer))
+    }
+    send({position})
+  }
+  return onPosition
+}
 setInterval(()=>{
  for(const [k,v] of confirmations)if(v.until<Date.now())confirmations.delete(k)
- authHits.clear()
+ for(const [k,v] of hits)if(v.until<=Date.now())hits.delete(k)
 },60000).unref()
 const server = http
-  .createServer(async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store')
+  .createServer({headersTimeout:10000,requestTimeout:30000,maxHeaderSize:16384},async (req, res) => {
+    res.setHeader('Cache-Control','no-store')
+    res.setHeader('X-Content-Type-Options','nosniff')
+    res.setHeader('Referrer-Policy','no-referrer')
+    res.setHeader('X-Frame-Options','DENY')
     try {
       const native=hosted&&!!req.headers.origin&&req.headers.origin!==origin&&
         (process.env.ALLOWED_ORIGINS||'').split(',').includes(req.headers.origin)
@@ -362,27 +408,34 @@ const server = http
       )
         fail('Локальный доступ', 403)
       if(['/health','/ready'].includes(req.url)){
+        if(!['GET','HEAD'].includes(req.method))fail('Метод недоступен',405)
         if(req.url==='/ready')await storage?.ping()
         res.setHeader('Content-Type','application/json')
-        return res.end(JSON.stringify({status:'ok',ai:diagnostic(),mode}))
+        return res.end(JSON.stringify(hosted?{status:'ok'}:{status:'ok',ai:diagnostic(),mode}))
       }
       if (req.url.startsWith('/api/')) {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json')
           fail('Требуется JSON')
-        const cap=req.url==='/api/v1/assistant/turn'?1812000:req.url.startsWith('/api/v1/assistant/')?8192:2000000
-        let body = ''
-        req.setEncoding('utf8')
-        for await (const part of req) {
-          body += part
-          if (body.length > cap) fail('Превышен размер запроса',413)
+        if(req.headers['content-encoding'])fail('Сжатие тела запроса недоступно',415)
+        if(hosted&&!native&&req.headers['sec-fetch-site']==='cross-site')fail('Нет прав',403)
+        const path=req.url.slice(5)
+        const ip=hosted&&process.env.QUBIT_PROXY==='1'?req.headers['x-real-ip']||req.socket.remoteAddress:req.socket.remoteAddress
+        if(hosted){
+          limit('all/'+ip,480)
+          if(path==='register')limit('register/'+ip,12)
+          if(path==='login')limit('login/'+ip,36)
+          if(path==='state')limit('state/'+ip,180)
         }
         pruneSessions()
-        const path=req.url.slice(5), b=JSON.parse(body)
-        check(b&&typeof b==='object'&&!Array.isArray(b),'Ожидается объект JSON')
         let sid=native?req.headers.authorization?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]:req.headers.cookie?.match(/(?:^|; )qd=(\w+)/)?.[1]
         let user=sessions.get(sid)
         if(!user||user.expires<=Date.now()){user=null;sid=null}
+        if(hosted&&sessions.size>=10000&&!sid&&['state','register','login'].includes(path))fail('Слишком много сеансов',429)
+        if(path.startsWith('v1/assistant/')&&!sid)fail('Нет доступа',403)
+        const b=await readBody(req,path,dataDir)
+        check(b&&typeof b==='object'&&!Array.isArray(b),'Ожидается объект JSON')
+        if(sid&&(!sessions.has(sid)||user.expires<=Date.now()))fail('Сеанс завершён',403)
         if(path==='state'&&sid)res.setHeader('X-Qubit-Returning','1')
         if(!sid&&path==='state'){
           if(sessions.size>10000)fail('Слишком много сеансов',429)
@@ -392,25 +445,30 @@ const server = http
           else res.setHeader('Set-Cookie','qd='+sid+cookieFlags)
         }
         if(!user?.role)user=null
-        if(hosted&&['login','register'].includes(path)){
-          const key=hosted&&process.env.QUBIT_PROXY==='1' ? req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress
-          authHits.set(key,(authHits.get(key)||0)+1)
-          if(authHits.get(key)>20)fail('Повторите через минуту',429)
-        }
+        const authKey=hosted&&path==='login'&&typeof b.login==='string'?'attempt/'+ip+'/'+b.login.trim().toLowerCase().slice(0,72):null
+        if(authKey)limit(authKey,7,300000)
         let result
         if(path.startsWith('v1/assistant/')){
           const client=new AbortController()
           res.once('close',()=>{if(!res.writableEnded)client.abort()})
-          result=await assistant(path.slice(13),b,sid,()=>api('state',null,sid,{}),undefined,client.signal)
+          const stream=req.headers.accept==='application/x-ndjson'&&path==='v1/assistant/turn'
+          if(res.destroyed)return
+          result=await assistant(path.slice(13),b,sid,()=>api('state',null,sid,{}),undefined,client.signal,{
+            priority:user?.role==='student'&&user.login==='qubit',
+            onPosition:stream?streamTurns(res):undefined
+          })
+          if(stream)return res.end(JSON.stringify({result})+'\n')
         }else result=api(path,user,sid,b)
+        if(authKey)hits.delete(authKey)
         await storage?.flush()
         if ('cookie' in result) {
           if(native)res.setHeader('X-Qubit-Session',result.cookie)
-          else res.setHeader('Set-Cookie', 'qd=' + result.cookie + cookieFlags)
+          else res.setHeader('Set-Cookie', 'qd=' + result.cookie + cookieFlags + (result.cookie?'':'; Max-Age=0'))
           delete result.cookie
         }
         res.end(JSON.stringify(result))
       } else {
+        if(!['GET','HEAD'].includes(req.method))fail('Метод недоступен',405)
         const file = req.url.split('?')[0].slice(1) || 'index.html'
         // Production serves these optional, versioned static assets directly via nginx.
         if(!hosted && ['voice-008.js','voice-ru-022.tar.gz','voice-license.txt'].includes(file)){
@@ -445,10 +503,16 @@ const server = http
         res.end(fs.readFileSync(asset))
       }
     } catch (e) {
-      res.statusCode = Number.isInteger(e.code) ? e.code : 400
+      if(res.destroyed)return
+      if(!req.complete){res.shouldKeepAlive=false;req.resume()}
+      const status=Number.isInteger(e.code)&&e.code>=400&&e.code<600?e.code:400
       const requestId=crypto.randomUUID()
-      if(!Number.isInteger(e.code))console.warn(JSON.stringify({requestId,status:res.statusCode}))
-      res.end(JSON.stringify({error:Number.isInteger(e.code)?e.message:'Ошибка запроса',requestId}))
+      const error=status===507?'Недостаточно места для обработки. Попробуйте позже.':
+        Number.isInteger(e.code)&&e.code===status?e.message:'Ошибка запроса'
+      if(res.headersSent)return res.end(JSON.stringify({error,status,requestId})+'\n')
+      res.statusCode=status
+      res.setHeader('Content-Type','application/json; charset=utf-8')
+      res.end(JSON.stringify({error,requestId}))
     }
   })
   .listen(port, hosted&&process.env.CONTAINER==='1'?'0.0.0.0':'127.0.0.1', () => {

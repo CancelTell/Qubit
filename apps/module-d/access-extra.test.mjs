@@ -74,6 +74,7 @@ test('Гостю доступна только самостоятельная р
     await req('guest','register',{login,password,role},400)
   }
   await req('guest','register',{login:'admin',password},400)
+  await req('guest','register',{login:'QUBIT',password},400)
   await req('guest','register',{login,password})
   const state=await req('guest','state')
   assert.equal(state.user.login,'candidate_one')
@@ -320,15 +321,17 @@ test('Перенос старых аккаунтов один раз, зарез
     try{
       assert.equal(db.prepare('SELECT count(*) AS n FROM users').get().n,2)
       assert.equal(JSON.parse(db.prepare("SELECT labProfile FROM users WHERE login='original'").get().labProfile).version,7)
-      db.prepare("UPDATE users SET role='student', key=? WHERE login='admin'").run(scryptSync(demoPassword,salt,32).toString('hex'))
+      db.prepare("UPDATE users SET login='qubit',role='student', key=? WHERE login='admin'").run(scryptSync(demoPassword,salt,32).toString('hex'))
     }finally{db.close()}
   })
   await req('blocked','register',{login:'Admin',password},400)
   await req('blocked','login',{login:'admin',password},400)
-  await req('demo','login',{login:'admin',password:demoPassword})
+  await req('blocked','login',{login:'admin',password:demoPassword},400)
+  await req('blocked','register',{login:'Qubit',password},400)
+  await req('demo','login',{login:'qubit',password:demoPassword})
   const {user}=await req('demo','state')
   assert.equal(user.role,'student')
-  assert.equal(user.login,'admin')
+  assert.deepEqual(user,{login:'qubit',role:'student'})
   for(const path of ['create','edit','import','weights'])await req('demo',path,{},403)
 })
 

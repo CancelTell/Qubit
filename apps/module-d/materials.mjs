@@ -1,5 +1,6 @@
+import {crc32,inflateSync} from 'node:zlib'
 // The browser exports a single flattened canvas. No user filenames, paths or URLs.
-export function snapshot(value) {
+export function snapshot(value,verifyPixels=false) {
   if (typeof value !== 'string' || value.length > 1800000 || value.length < 60) return null
   const png = Buffer.from(value, 'base64')
   if (
@@ -19,7 +20,32 @@ export function snapshot(value) {
     ![2, 6].includes(png[25])
   )
     return null
-  return png
+  if(png[26]||png[27]||png[28])return null
+  const keep=[png.subarray(0,8)], compressed=[]
+  let pos=8,ended=false
+  for(let n=0;pos+12<=png.length&&n<256;n++){
+    const len=png.readUInt32BE(pos),limit=pos+8+len
+    if(limit+4>png.length||crc32(png.subarray(pos+4,limit))!==png.readUInt32BE(limit))return null
+    const name=png.toString('latin1',pos+4,pos+8)
+    if(name==='IDAT')compressed.push(png.subarray(pos+8,limit))
+    else if(name==='IEND'){
+      if(len||limit+4!==png.length)return null
+      ended=true
+    }else if(n>0&&!(png[pos+4]&32))return null
+    // Strip ancillary chunks (including text, colour metadata and file names).
+    if(!(png[pos+4]&32))keep.push(png.subarray(pos,limit+4))
+    pos=limit+4
+  }
+  if(!ended||!compressed.length)return null
+  if(verifyPixels){
+    const stride=1+width*(png[25]===6?4:3)
+    try{
+      const data=inflateSync(Buffer.concat(compressed),{maxOutputLength:height*stride})
+      if(data.length!==height*stride)return null
+      for(let offset=0;offset<data.length;offset+=stride)if(data[offset]>4)return null
+    }catch{return null}
+  }
+  return Buffer.concat(keep)
 }
 
 // Only creation requests can propose a new local tab. Ordinary replies stay in chat.

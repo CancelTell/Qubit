@@ -7,7 +7,7 @@ import { createWorker } from './codex-worker.mjs'
 import { parseMaterial, wantsMaterial, snapshot } from './materials.mjs'
 
 const png =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvTXgAAAABJRU5ErkJggg=='
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+OVLtuwAAAABJRU5ErkJggg=='
 const request = {
   requestId: 'one',
   conversationId: 'studio',
@@ -50,7 +50,10 @@ test('Обычные вопросы не создают вкладки, запр
 })
 
 test('Один вопрос получает один снимок или текст. В ответе нет исходного вложения', async () => {
-  assert.ok(snapshot(png))
+  assert.ok(snapshot(png,true))
+  const damaged=Buffer.from(png,'base64')
+  damaged[44]^=1
+  assert.equal(snapshot(damaged.toString('base64')),null)
   const wide = Buffer.from(png, 'base64')
   wide.writeUInt32BE(20000, 16)
   for (const patch of [

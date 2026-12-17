@@ -81,7 +81,9 @@ const Portfolio = (() => {
       area.querySelector('[data-pf=apply]')?.remove()
       try{
         const reply=await call('v1/assistant/turn',{conversationId:crypto.randomUUID(),requestId,message,
-          screen:'home',locale:'ru-RU',allowAI:true,excerpt:text.slice(0,24000)},AbortSignal.timeout(50000))
+          screen:'home',locale:'ru-RU',allowAI:true,excerpt:text.slice(0,24000)},AbortSignal.timeout(turnTimeout),n=>{
+            if(area.isConnected&&ctx===scope())out.textContent=queueText(n,'Кубит читает текст…')
+          })
         if(!area.isConnected||ctx!==scope())return
         if(reply.requestId!==requestId||reply.mode!=='ai'||!reply.text?.trim())throw Error()
         out.textContent=reply.text
