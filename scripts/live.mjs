@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 function visitor(){
   let cookie=''
   return async (path,body={})=>{
-    const response=await fetch('https://dimamoora.ru/cubit/api/'+path,{
+    const response=await fetch('https://dimamoora.ru/q/api/'+path,{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(55000),
       headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
     })

@@ -5,6 +5,7 @@ cd /opt/cubit
 version="$1"
 release="/opt/cubit/releases/$version"
 test -f "$release/server.mjs"
+test -s "$release/motion/Qubit.html"
 if [[ ! -e /var/lib/cubit/registry.csv ]]; then
   install -m 600 -o cubit -g cubit "$release/data/registry.csv" /var/lib/cubit/registry.csv
 fi

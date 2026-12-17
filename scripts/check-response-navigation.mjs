@@ -8,7 +8,7 @@ const live = process.argv.includes('--live')
 const server = live ? null : spawn(process.execPath,['apps/module-d/server.mjs'], {
   env:{...process.env,PORT:'0',QUBIT_MODE:'test',AI_ENABLED:'false',QUBIT_DATA:':memory:'},
 })
-const base = live ? 'https://dimamoora.ru/cubit/' : String((await once(server.stdout,'data'))[0]).trim().split(' ').at(-1)
+const base = live ? 'https://dimamoora.ru/q/' : String((await once(server.stdout,'data'))[0]).trim().split(' ').at(-1)
 const browser = await chromium.launch({channel:'chrome'})
 try {
   for (const width of [1440,390,320]) {

@@ -10,7 +10,7 @@ WorkingDirectory=/opt/cubit/current
 ExecStart=/opt/cubit/node server.mjs
 Environment=PORT=33131 QUBIT_MODE=production QUBIT_SYNC_JOBS=1 QUBIT_PROXY=1
 Environment=AI_ENABLED=true AI_PROVIDER=codex
-Environment=PUBLIC_API_URL=https://dimamoora.ru QUBIT_COOKIE_PATH=/cubit/
+Environment=PUBLIC_API_URL=https://dimamoora.ru QUBIT_COOKIE_PATH=/q/
 Environment=QUBIT_DATA=/var/lib/cubit/qubit.sqlite QUBIT_CATALOG=/var/lib/cubit/jobs.json
 Environment=QUBIT_REGISTRY=/var/lib/cubit/registry.csv
 EnvironmentFile=-/opt/cubit/server.env

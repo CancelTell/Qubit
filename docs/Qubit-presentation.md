@@ -202,5 +202,5 @@
 - [Карьерные экраны](https://github.com/CancelTell/Qubit/blob/main/module-d/Qubit-Career.pdf)
 - [Запуск и ограничения разных сборок](https://github.com/CancelTell/Qubit/blob/main/docs/qubit-run.md)
 - [Кейс Омской области и границы пилота](https://github.com/CancelTell/Qubit/blob/main/docs/case.md)
-- [Сервер Qubit](https://dimamoora.ru/cubit/)
+- [Сервер Qubit](https://dimamoora.ru/q/)
 - [Автономная презентация](../motion/Qubit.html) и [видео](../motion/Qubit.mp4)

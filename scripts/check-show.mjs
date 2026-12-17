@@ -1,0 +1,85 @@
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+import {mkdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const live=process.argv.includes('--live'),proof=process.argv.includes('--proof')
+const base=live?'https://dimamoora.ru/qp':pathToFileURL(resolve('motion/Qubit.html')).href
+const browser=await chromium.launch({channel:'chrome'})
+const dir='dist/show'
+if(proof)mkdirSync(dir,{recursive:true})
+const errors=[]
+async function verify(width,height,motion){
+ const p=await browser.newPage({viewport:{width,height},reducedMotion:motion?'no-preference':'reduce',hasTouch:width<500})
+ p.setDefaultTimeout(11500)
+ p.on('pageerror',e=>errors.push(String(e.message).slice(0,200)))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,130))})
+ const response=await p.goto(base,{waitUntil:'load',timeout:45000})
+ if(live){
+  assert.equal(response.status(),200)
+  assert.match(response.headers()['content-type'],/text\/html/)
+  assert.equal(response.headers()['content-disposition'],'inline')
+ }
+ await p.evaluate(()=>document.fonts.ready)
+ await p.waitForTimeout(330)
+ assert.deepEqual(errors,[])
+ assert.equal(await p.locator('section').count(),15)
+ assert.equal(await p.locator('section[aria-hidden=false]').count(),1)
+ assert.equal(await p.locator('section[aria-hidden=false] .title').textContent(),'Кубит')
+ await p.mouse.wheel(0,1000)
+ const current=()=>p.locator('section[aria-hidden=false]').getAttribute('aria-label')
+ const still=(name)=>p.screenshot({path:dir+'/'+width+'-'+name+'.png'})
+ for(let i=1;i<=15;i++){
+  if(i>1){
+   if(width<500)await p.touchscreen.tap(150,300)
+   else if(i%2===0)await p.mouse.click(332,202)
+   else await p.keyboard.press('ArrowRight')
+   await p.waitForTimeout(300)
+  }
+  assert.equal(await current(),i+' из 15')
+  const active=await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)
+  if(motion)assert.ok(active>0,'Missing motion on '+i)
+  if(proof&&motion){
+   if(width>500&&[2,3,5,6,9,11,13].includes(i)){
+    await p.waitForTimeout(280)
+    await still('step'+i)
+   }
+   await p.waitForTimeout(2070)
+   await still(i)
+  }
+  if(!motion||proof){
+   const problem=await p.evaluate(()=>{
+    const section=document.querySelector('section[aria-hidden=false]')
+    const b=section.getBoundingClientRect()
+    const out=[]
+    for(const n of section.querySelectorAll('.line>span,.shot,table')){
+     const r=n.getBoundingClientRect()
+     if(!r.width)continue
+     if(r.top<b.top-2||r.left<b.left-2||r.bottom>b.bottom+2||r.right>b.right+2)out.push(n.tagName+' cut')
+     if(n.tagName==='IMG'&&!n.naturalWidth)out.push('media')
+    }
+    return out
+   })
+   if(problem.length)errors.push([width,i,problem])
+  }
+ }
+ await p.waitForTimeout(520)
+ assert.equal(await current(),'15 из 15')
+ await p.keyboard.press('ArrowLeft')
+ assert.equal(await current(),'14 из 15')
+ await p.waitForTimeout(300)
+ await p.keyboard.press('Home')
+ assert.equal(await current(),'1 из 15')
+ await p.waitForTimeout(510)
+ await p.keyboard.press('End')
+ assert.equal(await current(),'15 из 15')
+ await p.waitForTimeout(2450)
+ assert.equal(await p.locator('.exiting,.capture,[data-layer]').count(),0)
+ assert.match(await p.locator('section.close .l2').textContent(),/^dimamoora.ru\/q$/)
+ assert.deepEqual(errors,[])
+ console.log(width,'PASS',motion?'motion':'reduced','15 slides, input, layout and cleanup')
+ await p.close()
+}
+try{
+ await Promise.all([verify(1280,720,true),verify(390,844,true),verify(1440,900,false)])
+}finally{await browser.close()}

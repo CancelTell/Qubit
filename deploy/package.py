@@ -14,6 +14,7 @@ if git("branch", "--show-current").strip() != b"main":
     raise SystemExit("Expected main")
 commit = git("rev-parse", "HEAD").decode().strip()
 files = [
+    "motion/Qubit.html",
     "deploy/cubit.service", "deploy/cubit-ai.service", "deploy/cubit.conf", "deploy/update.sh",
     *["apps/module-d/" + name for name in (
         "web", "browser-assets.json", "data/registry.csv", "data/plan.json", "system-v1.txt",

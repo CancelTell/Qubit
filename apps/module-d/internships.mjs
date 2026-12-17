@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { today } from './logic.mjs'
 
 // Only public listings are read. Never follow user-supplied links or application forms.
-const headers={'User-Agent':'Qubit/1.0 (https://dimamoora.ru/cubit/)'}
+const headers={'User-Agent':'Qubit/1.0 (https://dimamoora.ru/q/)'}
 async function readPage(url,request){
   const res=await request(url,{headers,redirect:'error',signal:AbortSignal.timeout(14000)})
   if(!res.ok||!res.body)throw Error('Источник недоступен')
