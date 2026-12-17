@@ -23,24 +23,24 @@ async function verify(width,height,motion){
  await p.evaluate(()=>document.fonts.ready)
  await p.waitForTimeout(330)
  assert.deepEqual(errors,[])
- assert.equal(await p.locator('section').count(),15)
+ assert.equal(await p.locator('section').count(),10)
  assert.equal(await p.locator('section[aria-hidden=false]').count(),1)
  assert.equal(await p.locator('section[aria-hidden=false] .title').textContent(),'Кубит')
  const cast=await p.locator('section .mascot').evaluateAll(nodes=>nodes.map(el=>el.dataset.mood))
- assert.equal(cast.length,15,'One Qubit per scene')
+ assert.equal(cast.length,10,'One Qubit per scene')
  assert.equal(new Set(cast).size,6,'Six original expressions')
- assert.deepEqual(cast.slice(7,9),['unsure','happy'],'Puzzle and solution')
+ assert.deepEqual(cast.slice(7,9),['happy','focused'],'Demo and pilot')
  await p.mouse.wheel(0,1000)
  const current=()=>p.locator('section[aria-hidden=false]').getAttribute('aria-label')
  const still=(name)=>p.screenshot({path:dir+'/'+width+'-'+name+'.png'})
- for(let i=1;i<=15;i++){
+ for(let i=1;i<=10;i++){
   if(i>1){
    if(width<500)await p.touchscreen.tap(150,300)
    else if(i%2===0)await p.mouse.click(332,202)
    else await p.keyboard.press('ArrowRight')
    await p.waitForTimeout(300)
   }
-  assert.equal(await current(),i+' из 15')
+  assert.equal(await current(),i+' из 10')
   const actor=p.locator('section[aria-hidden=false] .mascot')
   assert.equal(await actor.count(),1)
   await actor.locator('img').evaluate(image=>image.decode())
@@ -54,8 +54,19 @@ async function verify(width,height,motion){
   assert.ok(pose.width>=82,'Mascot too small on '+i)
   const active=await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)
   if(motion)assert.ok(active>0,'Missing motion on '+i)
+  if(i===8){
+   const video=p.locator('.movie video')
+   if(motion)await p.waitForFunction(()=>document.querySelector('.movie video').currentTime>0.15)
+   assert.equal(await video.evaluate(v=>!v.paused),motion,'Demo playing on entry')
+   await p.keyboard.press('d')
+   await p.waitForFunction(expected=>document.querySelector('.movie video').paused===expected,motion)
+   await p.keyboard.press('d')
+   await p.waitForFunction(expected=>document.querySelector('.movie video').paused===expected,!motion)
+   assert.equal(await current(),'8 из 10')
+  }
+  if(i===9)assert.ok(await p.locator('.movie video').evaluate(v=>v.paused))
   if(proof&&motion){
-   if(width>500&&[2,3,5,6,9,11,13].includes(i)){
+   if(width>500&&[2,3,4,5,6,7,8,9].includes(i)){
     await p.waitForTimeout(280)
     await still('step'+i)
    }
@@ -79,20 +90,20 @@ async function verify(width,height,motion){
   }
  }
  await p.waitForTimeout(520)
- assert.equal(await current(),'15 из 15')
+ assert.equal(await current(),'10 из 10')
  await p.keyboard.press('ArrowLeft')
- assert.equal(await current(),'14 из 15')
+ assert.equal(await current(),'9 из 10')
  await p.waitForTimeout(300)
  await p.keyboard.press('Home')
- assert.equal(await current(),'1 из 15')
+ assert.equal(await current(),'1 из 10')
  await p.waitForTimeout(510)
  await p.keyboard.press('End')
- assert.equal(await current(),'15 из 15')
+ assert.equal(await current(),'10 из 10')
  await p.waitForTimeout(2450)
  assert.equal(await p.locator('.exiting,.capture,[data-layer]').count(),0)
  assert.match(await p.locator('section.close .l2').textContent(),/^dimamoora.ru\/q$/)
  assert.deepEqual(errors,[])
- console.log(width,'PASS',motion?'motion':'reduced','15 slides, input, layout and cleanup')
+ console.log(width,'PASS',motion?'motion':'reduced','10 slides, input, layout and cleanup')
  await p.close()
 }
 try{
