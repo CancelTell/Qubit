@@ -68,6 +68,7 @@ globalThis.QubitPath = (() => {
       if (resume) resume.onclick=()=>QubitMotion.swap(render)
       const form=$('#goalForm')
       let order=[...selected]
+      form.snapshot=()=>({goal:form.elements.goal.value,selected:[...order],editing})
       const refresh=(text='')=>{
         $('#pathStatus').textContent=text || (order.length ?
           'Сначала — '+blocks[order[0]].result+'. Нажмите на выбранный блок, чтобы убрать его.' :
@@ -315,7 +316,9 @@ globalThis.QubitPath = (() => {
       builder(goal.slice(0,300))
       $('#goalForm').requestSubmit()
     }
-    return {render,fromSkill,fromGoal,advance,nextTopic}
+    const snapshot=()=>$('#goalForm')?.snapshot?.()
+    const restore=({goal,selected,editing})=>builder(goal,selected,'',editing)
+    return {render,fromSkill,fromGoal,advance,nextTopic,snapshot,restore}
   }
   return {create}
 })()

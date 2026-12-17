@@ -86,7 +86,7 @@ const preferences=(()=>{
    const rows=tabs.map(t=>{
      const star='Избранное · '+labels[t]
      const show='В меню · '+labels[t]
-     return '<div class="menu-row"><span>'+QubitIcons.svg(t,19)+labels[t]+'</span>'+
+     return '<div class="menu-row"><span>'+QubitIcons.svg(QubitIcons.forAction(t),19)+labels[t]+'</span>'+
        '<label class="menu-star" title="'+star+'"><input type="checkbox" name="favorites" value="'+t+'" aria-label="'+star+'"'+
        (p.favorites.includes(t)?' checked':'')+'>'+QubitIcons.svg('star',21)+'</label>'+
        '<label class="menu-switch" title="'+show+'"><input role="switch" type="checkbox" name="visible" value="'+t+'" aria-label="'+show+'"'+
@@ -105,8 +105,15 @@ const preferences=(()=>{
    return '<label class="pref-toggle menu-switch">'+label+'<input type="checkbox" role="switch" name="'+name+'"'+
      (checked?' checked':'')+'><span></span></label>'
  }
- function open(){
-   const p=read()
+ function draft(){
+   if(!modal.open||!$('#personal'))return
+   const data=new FormData($('#personal'))
+   const next={...filters(read()),short:data.has('short'),pause:!data.has('animate')}
+   for(const k of ['theme','scale','start','first'])next[k]=options[k][+data.get(k)]
+   const visible=data.getAll('visible')
+   return normalize({...next,hidden:tabs.filter(t=>!visible.includes(t)),favorites:data.getAll('favorites')})
+ }
+ function open(p=read()){
    pop('Настройки',
      '<form class="stack" id="personal">'+
        '<div class="split">'+select('theme',p)+select('scale',p)+'</div>'+
@@ -120,11 +127,7 @@ const preferences=(()=>{
      (S.user?'<div class="pref-links">'+btn('pushUI','Сохранить настройки на сервере')+btn('pullUI','Загрузить с сервера')+btn('pushWorks','Передать работы в профиль')+btn('cloud','Мой профиль')+'</div>':''))
    $('#personal').onsubmit=e=>{
      e.preventDefault();e.stopPropagation()
-     const data=new FormData(e.target)
-     const next={...filters(read()),short:data.has('short'),pause:!data.has('animate')}
-     for(const k of ['theme','scale','start','first'])next[k]=options[k][+data.get(k)]
-     const visible=data.getAll('visible')
-     preview(normalize({...next,hidden:tabs.filter(t=>!visible.includes(t)),favorites:data.getAll('favorites')}))
+     preview(draft())
    }
  }
  function reset(){preview({...normalize(),...filters(read())})}
@@ -218,13 +221,14 @@ const preferences=(()=>{
    $('#erase').onclick=async()=>{
      try{await studio.forget();await Portfolio.forget()}catch{return notice('Не удалось удалить материалы')}
      career.forget()
+     trail.clear()
      localStorage.removeItem(key());localStorage.removeItem(key()+'/undo')
      QubitChat.forget()
      switchChat()
      QubitMotion.swap(()=>{paintFilters(read());paint();show('home')})
    }
  }
- return {open,read,paint,toggleTheme,reset,filterButton,openFilters,clearFilters:()=>saveFilters({}),restore,personal,forget,cloud,preview,command(t){
+ return {open,draft,read,paint,toggleTheme,reset,filterButton,openFilters,clearFilters:()=>saveFilters({}),restore,personal,forget,cloud,preview,command(t){
    if(/верни как было/.test(t)){restore();return true}
    if(/забудь мои предпочтения/.test(t)){preview(normalize());return true}
    if(/^открой фильтры/.test(t)){openFilters();return true}

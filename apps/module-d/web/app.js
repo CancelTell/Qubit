@@ -144,6 +144,7 @@ function ratingSwitch(){
     (learningView?'<p class="sample-note">Вымышленные команды и встречи для тренировки. Они не влияют на рейтинг. Откройте карточку, чтобы перейти к заданию или стажировке.</p>':illustrativeNote())
 }
 function gate(reg = false) {
+  trail.clear()
   Desk.reset()
   ChatInputs.cancel()
   studio.detach()
@@ -184,6 +185,7 @@ function sectionScroller() {
 }
 function show(next = tab) {
   const identity = JSON.stringify([S.user?.login, S.user?.role, S.demo, !!S.cached])
+  trail.enter(next,app.dataset.identity!==identity)
   if (next==='home'||app.dataset.identity!==identity) Desk.reset()
   const paired=Desk.pinned()
   if(next!=='home'&&!paired){ChatInputs.cancel();studio.close()}
@@ -219,9 +221,12 @@ function show(next = tab) {
   face.toggleAttribute('inactive',tab!=='home'&&!paired)
   $('#body').replaceChildren()
   if (career.tabs.includes(tab)) career.render(tab)
-  else if (tab !== 'home') ({ events, companies, work })[tab]()
+  else if (tab !== 'home') {
+    const render = { events, companies, work }[tab]
+    render()
+    trail.placeBack()
+  }
   Desk.shown(next)
-  if(!Desk.child && changed && !$('div.flight') && !history.state?.qubit && tab!=='home')history.pushState({qubit:true},'')
   if (changed) {
     const scroller = sectionScroller()
     // Mobile sections already fade in. Moving the scroll container also moves its scrollbar.
@@ -233,6 +238,7 @@ function show(next = tab) {
 const sections = {
   jobs: 'Вакансии',
   internships: 'Стажировки',
+  responses: 'Отклики',
   portfolio: 'Портфолио',
   practice: 'Практика',
   events: 'События',
@@ -241,7 +247,7 @@ const sections = {
 function sectionButton(key) {
   const shortName=sections[key]
   return '<button type="button" data-a="'+key+'" title="'+labels[key]+'" aria-label="'+labels[key]+'">'+
-    QubitIcons.svg(key,22)+
+    QubitIcons.svg(QubitIcons.forAction(key),22)+
     '<span data-short="'+shortName+'">'+labels[key]+'</span></button>'
 }
 function mountShell() {
@@ -742,8 +748,8 @@ function openSection(section) {
   show(section)
 }
 const destinations = [
-  [/ваканс/, 'jobs'], [/стажиров/, 'internships'], [/портфоли/, 'portfolio'],
-  [/практик/, 'practice'], [/отклик/, 'responses'], [/календар|мероприят|событи/, 'events'],
+  [/отклик/, 'responses'], [/ваканс/, 'jobs'], [/стажиров/, 'internships'], [/портфоли/, 'portfolio'],
+  [/практик/, 'practice'], [/календар|мероприят|событи/, 'events'],
   [/рейтинг|компани/, 'companies'],
 ]
 let memory={}, pendingTurn
@@ -947,6 +953,7 @@ document.addEventListener('click', async (e) => {
   const [a, k] = target.dataset.a.split(':')
   try {
     switch (a) {
+      case 'sectionBack': trail.back();break
       case 'windows': Desk.menu();break
       case 'theme': await preferences.toggleTheme(target);break
       case 'settings': preferences.open();break
@@ -1203,14 +1210,129 @@ document.addEventListener('click', async (e) => {
     error(err)
   }
 })
-function goBack(){
- if(app.inert)return
- if(modal.open)QubitMotion.dismiss(modal)
- else if($('#studio'))QubitMotion.swap(studio.close)
- else if(Desk.active())Desk.back()
- else if($('header')&&tab!=='home')QubitMotion.swap(()=>show('home'))
+// Every pane owns its route snapshots. Only opaque positions go into browser history.
+const trail = (() => {
+  let visits=[], index=-1, session, restoring=false
+  const marker=()=>({qubit:session,step:index})
+  const previous=()=>visits[index-1]
+  function clear(){
+    visits=[]
+    index=-1
+    session=crypto.randomUUID()
+  }
+  function capture(){
+    const visit=visits[index]
+    if(!visit||!$('#body'))return
+    visit.scroll=sectionScroller().scrollTop
+    visit.settings=preferences.draft()
+    if(visit.settings)visit.settingsScroll=modal.scrollTop
+    visit.resume=!!$('.cv-editor')
+    visit.document=tab==='home'?studio.current():undefined
+    if(tab==='jobs'||tab==='internships')visit.filters=career.filters()
+    if(tab==='events'||tab==='companies')visit.catalog={form,grid,month,query,learningView,showProjection}
+    if(tab==='practice')visit.practice=career.path.snapshot()
+  }
+  function enter(next,reset){
+    if(restoring)return
+    if(reset)clear()
+    if(index<0){
+      visits.push({page:Desk.child?next:'home'})
+      index=0
+      if(!Desk.child){
+        history.scrollRestoration='manual'
+        history.replaceState(marker(),'')
+      }
+    }else if(visits[index].page!==next)capture()
+    if(visits[index].page===next)return
+    index++
+    visits.splice(index,visits.length,{page:next})
+    if(!Desk.child)history.pushState(marker(),'')
+  }
+  function render(visit){
+    restoring=true
+    try{
+      if(visit.filters)career.restoreFilters(visit.filters)
+      if(visit.catalog)({form,grid,month,query,showProjection}=visit.catalog)
+      show(visit.page)
+      if(visit.catalog?.learningView&&S.learning){
+        learningView=true
+        show()
+      }
+      if(visit.resume)Resume.open(Portfolio.selected())
+      if(visit.practice)career.path.restore(visit.practice)
+      if(visit.document)studio.restore(visit.document)
+      sectionScroller().scrollTop=visit.scroll||0
+      if(visit.settings){
+        preferences.open(visit.settings)
+        modal.scrollTop=visit.settingsScroll
+      }
+    }finally{restoring=false}
+  }
+  function restore(step){
+    navigationId++
+    return QubitMotion.swap(()=>{
+      if(!visits[step])return
+      capture()
+      index=step
+      render(visits[index])
+    })
+  }
+  // When the primary pane closes, keep the promoted pane's source and scroll position.
+  function transfer(){
+    capture()
+    return structuredClone(visits.slice(Math.max(0,index-1),index+1))
+  }
+  function adopt(entries){
+    visits.splice(index,visits.length,...entries)
+    if(entries.length>1){
+      index++
+      history.pushState(marker(),'')
+    }
+    render(visits[index])
+  }
+  const hasReturn=()=>tab==='responses'||(previous()?.page==='responses'&&tab!=='home')
+  function placeBack(){
+    const source=previous()
+    if(!hasReturn())return
+    const main=$('#body main')
+    if(!main)return
+    const names={jobs:'К вакансиям',internships:'К стажировкам',portfolio:'В портфолио',
+      practice:'К практике',events:'К мероприятиям',companies:'К компаниям',home:'К Кубиту',
+      responses:'К откликам',work:'В кабинет'}
+    const label=source?.settings?'К настройкам':source?.resume?'К резюме':source?.document?'К документу':
+      names[source?.page]||(Desk.child?'Закрыть окно':'К Кубиту')
+    main.insertAdjacentHTML('afterbegin',btn('sectionBack',label,'section-back','back'))
+  }
+  function back(){
+    if(!previous())return Desk.child?Desk.closeSection():QubitMotion.swap(()=>show('home'))
+    if(Desk.child)return restore(index-1)
+    if(history.state?.qubit===session&&history.state.step===index)return history.back()
+    return restore(index-1)
+  }
+  function pop(event){
+    if(!$('header')||app.inert)return
+    const state=event.state
+    if(state?.qubit!==session||!visits[state.step])return
+    if(state.step<index&&closeLayer()){
+      history.pushState(marker(),'')
+      return
+    }
+    return restore(state.step)
+  }
+  return {enter,clear,placeBack,back,pop,transfer,adopt,hasReturn,source:()=>previous()?.page}
+})()
+function closeLayer(){
+  if(modal.open)QubitMotion.dismiss(modal)
+  else if($('#studio')&&tab==='home')QubitMotion.swap(studio.close)
+  else if($('.cv-editor'))$('.cv-editor [data-pf=back]').click()
+  else if(Desk.active()&&Desk.back())return true
+  else return false
+  return true
 }
-addEventListener('popstate',goBack)
+function goBack(){
+  if(!app.inert&&!closeLayer())trail.back()
+}
+addEventListener('popstate',trail.pop)
 window.Capacitor?.Plugins.App?.addListener('backButton',()=>{if(tab==='home'&&!modal.open&&!$('#studio'))window.Capacitor.Plugins.App.minimizeApp();else goBack()})
 addEventListener('DOMContentLoaded',()=>{
   if(Desk.child)return Desk.boot()

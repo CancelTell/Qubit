@@ -1,5 +1,5 @@
 globalThis.QubitSettings=(()=>{
- const tabs=['jobs','internships','portfolio','practice','events','companies']
+ const tabs=['jobs','internships','responses','portfolio','practice','events','companies']
  const options={theme:['light','dark'],scale:[100,110,120,130],pause:[false,true],first:tabs,start:['home',...tabs],short:[false,true]}
  const criteria={skill:['','SQL','JavaScript','Python','Тестирование'],region:['','Омск'],hours:[0,10,20,30,40]}
  const filters=p=>Object.fromEntries(Object.entries(criteria).map(([k,a])=>[k,a.includes(p?.[k])?p[k]:a[0]]))

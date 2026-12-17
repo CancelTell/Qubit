@@ -59,16 +59,16 @@ header nav:has([data-studio]) {
 header nav:has([data-studio])::-webkit-scrollbar { display:none }
 header nav button { scroll-snap-align:start }
 header nav [data-studio] span { max-width:155px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-@media (min-width:1001px) {
+@media (min-width:1200px) {
   header:has(nav [data-studio]) { --nav-pad:clamp(9px,.9vw,18px); --nav-size:clamp(13px,1.08vw,17px) }
   header nav:has([data-studio]) { padding-inline:4px }
 }
-@media (max-width:1000px) {
+@media (max-width:1199px) {
   header nav:has([data-studio]) button:not(.logo) { flex:1 0 auto; min-width:55px; padding-inline:4px }
   header nav [data-studio] span { max-width:80px }
 }
 header .tab-shift { display:none }
-@media (min-width:1001px) {
+@media (min-width:1200px) {
   header.paged:has(nav [data-studio]) { grid-template-columns:max-content minmax(0,1fr) max-content }
   header.paged nav:has([data-studio]) {
     grid-area:1/2; display:grid; grid-auto-flow:column; gap:6px;
@@ -192,7 +192,7 @@ header .tab-shift { display:none }
 .studio-foot[hidden] {display:none}
 #studio-grip:focus-visible {outline:none}
 #studio-grip:focus-visible::before {box-shadow:0 0 0 4px var(--tint)}
-@media (max-width:1000px) {
+@media (max-width:1199px) {
   header nav:has([data-studio]) {
     --visible:5;
     gap:0;
@@ -208,7 +208,7 @@ header .tab-shift { display:none }
     display:block; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;
   }
 }
-@media (min-width:500px) and (max-width:1000px) {
+@media (min-width:500px) and (max-width:1199px) {
   header nav:has([data-studio]) { --visible:6 }
 }
 @media (max-width:370px) {

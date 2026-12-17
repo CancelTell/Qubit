@@ -259,6 +259,7 @@ const Desk = (() => {
     frame.qubitPane={
       section:key, snapshot:()=>structuredClone(S), session:()=>nativeSession,
       focus:()=>focus(panel),
+      close:()=>close(panel),
       changed:next=>{
         if(!panel.isConnected)return
         if(panel.dataset.section!==next)moveTabs(()=>rename(panel,next))
@@ -275,6 +276,12 @@ const Desk = (() => {
     document.addEventListener('pointerdown',bridge.focus,true)
     document.addEventListener('focusin',bridge.focus)
     bridge.navigate=key=>QubitMotion.swap(()=>{S=bridge.snapshot();openSection(key)})
+    bridge.takeOver=trail.transfer
+    bridge.back=()=>{
+      if(!modal.open&&!trail.hasReturn()&&!$('.cv-editor'))return false
+      goBack()
+      return true
+    }
     show(bridge.section)
   }
   function navigate(key){
@@ -487,9 +494,11 @@ const Desk = (() => {
       if(!extras.length)return show('home')
       const other=extras.shift()
       const key=other.dataset.section
+      const visits=other.querySelector('iframe').qubitPane.takeOver?.()
       other.remove()
       p.inert=false
-      show(key)
+      if(visits)trail.adopt(visits)
+      else show(key)
     }else{
       extras.splice(extras.indexOf(p),1)
     }
@@ -502,9 +511,12 @@ const Desk = (() => {
     }
   }
   function back(){
+    if(current!==primary&&current?.querySelector('iframe')?.qubitPane.back?.())return true
+    if(current===primary&&trail.hasReturn())return false
     if(expanded)maximize(expanded)
     else if(chat)close(chat)
     else if(board)close(extras.at(-1))
+    return true
   }
   function draggable(logo){
     let drag, ignore=false
@@ -564,5 +576,5 @@ const Desk = (() => {
     if('paneClose' in data)close(button.closest('.desk-pane'))
     if('paneExpand' in data)maximize(button.closest('.desk-pane'))
   })
-  return {mount,shown,reset,closeChat:()=>close(chat),child,boot,visit,active,inPane,pinned,context,menu,navigate,palette,back}
+  return {mount,shown,reset,closeChat:()=>close(chat),closeSection:()=>bridge.close(),child,boot,visit,active,inPane,pinned,context,menu,navigate,palette,back}
 })()

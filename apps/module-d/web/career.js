@@ -75,6 +75,7 @@ const career = (() => {
       '</div></div>' +
       body +
       '</main>'
+    trail.placeBack()
   }
   const link = (j) => row('position:' + j.id, j.title, j.org + ', ' + j.skill + ', ' + j.format+(j.example?' · Учебный пример':''))
   let search = '', format = ''
@@ -358,7 +359,7 @@ const career = (() => {
       (b.created||'').localeCompare(a.created||'')||a.job.id.localeCompare(b.job.id))
     wrap(
       'Мои отклики',
-      btn('portfolio', 'Портфолио'),
+      '',
       list.length
         ? list
             .map((d) => {
@@ -415,8 +416,11 @@ const career = (() => {
               )
             })
             .join('')
-        : '<p>Черновиков пока нет. Откройте вакансию или стажировку и выберите «Собрать отклик».</p>' +
-            '<div class="line">'+btn('jobs','К вакансиям')+btn('internships','К стажировкам')+'</div>',
+        : '<section class="box stack"><h2>Черновиков пока нет</h2>' +
+            '<p>Откройте вакансию или стажировку, выберите «Собрать отклик» и сохраните черновик. Здесь можно будет изменить письмо и отметить, как прошёл отбор.</p>' +
+            '<div class="line">'+
+            (trail.source()==='jobs'?'':btn('jobs','Найти вакансию'))+
+            (trail.source()==='internships'?'':btn('internships','Найти стажировку'))+'</div></section>',
     )
   }
   window.addEventListener('storage',event=>{
@@ -633,5 +637,7 @@ const career = (() => {
     },
     true,
   )
-  return { tabs, render, all, get, row, workForm, read, path,scope:key,clear,forget }
+  const filters=()=>({search,format,priorSection,useExamples})
+  const restoreFilters=saved=>{({search,format,priorSection,useExamples}=saved)}
+  return { tabs, render, all, get, row, workForm, read, path,scope:key,clear,forget,filters,restoreFilters }
 })()

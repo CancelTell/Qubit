@@ -116,7 +116,7 @@ const studio = (() => {
     if (!row) return
     const header = row.parentNode
     header.classList.remove('paged', 'tight-nav', 'labels-only')
-    if (innerWidth > 1000) {
+    if (innerWidth >= 1200) {
       // Fit the actual labels, including the current role, custom tabs and preferred text size.
       const actions = header.querySelector('.actions')
       const right = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight)
@@ -125,7 +125,7 @@ const studio = (() => {
       if (crowded()) header.classList.add('labels-only')
     }
     if (!row.querySelector('[data-studio]')) return
-    if (innerWidth > 1000 && row.scrollWidth > row.clientWidth + 1) {
+    if (innerWidth >= 1200 && row.scrollWidth > row.clientWidth + 1) {
       if (!header.querySelector('.tab-shift')) {
         for (const [direction, caption, delta] of [
           ['prev', 'Предыдущие вкладки', -1],
@@ -771,6 +771,11 @@ const studio = (() => {
     fitTabs,
     launcher,
     close,
+    current: () => active?.id,
+    restore(id) {
+      const tab = state.tabs.find(t => t.id === id)
+      if (tab) open(tab)
+    },
     reply,
     reopen,
     take,

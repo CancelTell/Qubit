@@ -77,7 +77,8 @@ try{
       }).observe(document.body,{childList:true})
     })
     original=await menu()
-    assert.equal(original.length,6)
+    assert.equal(original.length,7)
+    assert.ok(original.includes('responses'))
     await snap('intro')
     if(width===1440){
       await click('[data-tour=start]')

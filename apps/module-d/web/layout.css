@@ -23,7 +23,18 @@ p .link-arrow {width:1em; height:1em}
   :root a:hover > .link-arrow { translate:1.5px -1.5px }
 }
 
-/* Keep the six sections in their configured order at every viewport. */
+main button.section-back:not(.logo) {
+  position:sticky;
+  top:8px;
+  z-index:4;
+  width:fit-content;
+  justify-self:start;
+  align-self:start;
+  min-height:40px;
+  padding:8px 14px;
+  border-radius:20px;
+}
+main button.section-back:not(.bare) { background-color:var(--surface); box-shadow:inset 0 0 0 1px var(--line),0 3px 12px #00000008 }
 header {
   --control-size:clamp(44px, 3.45vw, 54px);
   --nav-size:clamp(14px, 1.16vw, 18px);
@@ -64,7 +75,11 @@ header .actions .gear svg {
   height:var(--glyph-size);
 }
 header .actions .bare { padding-inline:5px }
-@media (min-width:1001px) {
+/* The account shortcut duplicates the portfolio tab. Keep it when the tab is hidden. */
+@media (min-width:761px) and (max-width:1450px) {
+  header:has(nav [data-a=portfolio]:not([hidden])) .actions [data-a=portfolio] {display:none}
+}
+@media (min-width:1200px) {
   header nav button { gap:.44em }
   header nav svg {width:1.2em; height:1.2em}
   header.tight-nav :is(nav,.actions) button:not(.gear) {
@@ -74,6 +89,14 @@ header .actions .bare { padding-inline:5px }
   }
   header.tight-nav :is(nav,.actions) {gap:5px}
   header.labels-only nav svg, header.labels-only .action-icon {display:none}
+}
+@media (min-width:1200px) and (max-width:1440px) {
+  header:has(nav [data-a=responses]) :is(nav,.actions) button:not(.gear){
+    padding-inline:8px;
+    font-size:clamp(13px,1vw,15px);
+    gap:5px;
+  }
+  header:has(nav [data-a=responses]) :is(nav,.actions){gap:5px}
 }
 @media (min-width:761px) and (max-width:960px), (max-width:480px) {
   header:has([data-a=exit]) .action-icon {display:none}
@@ -117,7 +140,7 @@ header .actions { grid-column:3 }
   header :is(nav,.actions) button { font-size:13px }
   header .actions {gap:5px}
 }
-@media (max-width:1000px) {
+@media (max-width:1199px) {
   header {
     display:flex;
     justify-content:space-between;
@@ -133,7 +156,7 @@ header .actions { grid-column:3 }
   }
   header nav button:not(.logo) {
     display:flex;
-    flex:1 1 0;
+    flex:1 1 auto;
     flex-direction:column;
     height:56px;
     gap:4px;
@@ -216,6 +239,21 @@ header .actions { grid-column:3 }
   header nav { width:calc(100% - 12px); padding:5px; gap:1px }
   header nav button:not(.logo) {min-width:42px;padding:0}
   header nav button span::after {font-size:9.5px;letter-spacing:-.045em}
+}
+@media (max-width:460px) {
+  header nav:not(:has([data-studio])):has(> button:nth-child(7 of :not([hidden]))) {
+    width:calc(100% - 12px);
+    gap:1px;
+    padding-inline:4px;
+  }
+  header nav:not(:has([data-studio])):has(> button:nth-child(7 of :not([hidden]))) button:not(.logo) {
+    min-width:40px;
+    padding-inline:0;
+  }
+  header nav button span::after {font-size:clamp(9px,2.38vw,11px);letter-spacing:-.035em}
+}
+@media (max-width:359px) {
+  header nav:not(:has([data-studio])):has(> button:nth-child(7 of :not([hidden]))) button span {display:none}
 }
 @media (max-height:490px) {
   header { padding-block:4px; --control-size:36px }

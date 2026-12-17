@@ -325,7 +325,7 @@ try {
     await page.setViewportSize({width,height:720})
     const bar=await page.locator('header nav').evaluate(nav=>{
       const tabs=Array.from(nav.children,el=>el.getBoundingClientRect())
-      return tabs.length===6 && tabs.every(box=>box.left>=0 && box.right<=innerWidth &&
+      return tabs.length===7 && tabs.every(box=>box.left>=0 && box.right<=innerWidth &&
         box.top===tabs[0].top && box.width>=40 && box.height>=40) &&
         (innerWidth<=760 ? getComputedStyle(nav).position==='fixed' : tabs[0].bottom<=nav.parentElement.offsetHeight) &&
         document.documentElement.scrollWidth<=innerWidth
