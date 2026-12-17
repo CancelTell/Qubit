@@ -15,6 +15,7 @@ const Desk = (() => {
   const extras=[]
   const sectionsOpen=()=>[primary,...extras].filter(Boolean)
   const windows=()=>[...sectionsOpen(),chat].filter(Boolean)
+  const inPane=key=>sectionsOpen().some(p=>p.dataset.section===key)
   const pinned=()=>!!chat
   const active=()=>!!board
   const context=()=>chat?current?.dataset.section:undefined
@@ -107,6 +108,88 @@ const Desk = (() => {
     for(const node of document.querySelectorAll('.hero>h1,.hero .composer,.hero .chat-tools,.hero .start-actions'))
       QubitMotion.appear(node)
   }
+  // Keep the original buttons in their personalised order, including pinned documents.
+  const shortcuts='header nav [data-a],header .actions [data-a=portfolio],header .actions [data-a=work]'
+  let changingTabs=false
+  function moveTabs(update){
+    if(changingTabs)return update()
+    stopFlights()
+    const before=animate()&&!document.hidden?tabPositions():null
+    changingTabs=true
+    try{update()}finally{changingTabs=false}
+    const {hidden}=preferences.read()
+    for(const button of document.querySelectorAll(shortcuts)){
+      const key=button.dataset.a
+      const menu=button.closest('nav')
+      button.hidden=inPane(key)||!!menu&&hidden.includes(key)
+      if(!menu)continue
+      const selected=!board&&key===tab&&!button.hidden
+      button.classList.toggle('dark',selected)
+      if(selected)button.setAttribute('aria-current','page')
+      else button.removeAttribute('aria-current')
+    }
+    studio.fitTabs()
+    if(before)animateTabs(before,tabPositions())
+  }
+
+  const flights=new Set()
+  function stopFlights(){
+    for(const animation of flights)animation.cancel()
+    flights.clear()
+  }
+  window.addEventListener('resize',stopFlights)
+  function tabPositions(){
+    const positions=new Map()
+    const measure=(key,el,pane)=>{
+      const box=el.getBoundingClientRect()
+      if(!box.width||!box.height||box.bottom<=0||box.top>=innerHeight)return
+      const x=box.left+box.width/2,y=box.top+box.height/2
+      const row=el.closest('nav')?.getBoundingClientRect()
+      if(row&&(x<row.left||x>row.right))return
+      if(!positions.has(key))positions.set(key,{el,pane,x,y,width:box.width,height:box.height})
+    }
+    for(const button of document.querySelectorAll(shortcuts+',header nav [data-studio]')){
+      measure(button.dataset.a||button.dataset.studio,button,false)
+    }
+    for(const panel of sectionsOpen())measure(panel.dataset.section,panel.querySelector('.desk-bar strong'),true)
+    return positions
+  }
+  function glide(el,frames,duration){
+    const animation=el.animate(frames,{duration,easing:'cubic-bezier(.36,0,.18,1)'})
+    flights.add(animation)
+    const done=animation.finished.catch(()=>{}).then(()=>flights.delete(animation))
+    return done
+  }
+  function animateTabs(before,after){
+    for(const [key,to] of after){
+      const from=before.get(key)
+      if(!from)continue
+      const dx=from.x-to.x,dy=from.y-to.y
+      if(from.pane===to.pane){
+        if(!to.pane&&Math.abs(dx)+Math.abs(dy)>1)
+          glide(to.el,[{translate:dx+'px '+dy+'px'},{translate:'none'}],390)
+        continue
+      }
+      // Only the icon travels. The two labels keep their natural size at both ends.
+      const glass=document.createElement('span')
+      glass.className='desk-transfer'
+      glass.setAttribute('aria-hidden','true')
+      glass.innerHTML=svg(icon(key),19)
+      document.body.append(glass)
+      const shape=(x,y,w,h)=>({
+        transform:'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)',
+        width:w+'px',height:h+'px',
+      })
+      const edge=p=>shape(p.x,p.y,p.width+(p.pane?18:0),p.pane?34:p.height)
+      glide(glass,[
+        {...edge(from),opacity:.65,borderRadius:'15px'},
+        {...shape(to.x+dx*.5,to.y+dy*.5-10,52,40),opacity:1,borderRadius:'24px',offset:.5},
+        {...edge(to),opacity:0,borderRadius:'15px'}
+      ],480).then(()=>glass.remove())
+      glide(to.el,[{opacity:0},{opacity:0,offset:.49},{opacity:1}],480)
+    }
+  }
+
   function menu(){
     dismissOffer()
     const keys=active()?windows().map(p=>p.dataset.section):[tab]
@@ -150,12 +233,6 @@ const Desk = (() => {
       const text='Кубит · '+title(key)
       if(label.textContent!==text)label.textContent=text
     }
-    for(const button of document.querySelectorAll('header nav [data-a]')){
-      const on=key===button.dataset.a
-      button.classList.toggle('dark',on)
-      if(on)button.setAttribute('aria-current','page')
-      else button.removeAttribute('aria-current')
-    }
     if(panel.hidden)QubitMotion.swap(()=>{
       expanded=null
       arrange()
@@ -166,7 +243,7 @@ const Desk = (() => {
     if(next!=='home')dismissOffer()
     if(guide&&guide!=='size')lesson(next==='portfolio'?'pin':undefined)
     if(primary){
-      rename(primary,next)
+      if(primary.dataset.section!==next)moveTabs(()=>rename(primary,next))
       focus(primary)
     }
   }
@@ -184,7 +261,7 @@ const Desk = (() => {
       focus:()=>focus(panel),
       changed:next=>{
         if(!panel.isConnected)return
-        rename(panel,next)
+        if(panel.dataset.section!==next)moveTabs(()=>rename(panel,next))
         if(panel===current)focus(panel)
       },
     }
@@ -202,7 +279,7 @@ const Desk = (() => {
   }
   function navigate(key){
     if(!board)return false
-    if(expanded===chat)maximize(chat)
+    if(chat&&expanded===chat)maximize(chat)
     const existing=sectionsOpen().find(p=>p.dataset.section===key)
     if(existing){
       focus(existing)
@@ -231,6 +308,10 @@ const Desk = (() => {
     dismissOffer()
     if(!board&&key===tab)return
     if(board&&windows().length>=capacity())return notice('Закрой одно из окон, чтобы добавить ещё одно.')
+    if(inPane(key)||key==='home'&&chat)return
+    moveTabs(()=>insertPane(key,from))
+  }
+  function insertPane(key,from){
     const onHome=tab==='home'
     expanded=null
     if(!board)begin(onHome?key:tab)
@@ -251,7 +332,10 @@ const Desk = (() => {
     }
     arrange()
     focus(current)
-    if(animate()){
+    if(!animate()||onHome)return
+    if(added!==chat){
+      QubitMotion.appear(added.querySelector('iframe'),6)
+    }else{
       const box=added.getBoundingClientRect()
       const origin=from||$('header [data-a=windows]').getBoundingClientRect()
       const x=origin.x+origin.width/2-box.x-box.width/2,y=origin.y+origin.height/2-box.y-box.height/2
@@ -334,7 +418,9 @@ const Desk = (() => {
   function reset(){
     lesson()
     dismissOffer()
-    if(!board)return
+    if(board)moveTabs(dismantle)
+  }
+  function dismantle(){
     if(chat){
       studio.close()
       board.before($('.hero'))
@@ -383,10 +469,9 @@ const Desk = (() => {
     if(!p||!p.isConnected||p.inert)return
     p.inert=true
     if(p===chat&&animate()&&!p.hidden)await returnCube(p)
-    return QubitMotion.swap(()=>removePane(p))
+    return QubitMotion.swap(()=>{if(p.isConnected)moveTabs(()=>removePane(p))})
   }
   function removePane(p){
-    if(!p.isConnected)return
     expanded=null
     if(p===chat){
       lesson()
@@ -478,5 +563,5 @@ const Desk = (() => {
     if('paneClose' in data)close(button.closest('.desk-pane'))
     if('paneExpand' in data)maximize(button.closest('.desk-pane'))
   })
-  return {mount,shown,reset,closeChat:()=>close(chat),child,boot,visit,active,pinned,context,menu,navigate,palette,back}
+  return {mount,shown,reset,closeChat:()=>close(chat),child,boot,visit,active,inPane,pinned,context,menu,navigate,palette,back}
 })()

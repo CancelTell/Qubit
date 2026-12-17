@@ -149,7 +149,7 @@ const studio = (() => {
       row.style.setProperty('--slots', Math.max(2, Math.floor(row.clientWidth / 132)))
       updateArrows(row)
     }
-    const selected = row.querySelector('[aria-current=page]')
+    const selected = row.querySelector('[aria-current=page]:not([hidden])')
     if (selected) showTab(selected)
   }
   function updateArrows(row) {
@@ -190,7 +190,7 @@ const studio = (() => {
       const item = state.tabs.find((t) => b.dataset.studio === 'open:' + t.id)
       if (!item)
         return (
-          '<div class="order-static">' + esc(b.title) + (b.hidden ? ' · скрыто' : '') + '</div>'
+          '<div class="order-static">' + esc(b.title) + (Desk.inPane(b.dataset.a) ? ' · в окне' : b.hidden ? ' · скрыто' : '') + '</div>'
         )
       const ctrl = (name, label, icon, disabled = false) =>
         button(name + ':' + item.id, label, icon).replace(
@@ -761,6 +761,7 @@ const studio = (() => {
   return {
     mount,
     nav,
+    fitTabs,
     launcher,
     close,
     reply,

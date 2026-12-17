@@ -46,7 +46,7 @@ const preferences=(()=>{
    const order=[...new Set([p.first,...p.favorites,...tabs])]
    order.forEach((t,i)=>{
      const b=nav.querySelector('[data-a='+t+']')
-     b.hidden=p.hidden.includes(t)
+     b.hidden=p.hidden.includes(t)||Desk.inPane(t)
      const text=labels[t]+(p.favorites.includes(t)?', в избранном':'')
      const caption=b.querySelector('span')
      if(caption.textContent!==labels[t])caption.textContent=labels[t]

@@ -25,6 +25,11 @@ try{
   const click=sel=>page.locator(sel).first().click()
   const nav=key=>click('header nav [data-a="'+key+'"]')
   const visible=sel=>page.locator(sel).first().waitFor()
+  const menu=()=>page.locator('header nav button[data-a]:visible').evaluateAll(nodes=>nodes.map(b=>b.dataset.a))
+  let original
+  const checkMenu=async (...open)=>{
+    assert.deepEqual(await menu(),original.filter(key=>!open.includes(key)))
+  }
   const snap=async label=>{
     await page.waitForTimeout(420)
     await page.screenshot({path:'dist/workspace-'+width+'-'+label+'.png'})
@@ -60,6 +65,19 @@ try{
   try{
     await guest()
     await visible('[data-tour=start]')
+    await page.evaluate(()=>{
+      window.transfers=[]
+      new MutationObserver(records=>{
+        for(const record of records)for(const el of record.addedNodes){
+          if(!el.classList?.contains('desk-transfer'))continue
+          const track=el.getAnimations().find(a=>a.effect.getKeyframes().some(f=>f.width))
+          const frames=track?.effect.getKeyframes()
+          transfers.push(!!frames&&frames[0].transform!==frames.at(-1).transform)
+        }
+      }).observe(document.body,{childList:true})
+    })
+    original=await menu()
+    assert.equal(original.length,6)
     await snap('intro')
     if(width===1440){
       await click('[data-tour=start]')
@@ -74,8 +92,10 @@ try{
     await page.waitForTimeout(380)
     await pin()
     await snap('pair')
+    await checkMenu('portfolio')
     await click('.desk-chat [data-pane-expand]')
     await visible('html:not(:active-view-transition) .desk[data-count="1"]')
+    await checkMenu('portfolio')
     assert.equal(await page.locator('.desk-pane:visible').count(),1)
     await click('.desk-chat [data-pane-expand]')
     await visible('html:not(:active-view-transition) .desk[data-count="2"]')
@@ -97,6 +117,7 @@ try{
     await visible('#answer .turn:nth-child(2) .note')
     assert.deepEqual(turns,['portfolio','jobs'])
     await snap('answer')
+    await checkMenu('jobs')
     if(!phone){
       for(const key of ['portfolio','companies']){
         await click('[data-a=windows]')
@@ -108,6 +129,7 @@ try{
       await frames.first().contentFrame().locator('.pf-home').waitFor()
       await frames.last().contentFrame().locator('main').waitFor()
       await snap('four')
+      await checkMenu('jobs','portfolio','companies')
       await page.setViewportSize({width:390,height:795})
       await visible('.desk[data-count="2"]')
       assert.equal(await page.locator('.desk-pane:visible').count(),2)
@@ -121,11 +143,29 @@ try{
       assert.equal(turns.at(-1),'portfolio')
       await click('.desk-pane[data-section=companies] [data-pane-close]')
       await snap('three')
+      await checkMenu('jobs','portfolio')
       await click('.desk-pane[data-section=portfolio] [data-pane-close]')
     }
     await click('.desk-chat [data-pane-close]')
     await page.waitForSelector('.desk',{state:'detached'})
     await visible('#options')
+    await checkMenu()
+    // Switch the secondary section without a chat, then close the primary pane.
+    await click('[data-a=windows]')
+    await click('[data-pane-add=internships]')
+    await visible('.desk-pane[data-section=internships] iframe')
+    await checkMenu('jobs','internships')
+    await page.frameLocator('.desk-pane iframe').locator('#options').waitFor()
+    await nav('portfolio')
+    await visible('.desk-pane[data-section=portfolio] iframe')
+    await checkMenu('jobs','portfolio')
+    await click('.desk-pane[data-section=jobs] [data-pane-close]')
+    await page.waitForSelector('.desk',{state:'detached'})
+    await visible('.pf-home')
+    await page.waitForSelector('.desk-transfer',{state:'detached'})
+    await checkMenu()
+    const moves=await page.evaluate(()=>transfers)
+    assert.ok(width===320?moves.length===0:moves.length>=6&&moves.every(Boolean))
     await click('header .logo')
     await visible('#answer .note')
     await guest()
@@ -143,9 +183,11 @@ try{
       await click('[data-a=windows]')
       await click('[data-pane-add=portfolio]')
       await visible('.desk-chat')
+      await checkMenu('portfolio')
       await click('header .logo')
       await page.waitForSelector('.desk',{state:'detached'})
       await visible('.pf-home')
+      await checkMenu()
     }
     assert.deepEqual(errors,[])
     console.log(width,'PASS · обучение, жест, изменение размера, контекст, навигация, повторный вход')

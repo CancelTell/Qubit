@@ -33,6 +33,29 @@
   }
   header:has(.desk-brand) .actions :is([data-a=portfolio],[data-a=work]) svg.action-icon {display:block;width:18px;height:18px}
 }
+header .actions button[hidden] {display:none!important}
+.desk-transfer {
+  position:fixed;
+  top:0;
+  left:0;
+  z-index:90;
+  pointer-events:none;
+  display:grid;
+  place-items:center;
+  color:var(--ink);
+  overflow:hidden;
+  background:linear-gradient(130deg,#ffffff47,transparent 58%),color-mix(in srgb,var(--surface) 68%,transparent);
+  backdrop-filter:blur(14px) saturate(1.25);
+  box-shadow:inset 0 1px 1px #fffa,inset 0 -1px 2px var(--line),0 6px 20px #0001;
+}
+.desk-transfer::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(110deg,transparent 28%,#fff6 49%,transparent 68%);
+  animation:desk-sheen .48s ease both;
+}
+@keyframes desk-sheen {from{translate:-100%}to{translate:100%}}
 .desk-return {position:fixed;pointer-events:none;aspect-ratio:1;z-index:90}
 .desk-ghost {pointer-events:none;position:fixed;top:-40px;left:-40px;width:80px;height:80px;z-index:90;filter:drop-shadow(0 12px 12px #0002)}
 .desk-ghost qubit-agent {width:100%}
@@ -149,7 +172,7 @@ html:has(.desk) {overflow:hidden;overscroll-behavior:none}
 .desk-grip[hidden],.desk-pane[hidden] {display:none}
 .desk-pane.is-current {border-color:var(--line-hover)}
 .desk-bar {padding:6px 10px 6px 18px;gap:5px;border-bottom:1px solid var(--line);flex:none}
-.desk-bar strong {font-size:14px;min-width:0;flex:1}
+.desk-bar strong {font-size:14px;min-width:0;margin-right:auto}
 .desk-bar span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .desk-bar button {height:34px;width:34px;color:var(--muted)}
 .desk-bar button[data-pane-close] {background:var(--well)}
