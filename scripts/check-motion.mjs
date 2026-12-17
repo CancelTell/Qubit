@@ -15,9 +15,25 @@ const click=s=>p.locator(s).first().click()
 const ready=()=>p.waitForSelector('dialog[open]:not([data-moving])')
 const settings='header [data-a=settings]'
 const dialog=p.locator('dialog')
+async function checkTone(selector){
+  const item=p.locator(selector).first()
+  const style=()=>item.evaluate(async el=>{
+    await Promise.allSettled(el.getAnimations().map(a=>a.finished))
+    const css=getComputedStyle(el)
+    return {decoration:css.textDecorationLine,background:css.backgroundColor}
+  })
+  await p.mouse.move(2,2)
+  const before=await style()
+  await item.hover()
+  const after=await style()
+  assert.equal(before.decoration,'none',selector)
+  assert.equal(after.decoration,'none',selector)
+  assert.notEqual(after.background,before.background,selector+' needs a tonal hover')
+}
 try{
   await p.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
   await p.goto(base,{waitUntil:'domcontentloaded'})
+  await checkTone('[data-a=guest]')
   await click('[data-a=guest]')
   await p.waitForSelector('.flight',{state:'detached'})
   for(const how of ['outside','cross','Escape','resize','fast','nested','tap']){
@@ -86,7 +102,10 @@ try{
     await p.waitForFunction(name=>effects.includes(name),name)
     await p.waitForSelector('html:not(:active-view-transition)')
   }
+  await change('header nav [data-a=events]')
+  await checkTone('#filter summary')
   await change('header [data-a=theme]','reveal-theme')
+  await checkTone('#filter summary')
   await change('header nav [data-a=jobs]')
   for(const [width,height] of [[1366,800],[740,360],[320,568],[390,814]]){
     await p.setViewportSize({width,height})

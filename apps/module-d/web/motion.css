@@ -48,10 +48,9 @@ input[type=file]::file-selector-button:hover { background:var(--line) }
   box-shadow:var(--glass-edge);
   font-size:14px;
   line-height:1.35;
-  text-decoration:none;
   transition:background-color .2s, box-shadow .2s, transform .2s;
 }
-.qb-link:hover { background-color:var(--glass-hover); box-shadow:inset 0 0 0 1px var(--line-hover) }
+.qb-link:is(:hover, :focus-visible, :active) { background-color:var(--glass-hover); box-shadow:inset 0 0 0 1px var(--line-hover) }
 .qb-link:active { transform:scale(.982) }
 p .qb-link { min-height:0; padding:3px 8px; gap:4px; border-radius:8px; font-size:inherit }
 input[type=checkbox] {
@@ -80,7 +79,8 @@ input[type=checkbox]::before {
 input[type=checkbox]:checked { background:var(--ink); border-color:var(--ink) }
 input[type=checkbox]:checked::before { transform: scale(1) }
 input[type=checkbox]:active { transform:scale(.94) }
-summary { cursor: pointer; list-style: none; width: fit-content }
+summary { cursor:pointer; list-style:none; width:fit-content; border-radius:6px }
+summary:is(:hover, :focus-visible, :active) { box-shadow:0 0 0 3px var(--tone-hover) }
 summary::-webkit-details-marker { display:none }
 summary::before {
   content: "";

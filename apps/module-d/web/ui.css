@@ -56,6 +56,7 @@ dialog::-webkit-scrollbar-track:vertical { margin: var(--head-height, 20px) 0 20
   --wash: #f2f2f2;
   --soft: #eee;
   --tint: #1919190a;
+  --tone-hover: #19191917;
   --scrim: #0003;
   --glass: linear-gradient(165deg, #ffffffc9, #eeeeee9c), #f1f1f180;
   --glass-edge: inset 0 0 0 1px #17171714, inset 0 2px 1px #fff9;
@@ -79,6 +80,7 @@ dialog::-webkit-scrollbar-track:vertical { margin: var(--head-height, 20px) 0 20
   --wash: #303033;
   --soft: #343437;
   --tint: #ffffff14;
+  --tone-hover: #ffffff21;
   --scrim: #0008;
   --glass: linear-gradient(165deg, #ffffff0f, transparent), #252527;
   --glass-edge: inset 0 0 0 1px #ffffff16, inset 0 2px 1px #ffffff06;
@@ -160,15 +162,26 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.bare,
-.bare:hover {
+:where(a, button, summary, [role=link], [role=button], abbr[title], ins, u) {
+  text-decoration: none;
+}
+:where(a, [role=link], abbr[title], ins, u), .qb-rank-bad {
+  color: var(--ink);
+  background-color: var(--tint);
+  border-radius: 6px;
+}
+:where(a, [role=link]), summary {
+  transition: color .18s, background-color .18s, box-shadow .18s;
+}
+.bare {
   background: transparent;
   padding: 4px;
   color: var(--control);
 }
-.bare:hover {
+.bare:where(:not(:disabled, .qb-select)):is(:hover, :focus-visible, :active),
+:is(a, [role=link], summary):is(:hover, :focus-visible, :active) {
   color: var(--ink);
-  background: var(--well);
+  background-color: var(--tone-hover);
 }
 h1,
 h2,
@@ -295,7 +308,6 @@ select, .qb-menu { --menu-shadow: 0 10px 32px #00000014, 0 2px 6px #00000008 }
 select[hidden] { display: none }
 button.qb-select.bare {
   transform: none;
-  text-decoration: none;
   width: 100%;
   display: flex;
   align-items: center;
@@ -1167,9 +1179,6 @@ button[hidden]{display:none}
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
-.qb-rank-bad {
-  text-decoration: underline;
-}
 .qb-rank-note {
   padding: 10px 14px;
   border-radius: 12px;
@@ -1280,7 +1289,7 @@ header .logo qubit-agent { width:100%; height:auto; }
 }
 .chat-open b {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:550}
 .chat-open small {color:var(--muted)}
-.chat-row button.bare:hover {text-decoration:none; background:var(--soft); color:var(--ink)}
+.chat-row button.bare:hover {background:var(--soft); color:var(--ink)}
 #studio .chat-switch span {display:none}
 @media (max-width:620px) {
   .chat-switch span {display:none}

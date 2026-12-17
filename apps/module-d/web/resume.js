@@ -60,7 +60,7 @@ const Resume = (() => {
           stack.push({text:w.project,bold:true,headlineLevel:1,margin:[0,4,0,2]},
             {text:[w.role,w.summary,w.contribution,w.result].filter(Boolean).join('\n')})
           const url=Portfolio.link(w.github)
-          if(url)stack.push({text:w.github,link:url,fontSize:10,color,decoration:'underline'})
+          if(url)stack.push({text:w.github,link:url,fontSize:10,color,background:'#eff0f2'})
         }
         blocks.push({stack})
         continue
