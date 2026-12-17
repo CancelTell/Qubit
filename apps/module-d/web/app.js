@@ -276,10 +276,9 @@ const sections = {
   companies: 'Компании',
 }
 function sectionButton(key) {
-  const shortName=sections[key]
   return '<button type="button" data-a="'+key+'" title="'+labels[key]+'" aria-label="'+labels[key]+'">'+
     QubitIcons.svg(QubitIcons.forAction(key),22)+
-    '<span data-short="'+shortName+'">'+labels[key]+'</span></button>'
+    '<span>'+labels[key]+'</span></button>'
 }
 function mountShell() {
   studio.close()

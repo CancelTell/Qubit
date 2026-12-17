@@ -98,9 +98,7 @@ const studio = (() => {
         b.classList.add('dark')
         b.setAttribute('aria-current', 'page')
       }
-      const short = t.title === 'PDF-читалка' ? 'Читалка' : t.title
-      b.innerHTML =
-        svg(t.kind) + '<span data-short="' + esc(short) + '">' + esc(t.title) + '</span>'
+      b.innerHTML = svg(t.kind) + '<span>' + esc(t.title) + '</span>'
       const index = t.pinned
         ? i
         : t.position == null

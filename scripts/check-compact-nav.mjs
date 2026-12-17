@@ -23,6 +23,29 @@ try {
     await page.click('[data-a=guest]')
     await page.waitForSelector('.hero:visible')
     await page.evaluate(() => document.fonts.ready)
+    const fullLabels = async (wrapped=false) => {
+      const result = await page.locator('header nav').evaluate(row=>{
+        const labels = [...row.querySelectorAll('button:not([hidden]) span')]
+        const clipped = labels.filter(label=>{
+          const button=label.closest('button')
+          const rect=label.getBoundingClientRect()
+          const range=document.createRange()
+          range.selectNodeContents(label)
+          const splitWord=button.dataset.a && !label.textContent.includes(' ') && range.getClientRects().length>1
+          return splitWord || !rect.width || !parseFloat(getComputedStyle(label).fontSize) || label.textContent!==button.title ||
+            label.scrollWidth>label.clientWidth+1 || label.scrollHeight>label.clientHeight+1 ||
+            button.scrollHeight>button.clientHeight+1 || button.scrollWidth>button.clientWidth+1
+        }).map(label=>label.textContent)
+        return {
+          clipped, overflow:row.scrollHeight>row.clientHeight+1,
+          wrapped:labels.some(label=>label.offsetHeight>parseFloat(getComputedStyle(label).lineHeight)*1.5),
+        }
+      })
+      assert.deepEqual(result.clipped,[], 'Полные названия вкладок · '+width)
+      assert.ok(!result.overflow,'Высота панели · '+width)
+      if (wrapped) assert.ok(result.wrapped,'Перенос длинной подписи · '+width)
+    }
+    await fullLabels()
     const one = async () => assert.equal(await page.locator('qubit-agent:visible,.reply-author img:visible').count(),1)
     await one()
     assert.equal(await page.getByText('Что получит OpenAI?',{exact:true}).count(),0)
@@ -102,7 +125,8 @@ try {
       // Extra documents still belong to the same strip. They must not move the account controls.
       const withNotes = async count => {
         await page.evaluate(n=>localStorage.setItem('qubit-studio/[null,false]', JSON.stringify({
-          tabs:Array.from({length:n},(_,i)=>({id:String(i),kind:'note',title:'Заметка '+(i+1),books:[]})),split:40,
+          tabs:Array.from({length:n},(_,i)=>({id:String(i),kind:'note',title:n>1 && i===0 ? 'Моя библиотека учебных материалов по аналитике' :
+            i===1 ? 'Ш'.repeat(48) : 'Заметка '+(i+1),books:[]})),split:40,
         })),count)
         await page.reload()
         await page.click('[data-a=guest]')
@@ -113,6 +137,7 @@ try {
       await withNotes(1)
       assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Семь разделов и заметка · '+width)
       await withNotes(12)
+      await fullLabels(true)
       const actions = page.locator('header .actions')
       const before = await actions.boundingBox()
       await nav.hover()

@@ -116,36 +116,45 @@ header nav button[aria-current] svg {
   header nav button:not([aria-current]):hover svg {background:var(--wash)}
   header nav button[aria-current]:hover svg {background:color-mix(in srgb,var(--ink) 14%,var(--surface))}
 }
-header nav button:not(.logo) {gap:3px;padding:0;flex:0 1 auto;min-width:98px}
-header nav button span {max-width:135px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header nav button:not(.logo) {
+  flex:0 1 auto;
+  min-width:min-content;
+  align-self:stretch;
+  height:auto;
+  min-height:var(--control-size);
+  padding:0;
+  gap:3px;
+}
+header nav button[data-studio]:not(.logo) {flex:0 0 auto;min-width:56px}
+header nav button span {
+  max-width:11em;
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:normal;
+  text-wrap:balance;
+  line-height:1.22;
+}
+header nav button[data-studio] span {overflow-wrap:anywhere}
 @container tabs (width < 995px) {
-  header nav button span {font-size:0;max-width:100%}
-  header nav button span::after {
-    content:attr(data-short);
-    display:block;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    font-size:14px;
-    line-height:1.15;
-    letter-spacing:-.02em;
-  }
+  header nav button span {font-size:14px;letter-spacing:-.02em}
 }
 @container tabs (width < 850px) {
   header nav button:not(.logo) {
     flex-direction:column;
-    height:56px;
+    min-height:56px;
     flex-basis:100px;
-    min-width:clamp(62px,11.5cqi,76px);
     border-radius:13px;
   }
-  header nav button span::after {font-size:clamp(10px,1.9cqi,12px)}
+  header nav button span {
+    display:grid;
+    place-items:center;
+    flex:auto;
+    font-size:clamp(10px,1.9cqi,12px);
+    max-width:12em;
+  }
 }
 @media (min-width:761px) {
   header nav {gap:clamp(2px,.55vw,10px)}
-  @container tabs (width < 475px) {
-    header nav button:not(.logo) {min-width:44px}
-    header nav button span {display:none}
-  }
 }
 /* A single left sheet, with the same focus trap, sticky title and back behaviour as dialogs. */
 dialog:has(.side-nav) {
@@ -261,7 +270,7 @@ header .actions { grid-column:3 }
   header nav { gap:1px }
 }
 @media (max-width:760px) {
-  :root { --dock-height:76px; --dock-pad:calc(var(--dock-height) + 18px + env(safe-area-inset-bottom)) }
+  :root { --dock-height:76px; --dock-pad:calc(var(--dock-measured,var(--dock-height)) + 18px + env(safe-area-inset-bottom)) }
   html { scroll-padding-bottom:var(--dock-pad) }
   #app:has(header nav button:not([hidden])) { padding-bottom:var(--dock-pad) }
   /* The toolbar and dock stay outside the scrolling section, including during a tab change. */
@@ -306,10 +315,14 @@ header .actions { grid-column:3 }
     border-radius:23px;
     box-shadow:0 7px 32px #00000012,0 1px 5px #00000008;
   }
-  header nav button:not(.logo) {height:60px;flex:1 0 clamp(74px,calc((100% - 8px) / 4.7),90px);min-width:0}
+  header nav button:not(.logo) {
+    min-height:60px;
+    flex:1 0 clamp(74px,calc((100% - 8px) / 4.7),90px);
+    padding-inline:3px;
+  }
   header nav button:not(.logo):active {transform:none}
   header nav button svg {--tile:36px;--glyph:21px}
-  header nav button span::after {font-size:clamp(11px,2.9vw,12px)}
+  header nav button span {font-size:clamp(11px,2.9vw,12px)}
   header nav button.dark svg {animation:nav-pick .28s var(--ease-out)}
   .night header nav {box-shadow:0 6px 26px #0006}
   body:not(:has(.hero.chatting:not([hidden]))) #toast:not(:empty) {bottom:var(--dock-pad)}
@@ -324,17 +337,17 @@ header .actions { grid-column:3 }
   header .actions {gap:4px}
   header nav { width:calc(100% - 12px); padding:5px; gap:1px }
   header nav button:not(.logo) {flex-basis:calc((100% - 3px) / 3.7)}
-  header nav button span::after {font-size:11px;letter-spacing:-.03em}
+  header nav button span {font-size:11px;letter-spacing:-.03em}
 }
 @media (max-height:490px) {
   header { padding-block:4px; --control-size:36px }
   header .logo { width:42px }
   header .actions .gear { --control-size:36px }
-  header nav button:not(.logo) { height:44px; gap:2px }
+  header nav button:not(.logo) { min-height:44px; gap:2px }
   header nav button svg {--tile:28px;--glyph:18px;border-radius:9px}
 }
 @media (max-height:490px) and (max-width:760px) {
-  :root { --dock-height:54px; --dock-pad:calc(63px + env(safe-area-inset-bottom)) }
+  :root { --dock-height:54px; --dock-pad:calc(var(--dock-measured,var(--dock-height)) + 9px + env(safe-area-inset-bottom)) }
   header nav {bottom:calc(4px + env(safe-area-inset-bottom));padding:4px;border-radius:17px}
   .hero:not(.chatting) {gap:6px;padding-block:4px}
   .hero:not(.chatting) h1 {font-size:30px}

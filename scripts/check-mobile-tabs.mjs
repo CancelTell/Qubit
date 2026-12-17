@@ -92,13 +92,19 @@ try {
     if (width === 390) {
       // Custom documents and the other sections share one side menu.
       await page.evaluate(() => localStorage.setItem('qubit-studio/[null,false]', JSON.stringify({
-        tabs:[{id:'one',kind:'note',title:'Заметка',books:[]}], split:40,
+        tabs:[{id:'one',kind:'note',title:'Моя библиотека учебных материалов по аналитике',books:[]}], split:40,
       })))
       await page.reload()
       await page.locator('[data-a=guest]').tap()
       await page.locator('header nav [data-a=jobs]').tap()
       await page.waitForSelector('html:not(:active-view-transition) nav [data-a=jobs].dark')
       assert.equal(await dock.locator('button:visible').count(),8)
+      assert.ok(await dock.evaluate(row=>{
+        const label = row.querySelector('[data-studio] span')
+        return label.offsetHeight>parseFloat(getComputedStyle(label).lineHeight)*1.5 &&
+          label.scrollHeight<=label.clientHeight+1 && row.scrollHeight<=row.clientHeight+1 &&
+          document.querySelector('#body').getBoundingClientRect().bottom<=row.getBoundingClientRect().top
+      }), 'Подпись переносится, панель не перекрывает страницу')
       for (const key of ['practice','open:one','companies']) {
         await chooseTab(page,key)
         await activeTab(page,key)

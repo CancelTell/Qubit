@@ -50,6 +50,13 @@ const Desk = (() => {
   // A short pane or a document can hide the companion without changing routes.
   // Reserve the same space in the toolbar so swapping the icon never moves the tabs.
   const companionSize=new ResizeObserver(logoState)
+  // Reserve the actual height of the fixed dock, including wrapped document titles.
+  const dockSize=new ResizeObserver(([entry])=>{
+    const height=entry.target.offsetHeight
+    const style=document.documentElement.style
+    if(phone.matches&&height)style.setProperty('--dock-measured',height+'px')
+    else style.removeProperty('--dock-measured')
+  })
   function logoState(){
     const logo=$('header .logo')
     if(!logo)return
@@ -70,6 +77,8 @@ const Desk = (() => {
   function mount(){
     if(child)return
     const logo=$('header .logo')
+    dockSize.disconnect()
+    dockSize.observe($('header nav'),{box:'border-box'})
     companionSize.disconnect()
     companionSize.observe($('.companion'))
     logoState()
