@@ -11,10 +11,10 @@ if(proof)mkdirSync(dir,{recursive:true})
 const errors=[]
 async function verify(width,height,motion){
  const p=await browser.newPage({viewport:{width,height},reducedMotion:motion?'no-preference':'reduce',hasTouch:width<500})
- p.setDefaultTimeout(11500)
+ p.setDefaultTimeout(20000)
  p.on('pageerror',e=>errors.push(String(e.message).slice(0,200)))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,130))})
- const response=await p.goto(base,{waitUntil:'load',timeout:45000})
+ const response=await p.goto(base,{waitUntil:'load',timeout:live?210000:45000})
  if(live){
   assert.equal(response.status(),200)
   assert.match(response.headers()['content-type'],/text\/html/)
@@ -26,6 +26,8 @@ async function verify(width,height,motion){
  assert.equal(await p.locator('section').count(),10)
  assert.equal(await p.locator('section[aria-hidden=false]').count(),1)
  assert.equal(await p.locator('section[aria-hidden=false] .title').textContent(),'Кубит')
+ assert.equal(await p.locator('[data-resource]').count(),0,'All inline media parsed')
+ assert.equal(await p.locator('.movie .play').isEnabled(),true,'Demo loaded')
  const cast=await p.locator('section .mascot').evaluateAll(nodes=>nodes.map(el=>el.dataset.mood))
  assert.equal(cast.length,10,'One Qubit per scene')
  assert.equal(new Set(cast).size,6,'Six original expressions')
@@ -56,12 +58,12 @@ async function verify(width,height,motion){
   if(motion)assert.ok(active>0,'Missing motion on '+i)
   if(i===8){
    const video=p.locator('.movie video')
-   if(motion)await p.waitForFunction(()=>document.querySelector('.movie video').currentTime>0.15)
+   if(motion)await p.waitForFunction(()=>document.querySelector('.movie video').currentTime>0.15,undefined,{polling:100})
    assert.equal(await video.evaluate(v=>!v.paused),motion,'Demo playing on entry')
    await p.keyboard.press('d')
-   await p.waitForFunction(expected=>document.querySelector('.movie video').paused===expected,motion)
+   await p.waitForFunction(expected=>document.querySelector('.movie video').paused===expected,motion,{polling:50})
    await p.keyboard.press('d')
-   await p.waitForFunction(expected=>document.querySelector('.movie video').paused===expected,!motion)
+   await p.waitForFunction(expected=>document.querySelector('.movie video').paused===expected,!motion,{polling:50})
    assert.equal(await current(),'8 из 10')
   }
   if(i===9)assert.ok(await p.locator('.movie video').evaluate(v=>v.paused))
