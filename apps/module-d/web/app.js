@@ -156,9 +156,10 @@ function gate(reg = false) {
   app.innerHTML =
     '<div class="gate"><form class="login" id="' +
     mode +
-    '"><h1>' +
-    (reg ? 'Регистрация' : 'Вход') +
-    '</h1>' +
+    '" aria-label="' + (reg ? 'Регистрация' : 'Вход в Qubit') + '">' +
+    (reg
+      ? '<h1>Регистрация</h1>'
+      : '<hgroup><h1>Qubit</h1><p>Платформа для поиска стажировок и&nbsp;первой работы в&nbsp;ИТ</p></hgroup>') +
     '<input aria-label="Логин" name="login" autocomplete="username" minlength="3" maxlength="72" required placeholder="Логин или почта">' +
     (reg
       ? '<input aria-label="Пароль" type="password" autocomplete="new-password" name="password" placeholder="Пароль от 12 символов" minlength="12" maxlength="128" required>'
@@ -171,7 +172,6 @@ function gate(reg = false) {
   entry.mount()
   QubitMotion.appear($('.login'))
   if (S.cached) {
-    $('.login h1').textContent = 'Qubit'
     $('.login').querySelectorAll('input,button:not([data-a=guest])').forEach(el => el.remove())
     $('.login [data-a=guest]').className = 'dark'
     $('.login [data-a=guest]').textContent = 'Начать'

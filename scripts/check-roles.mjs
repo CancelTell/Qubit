@@ -21,7 +21,31 @@ try{
    await click('work')
  }
  await page.goto(base)
+ const title=page.getByRole('heading',{level:1,name:'Qubit',exact:true})
+ await title.waitFor()
+ assert.match(await page.locator('#login p').innerText(),/стажировок.*первой работы в\sИТ/)
+ for(const [width,height] of [[1280,720],[740,360],[320,568]]){
+   await page.setViewportSize({width,height})
+   await page.evaluate(()=>document.fonts.ready)
+   if(width===320){
+     await page.route('**/api/login',route=>route.abort(),{times:1})
+     await page.fill('#login [name=login]','test.student')
+     await page.fill('#login [name=password]','synthetic-password')
+     await page.click('#login .dark')
+     await page.waitForSelector('#login .err:not(:empty)')
+   }
+   assert.ok(await page.locator('#login').evaluate(form=>{
+     const frame=form.getBoundingClientRect()
+     return [...form.querySelectorAll('h1,p,input,button')].every(el=>{
+       const box=el.getBoundingClientRect()
+       return box.width>0&&box.height>0&&box.top>=frame.top&&box.bottom<=frame.bottom&&
+         box.left>=frame.left&&box.right<=frame.right&&el.scrollWidth<=el.clientWidth
+     })
+   }), 'Заголовок и элементы входа помещаются в куб при ширине '+width)
+ }
+ await page.setViewportSize({width:1280,height:720})
  await click('register')
+ await page.getByRole('heading',{level:1,name:'Регистрация',exact:true}).waitFor()
  await page.fill('#register [name=login]','test.student')
  assert.equal(await page.locator('#register [name=password]').count(),1)
  await page.fill('#register [name=password]','synthetic-password')
