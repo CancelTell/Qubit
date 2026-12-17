@@ -1,6 +1,7 @@
 import './web/routes.js'
 import {find} from './retrieval.mjs'
 import {snapshot,wantsMaterial,parseMaterial} from './materials.mjs'
+import {validAudio} from './audio.mjs'
 import {lookup} from './knowledge.mjs'
 import {createProvider} from './provider.mjs'
 const ai=createProvider(), active=new Map(), seen=new Map(), limits=new Map()
@@ -76,7 +77,7 @@ function parseReply(raw,fallback='focused',withCards=false){
   if(typeof reply?.text!=='string'||!reply.text.trim()||
      (withCards&&typeof reply.showCards!=='boolean'))throw Error('invalid reply')
   const {emotion=fallback}=reply
-  return {text:reply.text.trim(),emotion:reactions.has(emotion)?emotion:'focused',showCards:reply.showCards,navigation:reply.navigation}
+  return {text:reply.text.trim(),emotion:reactions.has(emotion)?emotion:'focused',showCards:reply.showCards,navigation:reply.navigation,search:reply.search}
 }
 
 function facts(cards,state){
@@ -97,18 +98,19 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal,
   if(!id(b?.requestId))reject()
   const key=sid+'/'+b.requestId
   if(path==='cancel'){active.get(key)?.abort();return {cancelled:true}}
-  if(path!=='turn'||!id(b.conversationId)||typeof b.message!=='string'||!b.message.trim()||b.message.length>500||
+  if(path!=='turn'||!id(b.conversationId)||typeof b.message!=='string'||(!b.message.trim()&&!b.audio)||b.message.length>500||
     b.locale!==undefined&&b.locale!=='ru-RU'||b.screen!==undefined&&!['home','practice'].includes(b.screen)||
-    b.allowAI!==undefined&&typeof b.allowAI!=='boolean'||Object.keys(b).some(k=>!['conversationId','requestId','message','screen','section','locale','allowAI','preferences','context','recent','image','excerpt'].includes(k)))reject()
+    b.allowAI!==undefined&&typeof b.allowAI!=='boolean'||Object.keys(b).some(k=>!['conversationId','requestId','message','screen','section','locale','allowAI','preferences','context','recent','image','excerpt','audio'].includes(k)))reject()
   if(b.section!==undefined&&(b.screen!=='home'||typeof b.section!=='string'||!Object.hasOwn(sections,b.section)))reject()
   const currentSection=b.section?sections[b.section]:undefined
   if(b.allowAI!==true)reject(403)
   if(provider.status==='disabled')reject(503)
   if(/парол|секрет|измени роль|одобри|опубликуй/i.test(b.message))reject()
   if(b.screen==='practice' && (b.message.length>300 || b.recent || b.context))reject()
+  if(b.audio!==undefined&&(b.screen!=='home'||b.image!==undefined||b.excerpt!==undefined||!validAudio(b.audio)))reject()
   if(b.image!==undefined&&(b.screen!=='home'||!snapshot(b.image)))reject()
   if(b.excerpt!==undefined&&(b.screen!=='home'||b.image||typeof b.excerpt!=='string'||!b.excerpt.trim()||b.excerpt.length>24000))reject()
-  if(JSON.stringify({...b,image:undefined,excerpt:undefined}).length>8192)reject(413)
+  if(JSON.stringify({...b,image:undefined,excerpt:undefined,audio:undefined}).length>8192)reject(413)
   const recent=b.recent??[]
   if(!Array.isArray(recent)||recent.length>3||recent.some(p=>
     typeof p?.question!=='string'||typeof p.answer!=='string'||p.question.length>300||p.answer.length>350||Object.keys(p).length!==2))reject()
@@ -137,6 +139,13 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal,
     }
     const memory=QubitSearch.context(b.context)
     const prefs=globalThis.QubitSettings.normalize(b.preferences)
+    if(b.audio){
+      const raw=await provider.answer({screen:'voice',message:b.message,audio:b.audio,recent,currentSection},signal)
+      const {text,emotion,search:query}=parseReply(raw)
+      const result=typeof query==='string'&&query.trim()&&query.length<=300
+        ?find(query,memory,{...publicState(),prefs}):null
+      return {requestId:b.requestId,mode:'ai',text,emotion,cards:result?.cards||[],actions:[],context:QubitSearch.context(memory)}
+    }
     // A generic request to open a tab is navigation. Named tools like a
     // PDF reader can still be created if there isn't an existing local tab.
     const material=wantsMaterial(QubitRoutes.requested(b.message)

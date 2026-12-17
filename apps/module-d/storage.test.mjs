@@ -13,7 +13,7 @@ test('Бюджет учитывает доступные блоки, резер�
     assert.throws(()=>requireRoom('.',n,2048,free),{code:507})
   }
   assert.throws(()=>requireRoom('.',1,0,()=>{throw Error('private path')}),{code:507})
-  assert.equal(requestLimit('v1/assistant/turn'),1812000)
+  assert.equal(requestLimit('v1/assistant/turn'),3860000)
   assert.ok(requestLimit('register')<=8192)
 })
 

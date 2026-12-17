@@ -937,7 +937,8 @@ async function ask(q,retry){
   const turn=document.createElement('article')
   turn.className='turn'
   const attachment=retry||studio.take()
-  const question='<p class="question">'+(attachment?'<small>'+(attachment.image?'Снимок':'Фрагмент текста')+'</small>':'')+esc(q)+'</p>'
+  const voice=attachment?.audio?VoiceInput.label(attachment.audio):''
+  const question='<p class="question">'+(attachment?'<small>'+(voice||(attachment.image?'Снимок':'Фрагмент текста'))+'</small>':'')+esc(q)+'</p>'
   QubitMotion.layout('.hero .companion, .hero .ask, .hero .chat-tools', () => {
     log.append(turn)
     $('.hero').classList.add('chatting')
@@ -969,7 +970,7 @@ async function ask(q,retry){
     await studio.reply(turn,requestId,r.tool)
     if(id!==agentId||!turn.isConnected)return
     QubitMotion.appear(answer,3)
-    QubitChat.save(memory,q,r,requestId,prefs)
+    QubitChat.save(memory,voice?[voice,q].filter(Boolean).join(' · '):q,r,requestId,prefs)
     log.scrollTop=turn.offsetTop
     // A delayed reply cannot move a user who has since switched windows or chats.
     if (!attachment && QubitRoutes.requested(q) && QubitRoutes.parse(r.navigation) &&
@@ -1026,7 +1027,7 @@ document.addEventListener('submit', async (e) => {
         break
       case 'ask':
         if (b.q.trim() || studio.attached())
-          ask(b.q.trim() || 'Определи, что это за материал. Распознай его содержание и кратко выдели главное.')
+          ask(b.q.trim() || (studio.voiceAttached() ? '' : 'Определи, что это за материал. Распознай его содержание и кратко выдели главное.'))
         break
       case 'filter':
         if (b.from && b.to && b.from > b.to) throw Error('Проверьте границы периода')

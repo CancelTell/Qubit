@@ -470,17 +470,6 @@ const server = http
       } else {
         if(!['GET','HEAD'].includes(req.method))fail('Метод недоступен',405)
         const file = req.url.split('?')[0].slice(1) || 'index.html'
-        // Production serves these optional, versioned static assets directly via nginx.
-        if(!hosted && ['voice-008.js','voice-ru-022.tar.gz','voice-license.txt'].includes(file)){
-          const path='../../dist/voice/'+file
-          if(!fs.existsSync(path))fail('Не установлены файлы распознавания',404)
-          res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.txt')?'text/plain':'application/gzip')
-          res.setHeader('Content-Length',fs.statSync(path).size)
-          const stream=fs.createReadStream(path)
-          res.once('close',()=>stream.destroy())
-          stream.on('error',()=>res.destroy()).pipe(res)
-          return
-        }
         const vendor = Object.hasOwn(browserAssets,file)
         const asset = vendor && !fs.existsSync('web/'+file) ? '../../node_modules/'+browserAssets[file] : 'web/'+file
         if (

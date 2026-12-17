@@ -18,7 +18,7 @@ files = [
     *["apps/module-d/" + name for name in (
         "web", "browser-assets.json", "data/registry.csv", "data/plan.json", "system-v1.txt",
         "catalog.mjs", "internships.mjs", "examples.mjs", "knowledge.mjs", "logic.mjs", "practice.mjs",
-        "materials.mjs", "storage.mjs", "retrieval.mjs", "provider.mjs", "codex-worker.mjs", "users.mjs", "server.mjs", "turn.mjs", "licenses.txt",
+        "audio.mjs", "materials.mjs", "storage.mjs", "retrieval.mjs", "provider.mjs", "codex-worker.mjs", "users.mjs", "server.mjs", "turn.mjs", "licenses.txt",
     )],
 ]
 output = Path("dist") / (commit[:12] + ".tar.gz")

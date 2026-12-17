@@ -14,7 +14,7 @@ export function requireRoom(path,bytes,reserve,stat=statfsSync){
 }
 
 export function requestLimit(path){
-  if(path==='v1/assistant/turn')return 1812000
+  if(path==='v1/assistant/turn')return 3860000
   if(path==='import'||path==='preview')return 4000000
   if(path==='edit'||path==='reject')return 65536
   if(path==='v1/preview')return 400000

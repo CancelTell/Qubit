@@ -1,4 +1,4 @@
-// Microphone and file audio stay on this device. Only the editable transcript joins a question.
+// Encode one audio clip on device. No speech recognition or automatic upload.
 const VoiceInput = (() => {
   const rate = 16000, seconds = 90
   const unsupported = 'Не удалось прочитать аудио. Попробуйте WAV или MP3.'
@@ -6,10 +6,11 @@ const VoiceInput = (() => {
     return new Promise((resolve, reject) => {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
         return reject(Error('Микрофон недоступен. Прикрепите готовое аудио через «+».'))
-      let stream, recorder, timer
+      let stream, recorder, timer, deadline
       const chunks = []
       const release = () => {
         clearInterval(timer)
+        clearTimeout(deadline)
         stream?.getTracks().forEach(track => track.stop())
       }
       signal.addEventListener('abort', () => {
@@ -33,11 +34,8 @@ const VoiceInput = (() => {
         recorder.start()
         const start = performance.now()
         status('Запись · 0:00', stop)
-        timer = setInterval(() => {
-          const time = Math.floor((performance.now()-start)/1000)
-          if (time >= seconds) stop()
-          else status('Запись · ' + Math.floor(time/60) + ':' + String(time%60).padStart(2,'0'), stop)
-        }, 500)
+        deadline = setTimeout(stop,seconds*1000)
+        timer = setInterval(() => status('Запись · '+time((performance.now()-start)/1000), stop), 500)
       }).catch(e => {
         release()
         reject(Error(e.name === 'NotAllowedError'
@@ -64,55 +62,124 @@ const VoiceInput = (() => {
     for (let i=0; i<samples.length; i++) samples[i] *= gain
     return samples
   }
-  async function transcribe(file, signal, status) {
-    status('Читаю аудио…')
+  function time(total) {
+    const n=Math.max(0,Math.floor(total))
+    return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+  }
+  async function prepare(file, signal) {
     const samples = await decode(file)
     signal.throwIfAborted()
-    status('Готовлю распознавание · впервые ≈ 50 МБ')
-    const worker = new Worker(new URL('voice-008.js',document.baseURI))
-    const failure = 'Не удалось запустить распознавание. Проверьте подключение и свободное место в браузере.'
-    const base = {recognizerId:'speech', sampleRate:rate}
-    // One reply per chunk. remove() flushes the last phrase, including speech without a pause.
-    function send(message) {
-      return new Promise((resolve,reject) => {
-        const finish = (result,error) => {
-          clearTimeout(timeout)
-          signal.removeEventListener('abort',abort)
-          if (error) reject(error)
-          else resolve(result)
-        }
-        const abort = () => finish(null,signal.reason)
-        const fail = () => finish(null,Error(failure))
-        const timeout = setTimeout(fail, message.action === 'load' ? 180000 : 30000)
-        signal.addEventListener('abort',abort,{once:true})
-        worker.onerror = fail
-        worker.onmessage = ({data}) => {
-          if (!data) return // create acknowledges without an event
-          if (data.event === 'error' || data.result === false) fail()
-          else finish(data)
-        }
-        worker.postMessage(message, message.data ? [message.data.buffer] : [])
-      })
+    const size = Math.min(samples.length,rate*seconds)*2
+    const bytes = new Uint8Array(44+size), view = new DataView(bytes.buffer)
+    const label=(index,text)=>bytes.set(new TextEncoder().encode(text),index)
+    label(0,'RIFF')
+    view.setUint32(4,size+36,true)
+    label(8,'WAVEfmt ')
+    view.setUint32(16,16,true)
+    view.setUint16(20,1,true)
+    view.setUint16(22,1,true)
+    view.setUint32(24,rate,true)
+    view.setUint32(28,rate*2,true)
+    view.setUint16(32,2,true)
+    view.setUint16(34,16,true)
+    label(36,'data')
+    view.setUint32(40,size,true)
+    for(let i=0;i<size/2;i++)view.setInt16(44+2*i,Math.round(samples[i]),true)
+    let binary=''
+    for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768))
+    return btoa(binary)
+  }
+  const duration=audio=>(audio.length*3/4-(audio.endsWith('==')?2:audio.endsWith('=')?1:0)-44)/2/rate
+  const label=audio=>'Голосовое сообщение · '+time(Math.ceil(duration(audio)))
+  // Play the same samples that will be sent. The browser never creates a public media URL.
+  function player(root,audio) {
+    const binary=atob(audio)
+    const pcm=new Float32Array((binary.length-44)/2)
+    for(let i=0;i<pcm.length;i++){
+      const n=binary.charCodeAt(44+2*i)+256*binary.charCodeAt(45+2*i)
+      pcm[i]=(n>=32768?n-65536:n)/32768
     }
-    try {
-      await send({action:'load', modelUrl:'voice-ru-022.tar.gz'})
-      worker.postMessage({...base,action:'create'})
-      const words=[]
-      const read = ({event,result}) => {
-        if (event === 'result' && result.text) words.push(result.text)
+    const length=pcm.length/rate
+    let bars=''
+    for(let i=0;i<52;i++){
+      const begin=Math.floor(i*pcm.length/52),end=Math.floor((i+1)*pcm.length/52)
+      let peak=0
+      for(let j=begin;j<end;j++)peak=Math.max(peak,Math.abs(pcm[j]))
+      const h=Math.round(Math.sqrt(peak)*22)+3
+      bars+='<rect x="'+(i*4)+'" y="'+((28-h)/2)+'" width="2.5" height="'+h+'" rx="1.25"/>'
+    }
+    root.classList.add('voice-clip')
+    root.insertAdjacentHTML('afterbegin','<button type="button" class="clip-play dark"></button>'+
+      '<div class="clip-wave"><svg aria-hidden="true" viewBox="0 0 208 28" preserveAspectRatio="none">'+bars+'</svg>'+
+      '<input type="range" min="0" max="'+length+'" step="0.01" value="0" aria-label="Перемотать запись"></div>'+
+      '<span class="clip-time"></span>')
+    const play=root.querySelector('.clip-play'), seek=root.querySelector('input'), clock=root.querySelector('.clip-time')
+    let context,buffer,source,start,offset=0,frame
+    function paint(position){
+      seek.value=position
+      seek.setAttribute('aria-valuetext',time(position)+' из '+time(Math.ceil(length)))
+      clock.textContent=time(Math.ceil(length-position))
+      root.style.setProperty('--played',(100*position/length)+'%')
+    }
+    function icon(){
+      play.innerHTML=QubitIcons.svg(source?'pause':'play',18)
+      play.title=source?'Приостановить':'Прослушать запись'
+      play.setAttribute('aria-label',play.title)
+    }
+    function tick(){
+      if(!root.isConnected)return dispose()
+      if(!root.getClientRects().length)return pause()
+      paint(Math.min(length,context.currentTime-start))
+      frame=requestAnimationFrame(tick)
+    }
+    function pause(){
+      if(!source)return
+      offset=Math.min(length,context.currentTime-start)
+      cancelAnimationFrame(frame)
+      source.onended=null
+      source.stop()
+      source.disconnect()
+      source=null
+      icon()
+    }
+    function resume(){
+      if(!context){
+        context=new AudioContext()
+        buffer=context.createBuffer(1,pcm.length,rate)
+        buffer.copyToChannel(pcm,0)
       }
-      for (let i=0; i<samples.length; i+=rate) {
-        signal.throwIfAborted()
-        status('Распознаю речь · ' + Math.round(100*i/samples.length) + ' %')
-        read(await send({...base,action:'audioChunk',data:samples.slice(i,i+rate)}))
-      }
-      read(await send({...base,action:'remove'}))
-      const text = words.join(' ').trim()
-      if (!text) throw Error('Не удалось разобрать речь. Попробуйте ещё раз на русском языке.')
-      return text
-    } finally {
-      worker.terminate()
+      context.resume().catch(()=>{pause();notice('Не удалось воспроизвести запись.')})
+      if(offset>=length)offset=0
+      source=context.createBufferSource()
+      source.buffer=buffer
+      source.connect(context.destination)
+      start=context.currentTime-offset
+      source.onended=()=>{pause();offset=0;paint(0)}
+      source.start(0,offset)
+      icon()
+      tick()
+    }
+    play.onclick=()=>source?pause():resume()
+    seek.oninput=()=>{
+      const playing=!!source
+      pause()
+      offset=Number(seek.value)
+      paint(offset)
+      if(playing)resume()
+    }
+    function dispose(){
+      pause()
+      context?.close().catch(()=>{})
+      context=null
+    }
+    function hide(){if(document.hidden)pause()}
+    document.addEventListener('visibilitychange',hide)
+    paint(0)
+    icon()
+    return ()=>{
+      document.removeEventListener('visibilitychange',hide)
+      dispose()
     }
   }
-  return {record,transcribe}
+  return {record,prepare,label,player}
 })()

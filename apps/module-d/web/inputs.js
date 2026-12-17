@@ -75,30 +75,9 @@ const ChatInputs = (() => {
     apply()
     if(warning || count>1)notice(warning || 'Выбран первый фрагмент. Нажмите на вложение, чтобы сменить его.')
   }
-  function transcript(form,text){
-    const box=form.elements.q
-    const combined=[box.value.trimEnd(),text].filter(Boolean).join(' ')
-    if(combined.length<=box.maxLength){
-      box.value=combined
-      box.dispatchEvent(new Event('input',{bubbles:true}))
-      box.focus({preventScroll:true})
-      box.setSelectionRange(box.value.length,box.value.length)
-      return
-    }
-    pop('Расшифровка','<p>Текст не помещается в вопрос. Его можно отредактировать и добавить как вложение.'+
-      (studio.attached()?' Оно заменит текущее вложение.':'')+'</p>'+
-      '<textarea aria-label="Расшифровка" maxlength="24000"></textarea><button class="dark" id="use-speech">Прикрепить текст</button>')
-    const draft=$('dialog textarea')
-    draft.value=text
-    draft.dispatchEvent(new Event('input',{bubbles:true}))
-    $('#use-speech').onclick=()=>{
-      if(!draft.value.trim())return
-      QubitMotion.after(modal,()=>preview({label:'Расшифровка',body:draft.value.trim()}))
-    }
-  }
   async function prepare(file) {
     if(job || !available())return
-    if (file && !audioFile(file) && studio.attached()) {
+    if (studio.attached()) {
       if (!await confirmAction('Заменить вложение?', 'К одному вопросу можно прикрепить один файл.', 'Заменить')) return
       if (!available() || job) return
     }
@@ -107,12 +86,13 @@ const ChatInputs = (() => {
       if(file && (!file.size || file.size>100*1024*1024))throw Error('Выберите непустой файл до 100 МБ.')
       if(!file || audioFile(file)){
         task.recording=!file
-        status('Ожидаю разрешения на запись…')
+        status(file?'Читаю аудио…':'Ожидаю разрешения на запись…')
         const audio = file || await VoiceInput.record(signal,status)
         signal.throwIfAborted()
         task.recording=false
-        const text = await VoiceInput.transcribe(audio,signal,status)
-        if(job===task && form.isConnected)transcript(form,text)
+        status('Готовлю запись…')
+        const clip=await VoiceInput.prepare(audio,signal)
+        if(job===task && form.isConnected)studio.setAttachment({audio:clip},VoiceInput.label(clip))
       } else {
         status('Читаю файл…')
         const result = await ChatDocuments.read(file,signal)
@@ -122,7 +102,7 @@ const ChatInputs = (() => {
       if(!signal.aborted)notice(e instanceof DOMException?'Не удалось открыть файл в этом браузере.':e.message)
     } finally { if(job===task)cancel() }
   }
-  const available=()=>!!$('#ask') && tab==='home' && !modal.open
+  const available=()=>!!$('#ask') && (tab==='home'||Desk.pinned()) && !modal.open
   function add(files){
     if(files?.length>1)return notice('К вопросу можно добавить один файл.')
     if(files?.length)prepare(files[0])

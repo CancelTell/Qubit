@@ -269,7 +269,7 @@ const studio = (() => {
         '</div><p>Файл до 100 МБ, текст до 1 млн символов. Во вкладках материалы хранятся в этом браузере.' +
         (!S.user ? ' Другие гости этого устройства тоже их увидят.' : '') +
         '</p>' +
-        '<p>Голос на русском · до 90 секунд и 16 МБ. При первом запуске браузер загрузит около 50 МБ для распознавания на устройстве. ' + externalLink('voice-license.txt','Vosk') + '</p>' +
+        '<p>Запись до 90 секунд, аудиофайл до 16 МБ. Перед отправкой можно прослушать запись и добавить подпись. Кубит получит сам звук.</p>' +
         '<button data-studio="arrange">'+QubitIcons.leading('tabs')+'Мои вкладки</button>',
     )
   }
@@ -351,6 +351,7 @@ const studio = (() => {
     QubitMotion.appear($('.hero'), 5)
   }
   function detach() {
+    attachment?.dispose?.()
     attachment = null
     $('.studio-attachment')?.remove()
     if ($('#ask textarea')) $('#ask textarea').required = true
@@ -371,14 +372,15 @@ const studio = (() => {
     $('.composer').insertAdjacentHTML(
       'afterbegin',
       '<div class="studio-attachment">' +
-        (payload.image
+        (payload.audio ? '' : payload.image
           ? '<img alt="" src="data:image/png;base64,' + payload.image + '">'
           : svg('note')) +
-        (inspect ? '<button class="bare inspect-file" title="Посмотреть вложение">' + esc(label) + '</button>' :
+        (payload.audio ? '' : inspect ? '<button class="bare inspect-file" title="Посмотреть вложение">' + esc(label) + '</button>' :
           '<span>' + esc(label) + ' · для Кубита</span>') +
         button('detach', 'Убрать вложение', 'close') +
         '</div>',
     )
+    if(payload.audio)attachment.dispose=VoiceInput.player($('.studio-attachment'),payload.audio)
     if (inspect) $('.inspect-file').onclick = inspect
     panel('chat')
     QubitMotion.appear($('.studio-attachment'))
@@ -746,5 +748,6 @@ const studio = (() => {
     detach,
     forget,
     attached: () => !!attachment,
+    voiceAttached: () => !!attachment?.payload.audio,
   }
 })()
