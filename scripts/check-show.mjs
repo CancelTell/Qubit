@@ -33,16 +33,23 @@ async function verify(width,height,motion){
  assert.equal(new Set(cast).size,6,'Six original expressions')
  assert.deepEqual(cast.slice(7,9),['happy','focused'],'Demo and pilot')
  await p.mouse.wheel(0,1000)
+ const pager=p.locator('nav.pager')
+ const prev=pager.getByRole('button',{name:'Назад'})
+ const next=pager.getByRole('button',{name:'Вперёд'})
  const current=()=>p.locator('section[aria-hidden=false]').getAttribute('aria-label')
  const still=(name)=>p.screenshot({path:dir+'/'+width+'-'+name+'.png'})
  for(let i=1;i<=10;i++){
   if(i>1){
-   if(width<500)await p.touchscreen.tap(150,300)
+   if(i===2||i===9)await next.click()
+   else if(width<500)await p.touchscreen.tap(150,300)
    else if(i%2===0)await p.mouse.click(332,202)
    else await p.keyboard.press('ArrowRight')
    await p.waitForTimeout(300)
   }
   assert.equal(await current(),i+' из 10')
+  assert.equal(await pager.locator('b').textContent(),String(i).padStart(2,'0'))
+  assert.equal(await prev.isDisabled(),i===1)
+  assert.equal(await next.isDisabled(),i===10)
   const actor=p.locator('section[aria-hidden=false] .mascot')
   assert.equal(await actor.count(),1)
   await actor.locator('img').evaluate(image=>image.decode())
@@ -93,7 +100,7 @@ async function verify(width,height,motion){
  }
  await p.waitForTimeout(520)
  assert.equal(await current(),'10 из 10')
- await p.keyboard.press('ArrowLeft')
+ await prev.click()
  assert.equal(await current(),'9 из 10')
  await p.waitForTimeout(300)
  await p.keyboard.press('Home')
