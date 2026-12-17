@@ -118,6 +118,14 @@ async function verify(width,height,motion){
  await p.evaluate(()=>{location.hash='8'})
  await p.waitForTimeout(330)
  assert.equal(await current(),'8 из 10','Jump to the MVP')
+ if(!live&&width<500){
+  await p.reload({waitUntil:'load'})
+  await p.waitForTimeout(500)
+  assert.equal(await current(),'8 из 10','Direct link on a fresh page')
+  assert.equal(await p.locator('section[aria-hidden=false]').count(),1)
+  await p.keyboard.press('Home')
+  assert.equal(await current(),'1 из 10')
+ }
  assert.deepEqual(errors,[])
  console.log(width,'PASS',motion?'motion':'reduced','10 slides, input, layout and cleanup')
  await p.close()

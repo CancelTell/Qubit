@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yTEDh2Z4uLNZuwQ6YSoct3MYycR1v1hqR0c2s1g2uH0=' 'sha256-3SFkhKmDCTCK/KYBPDjVTQDsDYNGSqCJvb95VCDA7s4='; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-74FupluYcKoCZzrQIbvqt32ijERgfohSgqbnmtO2LjQ=' 'sha256-160qjwXmB30NB8BZg5VAsLGwW6KP87jivYyvFUufDOE='; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>Кубит · От учебного проекта до первой стажировки</title>
@@ -238,11 +238,13 @@ a:focus-visible,button:focus-visible{outline:2px solid #525250;outline-offset:7p
  .tall .outlook td:last-child{font-size:14.5px}
  .tall .demo .l3{margin-top:7px}
 }
+@media screen{html.direct section.open{visibility:hidden!important}}
 </style>
 </head>
 <body>
 <script>{
   const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight,tall=w<h*.9
+  if(/^#(?:[2-9]|10)$/.test(location.hash))document.documentElement.classList.add('direct')
   document.documentElement.classList.toggle('tall',tall)
   document.documentElement.style.setProperty('--scale',Math.min(w/(tall?420:1280),(h-(tall?82:0))/(tall?760:720)))
 }</script>
@@ -568,8 +570,9 @@ function show(next,first=false){
   updatePager()
   const linked=false
   const flip=false
-  if(!first)old.setAttribute('aria-hidden','true')
+  if(old!==page)old.setAttribute('aria-hidden','true')
   page.setAttribute('aria-hidden','false')
+  document.documentElement.classList.remove('direct')
   document.body.style.setProperty('--back',page.style.getPropertyValue('--page'))
   start=performance.now()
   setPose(next,!reduced.matches&&!!page.animate)
