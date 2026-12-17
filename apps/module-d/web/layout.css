@@ -80,7 +80,7 @@ header .actions .bare { padding-inline:5px }
   header:has(nav [data-a=portfolio]:not([hidden])) .actions [data-a=portfolio] {display:none}
 }
 /* Only the icon has a selection surface. Its footprint never changes on selection. */
-header nav button.in-more {display:none!important}
+header nav button.side-only {display:none!important}
 header nav button:not(.logo), header nav button:not(.logo):hover {
   color:var(--ink);
   background:none;
@@ -114,22 +114,63 @@ header nav button[aria-current] svg {
   header nav button span {max-width:135px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   header nav button svg {--tile:34px;--glyph:19px}
 }
-dialog:has(.more-tabs) {width:min(380px,94vw)}
-.more-tabs,.tab-group {display:grid;min-width:0;gap:18px}
-.tab-group {gap:3px}
-.tab-group h3 {font:inherit;font-size:13px;color:var(--muted);padding:0 12px 4px}
-.tab-group button {
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr) auto;
+/* A single left sheet, with the same focus trap, sticky title and back behaviour as dialogs. */
+dialog:has(.side-nav) {
+  --inset:20px;
+  --dialog-block:20px;
+  inset:0 auto 0 0;
+  margin:10px 0 10px max(10px,env(safe-area-inset-left));
+  height:calc(100dvh - 20px);
+  max-height:calc(100dvh - 20px);
+  width:min(376px,calc(100vw - 42px));
+  border:1px solid var(--line);
+  box-shadow:0 12px 58px #1112;
+  background:color-mix(in srgb,var(--surface) 94%,transparent);
+  backdrop-filter:blur(28px) saturate(140%);
+  overscroll-behavior:contain;
+}
+dialog:has(.side-nav)::backdrop {backdrop-filter:blur(3px)}
+dialog:has(.side-nav) #dialog-title {font-size:clamp(30px,3vw,39px)}
+.side-nav,.tab-group {display:grid;min-width:0;gap:21px}
+.tab-group {gap:4px}
+.tab-group h3 {font:inherit;font-weight:500;font-size:13px;color:var(--muted);padding:0 12px 5px}
+.side-nav h3 {display:flex;align-items:center;padding-right:0}
+.side-nav h3 span {flex:none;margin-left:auto;text-align:center;min-width:40px}
+.side-row {display:flex;align-items:center;gap:5px;min-width:0}
+.tab-group button.bare,.side-nav button:is(.side-settings,.side-chat) {
+  display:flex;
   align-items:center;
   text-align:left;
-  min-height:48px;
+  min-width:0;
+  min-height:46px;
   padding:10px 12px;
   gap:12px;
+  flex:1;
   overflow-wrap:anywhere;
+  border-radius:15px;
+  color:var(--ink);
+  font-size:calc(15px * var(--scale));
 }
-.tab-group button[aria-current],.tab-group button:hover {background:var(--wash)}
-.tab-group button svg:last-child {color:var(--control)}
+.side-nav svg {flex:none}
+.side-nav span {flex:1}
+.side-nav button[aria-current],.side-nav button.bare:hover {background:var(--wash)}
+.side-row [data-pane-add] {
+  flex:none;
+  width:40px;
+  height:40px;
+  padding:0;
+  border-radius:14px;
+  color:var(--control);
+  display:grid;
+  place-items:center;
+}
+.side-nav button:is(.side-settings,.side-chat) {background:var(--wash)}
+.side-nav button:is(.side-settings,.side-chat):hover {background:var(--glass-hover)}
+.side-nav small {padding:0 12px;line-height:1.55}
+@media (max-width:380px) {
+  dialog:has(.side-nav) {--inset:13px}
+  .tab-group button.bare {gap:8px}
+}
 @media (min-width:761px) and (max-width:960px), (max-width:480px) {
   header:has([data-a=exit]) .action-icon {display:none}
 }
@@ -272,7 +313,6 @@ header .actions { grid-column:3 }
   header nav { width:calc(100% - 12px); padding:5px; gap:1px }
   header nav button:not(.logo) {min-width:42px;padding:0}
   header nav button span::after {font-size:9.5px;letter-spacing:-.03em}
-  header nav button[data-a=internships]:not(.logo) {flex-grow:1.13}
 }
 @media (max-height:490px) {
   header { padding-block:4px; --control-size:36px }

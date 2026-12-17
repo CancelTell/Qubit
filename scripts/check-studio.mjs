@@ -113,7 +113,7 @@ try {
       await snap('home')
       await ask('Мне нужна PDF-читалка, где я смогу хранить учебные материалы')
       await page.waitForSelector('#studio [data-studio=import]')
-      assert.ok(await page.locator('header nav button:nth-last-child(2)').getAttribute('data-studio'))
+      assert.ok(await page.locator('header nav button:last-child').getAttribute('data-studio'))
       await snap('library')
       const pick = page.waitForEvent('filechooser')
       await click('import')
@@ -230,7 +230,7 @@ try {
             await page.click('.study-list summary')
             await page.waitForSelector('.study-list details[open] p')
             await snap('cards')
-            await page.click('header nav [data-more-tabs]')
+            await page.click('header [data-sidebar]')
             await page.waitForSelector('dialog .tab-group [data-tab-choice^="open:"][aria-current=page]')
             await page.click('dialog .dialog-close')
           }

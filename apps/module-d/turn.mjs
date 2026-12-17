@@ -1,3 +1,4 @@
+import './web/routes.js'
 import {find} from './retrieval.mjs'
 import {snapshot,wantsMaterial,parseMaterial} from './materials.mjs'
 import {lookup} from './knowledge.mjs'
@@ -27,7 +28,7 @@ function parseReply(raw,fallback='focused',withCards=false){
   if(typeof reply?.text!=='string'||!reply.text.trim()||
      (withCards&&typeof reply.showCards!=='boolean'))throw Error('invalid reply')
   const {emotion=fallback}=reply
-  return {text:reply.text.trim(),emotion:reactions.has(emotion)?emotion:'focused',showCards:reply.showCards}
+  return {text:reply.text.trim(),emotion:reactions.has(emotion)?emotion:'focused',showCards:reply.showCards,navigation:reply.navigation}
 }
 
 function facts(cards,state){
@@ -80,7 +81,10 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
     }
     const memory=QubitSearch.context(b.context)
     const prefs=globalThis.QubitSettings.normalize(b.preferences)
-    const material=wantsMaterial(b.message)
+    // A generic request to open a tab is navigation. Named tools like a
+    // PDF reader can still be created if there isn't an existing local tab.
+    const material=wantsMaterial(QubitRoutes.requested(b.message)
+      ? b.message.replace(/вкладк[а-я]*/gi,'') : b.message)
     if(material||b.image||b.excerpt){
       const raw=await provider.answer({screen:material?'material':'review',message:b.message,recent,currentSection,
         image:b.image,excerpt:b.excerpt},signal)
@@ -94,7 +98,11 @@ export async function assistant(path,b,sid,publicState,provider=ai,clientSignal)
     const filters=memory.filters||{}
     const raw=await provider.answer({message:b.message,recent,currentSection,short:prefs.short,
       day:state.day,summary:result.text,filters,cards:facts(result.cards,state)},signal)
-    const {text,emotion,showCards}=parseReply(raw,result.emotion,result.cards.length>0)
+    const {text,emotion,showCards,navigation}=parseReply(raw,result.emotion,result.cards.length>0)
+    if(b.screen==='home'&&QubitRoutes.requested(b.message)&&QubitRoutes.parse(navigation)){
+      return {requestId:b.requestId,mode:'ai',text,emotion,navigation,context:QubitSearch.context(b.context),
+        cards:[],actions:[],requiresConfirmation:false}
+    }
     if(result.cards.length&&!showCards){
       // A learning question can contain a skill name. Keep the last intentional search intact.
       const context=QubitSearch.context(b.context)

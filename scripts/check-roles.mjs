@@ -21,6 +21,20 @@ try{
    await page.waitForSelector('nav')
    await click('work')
  }
+ const checkToolbar=async()=>{
+   for (const width of [320,375,391,441,768,1024,1200,1440]) {
+     await page.setViewportSize({width,height:740})
+     const fits=await page.locator('header').evaluate(header=>{
+       const left=header.querySelector('.desk-brand').getBoundingClientRect()
+       const right=header.querySelector('.actions').getBoundingClientRect()
+       const bar=header.querySelector('nav').getBoundingClientRect()
+       return left.left>=0 && right.right<=innerWidth && left.right<=right.left &&
+         (innerWidth<=760 || left.right<=bar.left && bar.right<=right.left)
+     })
+     assert.ok(fits,'Панель пользователя при ширине '+width)
+   }
+   await page.setViewportSize({width:1280,height:720})
+ }
  await page.goto(base)
  const title=page.getByRole('heading',{level:1,name:'Qubit',exact:true})
  await title.waitFor()
@@ -54,6 +68,7 @@ try{
  await page.click('[data-tour=skip]')
  await page.waitForSelector('#ask textarea[placeholder="Спросить Кубит"]')
  assert.equal(await page.locator('[data-a=work],#consentAI').count(),0)
+ await checkToolbar()
  const body=await page.locator('body').innerText()
  assert.doesNotMatch(body,/\bSol\b|администратор|Codex CLI|поиск по каталогу/i)
  await page.fill('#ask textarea','Стажировка SQL')
@@ -73,6 +88,7 @@ try{
  await page.waitForSelector('#ask textarea[placeholder="Спросить Кубит"]')
  await click('exit')
  await login('partner')
+ await checkToolbar()
  const download=page.waitForEvent('download')
  await click('template')
  const header=fs.readFileSync(await (await download).path(),'utf8')

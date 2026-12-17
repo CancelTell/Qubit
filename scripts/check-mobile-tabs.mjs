@@ -32,7 +32,7 @@ try {
       }
       const frame = () => [
         ...box(header), ...box(nav), ...box(header.querySelector('.actions')),
-        ...Array.from(nav.children, b => b.offsetLeft), scrollX, scrollY,
+        ...Array.from(nav.querySelectorAll('button:not(.side-only)'), b => b.offsetLeft), scrollX, scrollY,
       ]
       const start = frame()
       window.shifts = []
@@ -47,7 +47,7 @@ try {
       const button = page.locator('header nav [data-a="'+key+'"]')
       if (await button.isVisible()) await button.tap()
       else {
-        await page.tap('header nav [data-more-tabs]')
+        await page.tap('header [data-sidebar]')
         await page.tap('dialog [data-tab-choice="'+key+'"]')
       }
       await activeTab(page,key)
@@ -64,7 +64,7 @@ try {
       }
     }
     if (width === 390) {
-      // Custom documents and the other sections share one stable overflow sheet.
+      // Custom documents and the other sections share one side menu.
       await page.evaluate(() => localStorage.setItem('qubit-studio/[null,false]', JSON.stringify({
         tabs:[{id:'one',kind:'note',title:'Заметка',books:[]}], split:40,
       })))

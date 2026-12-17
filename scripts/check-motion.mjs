@@ -102,7 +102,7 @@ try{
     await p.waitForFunction(name=>effects.includes(name),name)
     await p.waitForSelector('html:not(:active-view-transition)')
   }
-  await click('header nav [data-more-tabs]')
+  await click('header [data-sidebar]')
   await ready()
   await change('dialog [data-tab-choice=events]')
   await checkTone('#filter summary')

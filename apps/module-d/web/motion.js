@@ -5,7 +5,7 @@ const QubitMotion = (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const enabled = () => !reduced.matches
   const ease = 'cubic-bezier(.2,.8,.2,1)'
-  let trigger, origin, transition, flight
+  let trigger, origin, transition, flight, updating = false
   const remember = el => {
     trigger = el && {el, time: performance.now()}
   }
@@ -16,7 +16,9 @@ const QubitMotion = (() => {
 
   // Snapshot only completed, synchronous UI changes. Fetches and typing stay live.
   function swap(update, palette = false) {
-    if (!enabled() || document.hidden) return update()
+    // A deep link can open a section and operate one of its controls in the
+    // same paint. A second transition here would cancel the outer snapshot.
+    if (updating || !enabled() || document.hidden) return update()
     if (!document.startViewTransition) {
       const result = update()
       refresh(document.querySelector('#app'))
@@ -24,7 +26,12 @@ const QubitMotion = (() => {
     }
     transition?.skipTransition()
     root.classList.toggle('reveal-palette',palette)
-    const current = transition = document.startViewTransition(update)
+    const current = transition = document.startViewTransition(() => {
+      updating = true
+      try { return update() } finally { updating = false }
+    })
+    // When another gesture wins, ready rejects even if the DOM update succeeds.
+    current.ready.catch(()=>{})
     current.finished.finally(() => {
       if (current === transition) {
         transition = null
@@ -78,7 +85,17 @@ const QubitMotion = (() => {
     dialog.removeAttribute('data-moving')
     previous.resolve?.(completed)
   }
+  const drawer = dialog => !!dialog.querySelector('.side-nav')
   function run(dialog, from, nested) {
+    if (drawer(dialog)) {
+      dialog.dataset.moving = 'in'
+      const frame = dialog.animate([{transform:'translateX(calc(-100% - 16px))'},{transform:'none'}],
+        {duration:345,easing:ease,fill:'both'})
+      const content = dialog.firstElementChild.animate([{opacity:.35},{opacity:1}],{duration:245})
+      flight = {frame,content}
+      frame.onfinish = () => { if (flight?.frame === frame) stop(dialog) }
+      return
+    }
     const body = dialog.firstElementChild
     const end = {transform:'none',opacity:1,borderRadius:getComputedStyle(dialog).borderRadius,backgroundColor:'var(--surface)'}
     const start = silhouette(dialog.getBoundingClientRect(), from)
@@ -108,7 +125,7 @@ const QubitMotion = (() => {
     trigger = null
     if (!enabled()) return
     const from = previous || buttonShape(origin)
-    if (!previous && origin) {
+    if (!previous && origin && !drawer(dialog)) {
       origin.animate([{opacity:1},{color:'transparent',opacity:.25,offset:.12},
         {opacity:0,offset:.32},{opacity:1}], {duration:420,easing:'ease-in-out'})
     }
@@ -133,8 +150,9 @@ const QubitMotion = (() => {
     const {transform,opacity} = getComputedStyle(body)
     stop(dialog)
     dialog.dataset.moving = 'out'
-    const duration = 320
+    const duration = drawer(dialog) ? 265 : 320
     function frames() {
+      if (drawer(dialog)) return [start, {transform:'translateX(calc(-100% - 16px))'}]
       const box = {left:dialog.offsetLeft,top:dialog.offsetTop,width:dialog.offsetWidth,height:dialog.offsetHeight}
       const source = buttonShape(origin)
       const end = silhouette(box,source)
@@ -143,7 +161,7 @@ const QubitMotion = (() => {
       return [start, {...middle,offset:.68}, {...end,opacity:0}]
     }
     const frame = dialog.animate(frames(), {duration,fill:'both',easing:'cubic-bezier(.36,.02,.22,1)'})
-    const content = body.animate([{transform,opacity},{opacity:0,transform:'translateY(4px)',offset:.42},{opacity:0}],
+    const content = body.animate(drawer(dialog) ? [{opacity},{opacity:.4}] : [{transform,opacity},{opacity:0,transform:'translateY(4px)',offset:.42},{opacity:0}],
       {duration,fill:'both'})
     const exit = flight = {frame,content,frames}
     exit.done = new Promise(resolve => { exit.resolve = resolve })

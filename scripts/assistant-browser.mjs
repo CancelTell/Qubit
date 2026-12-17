@@ -85,7 +85,7 @@ for(const width of [1440,320]){
    return svg.getAttribute('fill')==='none' && svg.getAttribute('stroke-linecap')==='round' &&
      Math.abs(icon.left+icon.right-box.left-box.right)<1 && Math.abs(icon.top+icon.bottom-box.top-box.bottom)<1
  }), 'Контурная иконка отправки по центру кнопки')
- assert.equal(await page.locator('header nav button svg:visible').count(),width>=1200?6:5)
+ assert.equal(await page.locator('header nav button svg:visible, header [data-sidebar] svg:visible').count(),width>=1200?6:5)
  assert.equal(await page.locator('.start-actions button:visible svg[aria-hidden=true]:visible').count(),width===320?2:3)
  assert.equal(await page.locator('.start-actions').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
  await snap('home-actions')

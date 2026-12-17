@@ -81,7 +81,7 @@ const studio = (() => {
   function nav() {
     const row = document.querySelector('header nav')
     if (!row || !state) return
-    row.querySelectorAll('[data-studio],[data-more-tabs]').forEach(x => x.remove())
+    row.querySelectorAll('[data-studio]').forEach(x => x.remove())
     const pinned = state.tabs.filter((t) => t.pinned)
     const free = state.tabs
       .filter((t) => !t.pinned)
@@ -107,56 +107,47 @@ const studio = (() => {
           : pinned.length + t.position
       row.insertBefore(b, row.children[index] || null)
     }
-    const more = document.createElement('button')
-    more.type = 'button'
-    more.dataset.moreTabs = ''
-    more.setAttribute('aria-haspopup','dialog')
-    more.innerHTML = svg('moreTabs') + '<span data-short="Ещё">Ещё</span>'
-    more.onclick = () => openToolbarMenu(() => showMore(row))
-    row.append(more)
     fitTabs()
   }
-  // Preserve the user's order, even while a section is in a separate window.
-  // The overflow button is not a section and never enters the saved order.
+  // The last quick slot follows the current destination without reordering saved tabs.
   function fitTabs() {
-    const row = document.querySelector('header nav')
-    const more = row?.querySelector('[data-more-tabs]')
-    if (!more) return
+    const row = $('header nav')
+    if (!row) return
     const buttons = tabButtons(row)
-    const available = buttons.filter(b => !b.hidden)
-    const limit = innerWidth >= 1200 ? 6 : 5
-    more.hidden = available.length <= limit
-    const grouped = more.hidden ? [] : available.slice(limit - 1)
-    for (const b of buttons) b.classList.toggle('in-more', grouped.includes(b))
-    const current = grouped.find(b => b.hasAttribute('aria-current'))
-    more.classList.toggle('dark', !!current)
-    if (current) {
-      more.dataset.currentTab = tabKey(current)
-      more.setAttribute('aria-current','page')
-    } else {
-      delete more.dataset.currentTab
-      more.removeAttribute('aria-current')
-    }
-    more.title = current ? 'Ещё · ' + current.title : 'Ещё'
-    more.setAttribute('aria-label', more.title)
+    const shown = buttons.filter(b => !b.hidden)
+    const quick = shown.slice(0, innerWidth >= 1200 ? 5 : 4)
+    const current = shown.find(b => b.hasAttribute('aria-current'))
+    if (current && !quick.includes(current)) quick[quick.length - 1] = current
+    for (const b of buttons) b.classList.toggle('side-only', !quick.includes(b))
   }
   window.addEventListener('resize', fitTabs)
-  function showMore(row) {
-    const buttons = [...row.querySelectorAll('button.in-more:not([hidden])')]
+  function sidebar() {
+    const tabs = tabButtons($('header nav')).filter(b => !b.hidden)
     const group = (title, items) => !items.length ? '' :
-      '<section class="tab-group"><h3>' + title + '</h3>' +
-      items.map(b => '<button type="button" class="bare" data-tab-choice="' + esc(tabKey(b)) + '"' +
-        (b.hasAttribute('aria-current') ? ' aria-current="page"' : '') + '>' +
-        b.querySelector('svg').outerHTML + '<span>' + esc(b.title) + '</span>' +
-        svg(b.hasAttribute('aria-current') ? 'check' : 'next',17) + '</button>').join('') + '</section>'
-    pop('Ещё', '<div class="more-tabs">' +
-      group('Разделы',buttons.filter(b => b.dataset.a)) +
-      group('Мои вкладки',buttons.filter(b => b.dataset.studio)) + '</div>')
+      '<section class="tab-group"><h3>' + title +
+      (items.some(b=>b.dataset.a && Desk.canAdd(b.dataset.a)) ? '<span>Рядом</span>' : '') + '</h3>' +
+      items.map(b => {
+        const selected = b.hasAttribute('aria-current')
+        const key = tabKey(b)
+        const add = b.dataset.a && Desk.canAdd(key)
+        return '<div class="side-row"><button type="button" class="bare" data-tab-choice="' +
+          esc(key) + '"' + (selected ? ' aria-current="page"' : '') + '>' +
+          b.querySelector('svg').outerHTML + '<span>' + esc(b.title) + '</span>' +
+          (selected ? svg('check',18) : '') + '</button>' +
+          (add ? button(key,'Открыть рядом · '+b.title,'plus','data-pane-add') : '') + '</div>'
+      }).join('') + '</section>'
+    const chat = !Desk.pinned() && Desk.canAdd('home')
+      ? '<button class="bare side-chat" data-pane-add="home">' + svg('chat') + 'Открыть Кубита рядом</button>' : ''
+    pop('Меню', '<div class="side-nav">' + chat + Desk.openWindows() +
+      group('Разделы',tabs.filter(b => b.dataset.a)) +
+      group('Мои вкладки',tabs.filter(b => b.dataset.studio)) +
+      '<button class="bare side-settings" data-studio="arrange">' + svg('options') +
+        'Настроить вкладки</button>' +
+      '<small>Скажи Кубиту «Открой резюме рядом» или «Перейди к моим откликам».</small></div>')
     for (const choice of modal.querySelectorAll('[data-tab-choice]')) {
-      // Keep navigation, history and the focused pane identical to a direct click.
       choice.onclick = () => QubitMotion.after(modal, () => {
-        const tab = tabButtons(row).find(b => tabKey(b) === choice.dataset.tabChoice)
-        if (tab && !tab.hidden) tab.click()
+        const tab = tabs.find(b => tabKey(b) === choice.dataset.tabChoice)
+        if (tab?.isConnected && !tab.hidden) tab.click()
       })
     }
   }
@@ -243,13 +234,14 @@ const studio = (() => {
     }
   }
   function reopen(q) {
-    if (!/^открой /.test(q)) return false
-    const name = q
-      .replace(/^открой (вкладку )?/, '')
-      .replace(/[«»"!?.,]/g, '')
-      .trim()
+    if (!QubitRoutes.isCommand(q)) return false
+    const text=QubitRoutes.normalize(q)
+    const title=QubitRoutes.customTitle(text)
+    const name=QubitRoutes.destination(text)
+    if (!name) return false
     const item =
-      state.tabs.find((t) => low(t.title) === name) ||
+      state.tabs.find(t => QubitRoutes.normalize(t.title) === title) ||
+      state.tabs.find(t => QubitRoutes.normalize(t.title) === name) ||
       state.tabs.find((t) => low(names[t.kind]).replaceAll('-', ' ') === name.replaceAll('-', ' '))
     if (!item) return false
     open(item)
@@ -737,6 +729,9 @@ const studio = (() => {
     mount,
     nav,
     fitTabs,
+    sidebar,
+    arrange,
+    tools,
     launcher,
     close,
     current: () => active?.id,

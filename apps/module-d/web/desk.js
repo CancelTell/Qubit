@@ -71,6 +71,8 @@ const Desk = (() => {
     const tools=document.createElement('div')
     tools.className='desk-brand'
     logo.before(tools)
+    tools.innerHTML='<button class="gear" type="button" data-sidebar aria-label="Меню" title="Меню" aria-haspopup="dialog">'+svg('menu',21)+'</button>'
+    tools.firstElementChild.onclick=()=>openToolbarMenu(studio.sidebar)
     tools.append(logo)
     tools.insertAdjacentHTML('beforeend','<button type="button" class="gear" data-a="windows" title="Окна" aria-label="Окна" aria-haspopup="dialog">'+svg('windows',21)+'</button>')
     draggable(logo)
@@ -207,6 +209,15 @@ const Desk = (() => {
     }
   }
 
+  const canAdd=key=>active()?windows().length<capacity()&&!inPane(key):key!==tab
+  function openWindows(){
+    if(!board)return ''
+    return '<section class="tab-group"><h3>Открытые окна</h3>'+windows().map(p=>{
+      const key=p.dataset.section
+      return '<button class="bare" data-pane-focus="'+key+'"'+(p===current?' aria-current="page"':'')+'>'+
+        svg(icon(key))+'<span>'+esc(title(key))+'</span>'+svg(p===current?'check':'next',17)+'</button>'
+    }).join('')+'</section>'
+  }
   function menu(){
     dismissOffer()
     const keys=active()?windows().map(p=>p.dataset.section):[tab]
@@ -269,14 +280,14 @@ const Desk = (() => {
   function palette(dark){
     for(const p of extras)p.querySelector('iframe')?.contentDocument?.documentElement?.classList.toggle('night',dark)
   }
-  function secondary(key){
+  function secondary(key,route){
     const panel=pane(key)
     extras.push(panel)
     const frame=document.createElement('iframe')
     frame.title=title(key)
     // Only the static shell is embedded. No user markup or URL goes into srcdoc.
     frame.qubitPane={
-      section:key, snapshot:()=>structuredClone(S), session:()=>nativeSession,
+      section:key, route, snapshot:()=>structuredClone(S), session:()=>nativeSession,
       focus:()=>focus(panel),
       close:()=>close(panel),
       changed:next=>{
@@ -294,7 +305,11 @@ const Desk = (() => {
     nativeSession=bridge.session()
     document.addEventListener('pointerdown',bridge.focus,true)
     document.addEventListener('focusin',bridge.focus)
-    bridge.navigate=key=>QubitMotion.swap(()=>{S=bridge.snapshot();openSection(key)})
+    bridge.navigate=route=>QubitMotion.swap(()=>{
+      if(tab!==route.section)S=bridge.snapshot()
+      visitScreen(route)
+    })
+    bridge.previous=trail.previousView
     bridge.takeOver=trail.transfer
     bridge.back=()=>{
       if(!modal.open&&!trail.hasReturn()&&!$('.cv-editor'))return false
@@ -302,6 +317,7 @@ const Desk = (() => {
       return true
     }
     show(bridge.section)
+    if(bridge.route?.view)visitScreen(bridge.route)
   }
   function navigate(key){
     if(!board)return false
@@ -313,10 +329,48 @@ const Desk = (() => {
       return true
     }
     if(current===primary)return false
-    const target=current.querySelector('iframe').qubitPane
-    target.section=key
-    target.navigate?.(key)
+    goToPanel(current,{section:key})
     return true
+  }
+  function goToPanel(panel,route){
+    if(panel===primary)return QubitMotion.swap(()=>visitScreen(route))
+    const target=panel.querySelector('iframe').qubitPane
+    target.section=route.section
+    target.route=route
+    return target.navigate?.(route)
+  }
+  function visitRoute(route){
+    const existing=sectionsOpen().find(p=>p.dataset.section===route.section)
+    if(existing){
+      focus(existing)
+      QubitMotion.appear(existing.querySelector('.desk-bar'))
+      if(!route.view)return
+    }else if(route.beside){
+      return QubitMotion.swap(()=>add(route.section,null,route))
+    }
+    if(!board)return QubitMotion.swap(()=>visitScreen(route))
+    if(expanded===chat){expanded=null;arrange()}
+    return goToPanel(existing||current,route)
+  }
+  function previousView(){
+    if(!current)return notice('Перейди в раздел рядом с чатом, чтобы вернуться назад.')
+    if(current===primary)return trail.previousView()
+    return current.querySelector('iframe').qubitPane.previous?.()
+  }
+  function chooseWindow({tool,index}){
+    if(!board)return notice('Открой раздел рядом с Кубитом, чтобы переключаться между окнами.')
+    if(tool==='expandWindow'||tool==='restoreWindows'){
+      return QubitMotion.swap(()=>{
+        expanded=tool==='expandWindow'?current:null
+        arrange()
+      })
+    }
+    const panels=sectionsOpen()
+    const delta=tool==='nextWindow'?1:-1
+    const chosen=tool==='window'?panels[index]:panels[(panels.indexOf(current)+delta+panels.length)%panels.length]
+    if(!chosen||tool!=='window'&&panels.length===1)return notice('Других окон с разделами нет.')
+    focus(chosen)
+    QubitMotion.appear(chosen.querySelector('.desk-bar'))
   }
   function begin(key){
     board=document.createElement('div')
@@ -327,15 +381,15 @@ const Desk = (() => {
     primary.append($('#body'))
     for(const axis of ['columns','rows'])board.append(separator(axis))
   }
-  function add(key,from){
-    if(modal.open)return QubitMotion.after(modal,()=>QubitMotion.swap(()=>add(key,from)))
+  function add(key,from,route){
+    if(modal.open)return QubitMotion.after(modal,()=>QubitMotion.swap(()=>add(key,from,route)))
     dismissOffer()
     if(!board&&key===tab)return
     if(board&&windows().length>=capacity())return notice('Закрой одно из окон, чтобы добавить ещё одно.')
     if(inPane(key)||key==='home'&&chat)return
-    moveTabs(()=>insertPane(key,from))
+    moveTabs(()=>insertPane(key,from,route))
   }
-  function insertPane(key,from){
+  function insertPane(key,from,route){
     const onHome=tab==='home'
     const scroll=!board&&!onHome ? sectionScroller().scrollTop : null
     expanded=null
@@ -347,11 +401,11 @@ const Desk = (() => {
       chat.append($('#studio')||hero)
       hero.hidden=false
       hero.querySelector('qubit-agent').removeAttribute('inactive')
-      if(onHome)openSection(key)
+      if(onHome)visitScreen(route||{section:key})
       if(guide)lesson('size')
       added=chat
     }else{
-      added=secondary(key)
+      added=secondary(key,route)
       current=added
     }
     arrange()
@@ -598,5 +652,5 @@ const Desk = (() => {
     if('paneClose' in data)close(button.closest('.desk-pane'))
     if('paneExpand' in data)maximize(button.closest('.desk-pane'))
   })
-  return {mount,shown,reset,prepareChat,closeSection:()=>bridge.close(),child,boot,visit,active,inPane,pinned,context,menu,navigate,palette,back}
+  return {mount,visitScreen:visitRoute,previousView,chooseWindow,canAdd,openWindows,shown,reset,prepareChat,closeSection:()=>bridge.close(),child,boot,visit,active,inPane,pinned,context,menu,navigate,palette,back}
 })()

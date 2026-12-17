@@ -333,7 +333,9 @@ try {
     await page.setViewportSize({width,height:720})
     const bar=await page.locator('header nav').evaluate(nav=>{
       const tabs=Array.from(nav.children,el=>el.getBoundingClientRect()).filter(box=>box.width)
-      return tabs.length===(innerWidth>=1200?6:5) && tabs.every(box=>box.left>=0 && box.right<=innerWidth &&
+      const menu=nav.parentElement.querySelector('[data-sidebar]').getBoundingClientRect()
+      return menu.width>=36 && menu.left>=0 && menu.right<=innerWidth &&
+        tabs.length===(innerWidth>=1200?5:4) && tabs.every(box=>box.left>=0 && box.right<=innerWidth &&
         box.top===tabs[0].top && box.width>=40 && box.height>=40) &&
         (innerWidth<=760 ? getComputedStyle(nav).position==='fixed' : tabs[0].bottom<=nav.parentElement.offsetHeight) &&
         document.documentElement.scrollWidth<=innerWidth

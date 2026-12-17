@@ -231,8 +231,6 @@ const preferences=(()=>{
  return {open,draft,read,paint,toggleTheme,reset,filterButton,openFilters,clearFilters:()=>saveFilters({}),restore,personal,forget,cloud,preview,command(t){
    if(/верни как было/.test(t)){restore();return true}
    if(/забудь мои предпочтения/.test(t)){preview(normalize());return true}
-   if(/^открой фильтры/.test(t)){openFilters();return true}
-   if(/открой настройки/.test(t)){open();return true}
    const next=parse(t,read())
    if(next){preview(next,false,t);return true}
    return false

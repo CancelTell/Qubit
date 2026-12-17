@@ -27,8 +27,8 @@ try {
     await one()
     assert.equal(await page.getByText('Что получит OpenAI?',{exact:true}).count(),0)
     const nav = page.locator('header nav')
-    assert.equal(await nav.locator('button:visible').count(),width>=1200?6:5)
-    assert.ok(await nav.locator('[data-more-tabs]').isVisible())
+    assert.equal(await nav.locator('button:visible').count(),width>=1200?5:4)
+    assert.ok(await page.locator('header [data-sidebar]').isVisible())
     if (width>=1200) assert.ok(await page.locator('.hero h1').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<=72))
     await page.locator('.companion').click()
     await page.waitForSelector('#ask textarea:focus')
@@ -43,7 +43,7 @@ try {
       await activeTab(page,key)
       await one()
       const valid = await nav.evaluate(el=>{
-        const current = el.querySelector('button[aria-current=page]:not(.in-more) svg')
+        const current = el.querySelector('button[aria-current=page]:not(.side-only) svg')
         const {height,width} = current.getBoundingClientRect()
         return width===height && width>=30 && el.scrollWidth<=el.clientWidth+1 &&
           getComputedStyle(current.parentElement).color===getComputedStyle(el).color &&

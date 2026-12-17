@@ -749,11 +749,70 @@ function openSection(section) {
   if (section === 'companies') query = ''
   show(section)
 }
-const destinations = [
-  [/отклик/, 'responses'], [/ваканс/, 'jobs'], [/стажиров/, 'internships'], [/портфоли/, 'portfolio'],
-  [/практик/, 'practice'], [/календар|мероприят|событи/, 'events'],
-  [/рейтинг|компани/, 'companies'],
-]
+// Resolve requests inside the destination document, after its own list has
+// rendered. A numbered item always follows that pane's current filters and sort.
+function visitScreen({section,view,index=0}) {
+  if (modal.open) return notice('Сначала закрой открытое окно.')
+  if (tab!==section || (section==='portfolio' && $('.cv-editor') && !['resume','importCV'].includes(view))) {
+    openSection(section)
+  }
+  if (!view) return
+  if (view==='resume' || view==='importCV') {
+    if (!$('.cv-editor')) Resume.open(Portfolio.selected(), view==='importCV')
+    else if (view==='importCV') $('.cv-editor [data-pf=import]').click()
+    return
+  }
+  if (view==='projects') {
+    $('.pf-heading')?.scrollIntoView({block:'start',behavior:QubitMotion.enabled()?'smooth':'instant'})
+    return
+  }
+  if (section==='events') {
+    const calendar=view==='calendar'||view==='nextMonth'||view==='prevMonth'
+    if (grid!==calendar) {grid=calendar;events()}
+    if (view==='eventFilters') {
+      $('#filter details').open=true
+      $('#filter [name=q]').focus()
+      return
+    }
+    if (view==='eventList'||view==='calendar') return
+  }
+  const controls={
+    newProject:'[data-a=addWork]',project:'.pf-open',
+    job:'#options .choice',internship:'#options .choice',
+    manualJob:'[data-a=manual]',manualInternship:'[data-a=manual]',
+    exampleJobs:'[data-a="source:examples"]',exampleInternships:'[data-a="source:examples"]',
+    company:'#ranking button[data-a^="co:"],button[data-a^="employer:"]',
+    draft:'.response-card [data-a^="draft:"]',
+    event:'button[data-a^="event:"],button[data-a^="meeting:"]',
+    nextMonth:'[data-a=next]',prevMonth:'[data-a=prev]',
+    formula:'[data-a=formula]',exampleRank:'[data-a="rating:preview"]',actualRank:'[data-a="rating:actual"]',
+  }
+  const matches=$('#body').querySelectorAll(controls[view])
+  const target=Array.from(matches).filter(el=>!el.closest('details:not([open])'))[index]
+  if (!target) return notice('Такого пункта в текущем списке нет. Проверь фильтры или номер.')
+  target.click()
+}
+function navigateFromChat(id) {
+  const route=QubitRoutes.parse(id)
+  if (!route || modal.open) return
+  $('#ask textarea')?.blur()
+  if (route.section) return Desk.visitScreen(route)
+  switch(route.tool){
+    case 'menu': return studio.sidebar()
+    case 'settings': return preferences.open()
+    case 'filters': return preferences.openFilters()
+    case 'tabs': return studio.arrange()
+    case 'chats': return QubitChat.manager()
+    case 'tools': return studio.tools()
+    case 'windows': return Desk.menu()
+    case 'nextMonth': case 'prevMonth':
+      return Desk.visitScreen({section:'events',view:route.tool})
+    case 'back':
+      if ($('#studio')) return QubitMotion.swap(studio.close)
+      return Desk.previousView()
+    default: return Desk.chooseWindow(route)
+  }
+}
 let memory={}, pendingTurn
 const labels={jobs:'Вакансии',internships:'Стажировки',portfolio:'Портфолио',practice:'Практика',responses:'Мои отклики',events:'Мероприятия',companies:'Компании',formula:'Разобрать формулу',more:'Показать ещё',contribution:'Описать личный вклад',settings:'Настройки'}
 function stopTurn(){
@@ -832,18 +891,17 @@ async function ask(q,retry){
     await QubitMotion.swap(()=>career.path.fromGoal(q))
     return
   }
+  const startView=Desk.context(), startNavigation=navigationId
   const id=++agentId, log=$('#answer'), face=$('.hero qubit-agent')
+  const route=t&&QubitRoutes.direct(t,startView)
+  if(route){
+    clearQuestion()
+    face.setAttribute('state','listening')
+    return navigateFromChat(route)
+  }
   if(preferences.command(t)){
     clearQuestion()
     face.setAttribute('state','listening')
-    return
-  }
-  const route=/^(пожалуйста,? )?(открой|перейди|переведи|покажи раздел|переключи)/.test(t)&&destinations.find(([rx])=>rx.test(t))
-  if(route){
-    clearQuestion()
-    if(route[1]==='events')grid=t.includes('календар')
-    face.setAttribute('state','listening')
-    await QubitMotion.swap(() => { if (id===agentId) openSection(route[1]) })
     return
   }
   const turn=document.createElement('article')
@@ -880,6 +938,12 @@ async function ask(q,retry){
     QubitMotion.appear(answer,3)
     QubitChat.save(memory,q,r,requestId,prefs)
     log.scrollTop=turn.offsetTop
+    // A delayed reply cannot move a user who has since switched windows or chats.
+    if (!attachment && QubitRoutes.requested(q) && QubitRoutes.parse(r.navigation) &&
+        startNavigation===navigationId && startView===Desk.context() && !modal.open) {
+      pendingTurn=null
+      await navigateFromChat(r.navigation)
+    }
   }catch(err){
     if(controller.signal.aborted||id!==agentId||!turn.isConnected)return
     turn.innerHTML=question+'<p role="status">'+aiError(err)+'</p>'+btn('retryAI','Повторить')
@@ -1024,7 +1088,7 @@ document.addEventListener('click', async (e) => {
       case 'events':
       case 'companies':
       case 'work':
-        if(target.closest('header')&&Desk.navigate(a))break
+        if(target.closest('header,.hero')&&Desk.navigate(a))break
         notice('')
         await selectSection(a)
         break
@@ -1314,7 +1378,16 @@ const trail = (() => {
     }
     return restore(state.step)
   }
-  return {enter,clear,placeBack,back,pop,transfer,adopt,hasReturn,source:()=>previous()?.page}
+  function previousView(){
+    if (modal.open) return QubitMotion.dismiss(modal)
+    if ($('.cv-editor')) return $('.cv-editor [data-pf=back]').click()
+    const source=previous()?.page
+    if (!source || (!Desk.child && (source==='home'||Desk.inPane(source)))) {
+      return notice('В этом окне нет предыдущей страницы.')
+    }
+    return restore(index-1)
+  }
+  return {enter,clear,previousView,placeBack,back,pop,transfer,adopt,hasReturn,source:()=>previous()?.page}
 })()
 function closeLayer(){
   if(modal.open)QubitMotion.dismiss(modal)
