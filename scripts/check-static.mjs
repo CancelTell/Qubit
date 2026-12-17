@@ -22,6 +22,7 @@ try{
  await page.addInitScript(()=>localStorage.setItem('qubit-visited','1'))
  await page.goto('http://127.0.0.1:'+server.address().port+'/Qubit/')
  await page.waitForSelector('#login')
+ assert.equal(await page.title(),'Кубит')
  assert.equal(await page.locator('#login input:visible').count(),0)
  const click=a=>page.locator('[data-a="'+a+'"]:visible').first().click()
  await click('guest')
@@ -69,6 +70,7 @@ try{
    await page.context().setOffline(true)
    await page.reload()
    await page.waitForSelector('#login')
+ assert.equal(await page.title(),'Кубит')
  }
  assert.deepEqual(errors,[])
  console.log('Гостевой вход, поиск, календарь, рейтинг и возврат проверены')

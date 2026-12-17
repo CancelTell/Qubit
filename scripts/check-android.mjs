@@ -15,7 +15,7 @@ const snap=async n=>{
  fs.mkdirSync('dist/proof',{recursive:true})
  fs.writeFileSync('dist/proof/android-'+n+'.png',adb('exec-out','screencap','-p'))
 }
-assert.match(await page.title(),/Qubit/)
+assert.equal(await page.title(),'Кубит')
 await page.reload()
 await page.waitForSelector('#login')
 await snap('entry')
